@@ -137,6 +137,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                 .from("installments")
                 .select("id,installment_number,due_date,expected_amount")
                 .in("id", installmentIds)
+                .eq("due_date", date)
             : Promise.resolve({ data: [], error: null }),
           unitIds.length
             ? supabase.from("units").select("id,code,name").in("id", unitIds)
@@ -257,7 +258,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const sample = selected[0] ?? rows[0] ?? null;
   const sampleName = sample?.patientName?.trim().split(/\s+/)[0] || "Paciente";
   const sampleUnit = sample?.unitName ?? "sua unidade";
-  const sampleDue = sample?.dueDate ? dateLabel(sample.dueDate) : "DD/MM/AAAA";
+  const sampleDue = sample?.dueDate ? dateLabel(sample.dueDate) : date ? dateLabel(date) : "DD/MM/AAAA";
   // Nenhum paciente deve receber mensagem antes de validar os dois números,
   // o modelo aprovado pela Meta, a autorização dos destinatários e o fluxo seguro do servidor.
   const sendingLocked = true;
@@ -384,7 +385,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               <p className="eyebrow">ETAPA 1 · SIMULAÇÃO SEM ENVIO</p>
               <h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Lembretes de boleto</h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-[#718078]">
-                Prepare e confira a lista D-1 sem disparar mensagens. A ativação do envio só acontecerá depois da conexão oficial dos dois números, do modelo aprovado e da validação da autorização dos pacientes. Nesta simulação, marcar e desmarcar não modifica os cadastros.
+                Prepare e confira os boletos que vencem na data selecionada. O lembrete é para o próprio dia do vencimento e o envio permanece bloqueado nesta simulação. Marcar e desmarcar não modifica os cadastros.
               </p>
             </div>
           </div>
@@ -401,7 +402,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-lg font-semibold text-[#192820]">Situação da API do WhatsApp</h3>
-            <p className="mt-1 text-sm text-[#718078]">O selo de liberação da Meta não conecta automaticamente o número ao LYRVA.</p>
+            <p className="mt-1 text-sm text-[#718078]">O selo de liberação da Meta não conecta automaticamente o número ao LYVRA.</p>
           </div>
           <span className="rounded-full bg-[#fff4df] px-3 py-1 text-xs font-semibold text-[#946614]">Simulação · nenhum envio</span>
         </div>
@@ -426,31 +427,31 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#718078]">
-          Para enviar pela API são necessários um modelo de mensagem aprovado e a autorização dos destinatários. Nenhum boleto ou link de pagamento será enviado.
+          O lembrete não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. O envio pela API ainda depende da configuração do modelo e da autorização dos destinatários.
         </p>
       </section>
 
       <section className="surface-card rounded-[24px] p-5 md:p-6">
-        <p className="eyebrow">PRÉVIA DO TEXTO · MODELO A SER APROVADO</p>
-        <h3 className="font-display mt-2 text-lg font-semibold text-[#192820]">Lembrete de vencimento D-1</h3>
+        <p className="eyebrow">PRÉVIA DO TEXTO · ENVIO BLOQUEADO</p>
+        <h3 className="font-display mt-2 text-lg font-semibold text-[#192820]">Lembrete no dia do vencimento</h3>
         <div className="mt-3 max-w-2xl whitespace-pre-line rounded-2xl border border-[#d8e8dc] bg-[#f2f9f4] p-4 text-sm leading-7 text-[#2c4636]">
           {`Olá, ${sampleName}! 💚
 
 Aqui é a equipe financeira da Casal Odonto, unidade ${sampleUnit}.
 
-Passamos para lembrar que o vencimento da sua parcela está previsto para amanhã, ${sampleDue}.
+Passamos para lembrar que seu boleto vence hoje, ${sampleDue}.
 
 Se você já realizou o pagamento, pode desconsiderar este lembrete. Caso tenha alguma dúvida, nossa equipe está à disposição por aqui.
 
 Casal Odonto 💚`}
         </div>
-        <p className="mt-3 text-xs text-[#718078]">Esta é somente uma simulação. O texto real precisa corresponder exatamente ao modelo aprovado pela Meta e será validado antes do primeiro teste.</p>
+        <p className="mt-3 text-xs text-[#718078]">Esta é somente uma simulação. Antes da ativação, o texto de envio precisa corresponder ao modelo aprovado e configurado para a unidade.</p>
       </section>
 
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <h3 className="font-display text-lg font-semibold text-[#192820]">Pré-conferência automática</h3>
         <p className="mt-1 text-sm leading-6 text-[#718078]">
-          Antes dos testes, o banco verifica se o vencimento é realmente amanhã, se o boleto está aberto e confirmado no Clinicorp, se existe telefone e se não há exclusão de lembretes.
+          O banco verifica se o boleto vence na data selecionada, se está aberto e confirmado no Clinicorp, se existe telefone e se não há exclusão de lembretes.
         </p>
         {preflight?.available ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -475,7 +476,7 @@ Casal Odonto 💚`}
       <section className="surface-card overflow-hidden rounded-[24px]">
         <div className="flex flex-col gap-3 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#192820]">Quem receberá hoje</h3>
+            <h3 className="font-display text-lg font-semibold text-[#192820]">Prévia dos vencimentos de {date ? dateLabel(date) : "uma data selecionada"}</h3>
             <p className="mt-1 text-sm text-[#718078]">
               Simulação de quem poderá receber. Sem telefone não entra selecionado. Exceções permanentes não aparecem. Marcar ou desmarcar não grava nenhuma mudança. O envio está bloqueado até os testes.
             </p>

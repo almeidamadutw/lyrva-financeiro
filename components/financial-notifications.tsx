@@ -31,7 +31,7 @@ type Props = {
 const collectionKinds = new Set(["collection_call", "payment_promise"]);
 
 const taskLabels: Record<string, string> = {
-  payment_reminder: "Lembrete D-1",
+  payment_reminder: "Lembrete no vencimento",
   collection_call: "Cobrança",
   payment_promise: "Promessa",
   invoice: "Nota fiscal",

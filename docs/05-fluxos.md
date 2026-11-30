@@ -9,10 +9,10 @@
 
 ## 2. Lembrete de boleto
 1. Abra **Jornada financeira** ou **Lembretes de boleto**.
-2. Consulte títulos elegíveis no período e a conferência do Clinicorp.
-3. Revise os dados do destinatário, vencimento, valor e eventual baixa.
-4. Não enviar lembrete de título cancelado, quitado ou sem validação.
-5. Não presumir que clicar em um botão envia WhatsApp automaticamente. Validar template aprovado e configuração do canal.
+2. Em **Lembretes de boleto**, selecione a data para conferir apenas os boletos que vencem nesse dia. A regra é o próprio dia do vencimento, no fuso de São Paulo.
+3. Revise internamente destinatário, unidade, vencimento e situação no Clinicorp. O valor da tabela serve para a conferência da equipe.
+4. Confira a prévia: ela lembra que o boleto vence hoje, sem valor, número da parcela, arquivo ou link. O boleto e seus dados ficam para o atendimento somente se o paciente pedir.
+5. Títulos pagos, cancelados ou excluídos não devem receber lembrete. O envio continua bloqueado nesta etapa; marcar ou desmarcar apenas simula a seleção.
 
 ## 3. Cobrança e negociação
 1. Após o prazo previsto, abra **Régua de cobrança**.
@@ -57,7 +57,7 @@ Para revisar a competência de toda a equipe da unidade, selecione **Todos** em 
 
 1. Entre com um perfil **CEO** para abrir o **Painel da direção**.
 2. Use o filtro de unidade para acompanhar os indicadores consolidados ou de uma unidade.
-3. Confira as notas emitidas e atrasadas da competência e os lembretes D-1 em aberto no dia. Use os atalhos para abrir as respectivas rotinas.
+3. Confira as notas emitidas e atrasadas da competência e os lembretes no vencimento em aberto no dia. Use os atalhos para abrir as respectivas rotinas.
 4. Em **Desempenho da cobrança**, ajuste o mês e o período para consultar renegociações e boletos quitados. Confira os avisos de cobertura da conciliação antes de interpretar os valores.
 
 ## 8. Decidir na fila de aprovações

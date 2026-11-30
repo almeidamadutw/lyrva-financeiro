@@ -1,5 +1,14 @@
 # Histórico da documentação | LYVRA
 
+## 2026-11-30 — Preparação dos lembretes no dia do vencimento
+
+- A regra de preparação passa para o próprio dia do vencimento, com tarefas e pré-conferência na mesma data no fuso de São Paulo. O início da régua permanece em D+3 dias úteis.
+- A aba filtra também pelo vencimento da parcela, e a prévia passa a dizer que o boleto vence hoje. Jornada, notificações, painel e rótulos de acesso foram alinhados. Código em `components/payment-reminder-review.tsx`, `components/financial-journey.tsx`, `components/financial-notifications.tsx` e `components/lyvra-app.tsx`.
+- O texto do lembrete não inclui valor, número da parcela, arquivo ou link. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Os valores da tabela permanecem para conferência interna.
+- O envio segue bloqueado em simulação. Esta etapa não ativa templates, cria mensagens nem dispara WhatsApp. Documentação especializada em [lembretes-vencimento.md](lembretes-vencimento.md).
+- Migração `20261130190246_reminders_on_due_date.sql` aplicada no Supabase. Conferência posterior: ambas as unidades com antecedência zero, nenhuma tarefa pendente fora do dia do vencimento, nenhuma pendência de lembrete ligada a fonte paga/cancelada e nenhum evento de mensagem criado. Não havia tarefas de lembrete aprovadas com a data anterior.
+- Validação: builds Next.js e Vinext, TypeScript e 49 testes da aplicação aprovados. Os 21 cenários SQL e a reaplicação idempotente passaram em PostgreSQL 17.5 isolado via PGlite, com dados fictícios. As verificações de segurança, desempenho e saúde do Supabase não apontaram mudança nos avisos preexistentes. O estado da publicação do frontend acompanha este commit no GitHub/Vercel.
+
 ## 2026-11-28 — Manutenção de dados da régua
 
 O Supabase passou a usar limiares menores de autovacuum e autoanalyze para tarefas e casos de cobrança. A política de leitura de registros de integração reutiliza a identidade da sessão sem modificar seu escopo. O teste isolado conferiu quatro cenários de RLS: membro autorizado, outra unidade, autoria e perfil sem acesso financeiro. A migração foi aplicada no Supabase e os parâmetros foram conferidos no catálogo.

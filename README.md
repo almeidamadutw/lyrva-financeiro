@@ -19,7 +19,7 @@ Sistema financeiro interno da Casal Odonto para acompanhar pacientes, parcelas, 
 - separação obrigatória de Sorocaba e Salto de Pirapora por paciente;
 - geração automática de parcelas a partir do plano financeiro;
 - controle de nota fiscal conforme forma de pagamento e cronograma do plano;
-- lembrete D-1 de boleto atribuído à Maria Eduarda do financeiro;
+- lembrete no dia do vencimento do boleto atribuído à Maria Eduarda do financeiro; a aba permanece em simulação sem disparo;
 - régua de cobrança de boleto em aberto iniciada em D+3 dias úteis e atribuída à Daiane;
 - integração Clinicorp separada por unidade para leitura e baixa de pagamentos confirmados;
 - sincronização automática das baixas recentes do Clinicorp a cada 15 minutos;
@@ -28,13 +28,14 @@ Sistema financeiro interno da Casal Odonto para acompanhar pacientes, parcelas, 
 
 ## Regras principais
 
-- boleto gera um único lembrete D-1;
-- não há lembrete automático no dia do vencimento;
+- boleto gera um único lembrete para o próprio dia do vencimento, no fuso de São Paulo;
+- o texto do lembrete não inclui valor, número da parcela, arquivo nem link de pagamento; o boleto e seus dados são tratados somente quando o paciente solicitar;
+- a regra do dia do vencimento prepara tarefas e a prévia; os envios automáticos de WhatsApp continuam bloqueados;
 - se o boleto continuar em aberto, entra na régua da Daiane em D+3 dias úteis;
 - o Clinicorp só considera uma baixa efetiva quando `PaymentConfirmed = X` e existe data de confirmação;
 - a sincronização do Clinicorp não cria pacientes novos: ela vincula e atualiza apenas pacientes, planos e parcelas já existentes no LYVRA;
 - nesta fase, a baixa automática do Clinicorp contempla boleto e cartão; outras formas são ignoradas e registradas no histórico da sincronização;
-- quando uma parcela fica paga, lembretes D-1 e tarefas futuras de cobrança daquela parcela são cancelados;
+- quando uma parcela fica paga, o lembrete de vencimento e as tarefas futuras de cobrança daquela parcela são cancelados;
 - a emissão de NF é controlada pelo LYVRA, mas a emissão fiscal automática ainda não está ativa;
 - não existe prioridade manual entre tarefas: a ordem operacional é determinada pelo prazo.
 
@@ -69,11 +70,13 @@ crescimento desnecessário do banco sem perder o diagnóstico operacional.
 
 Fluxo operacional atual do boleto:
 
-1. **D-1**: tarefa de lembrete para Maria Eduarda do financeiro;
-2. **Dia do vencimento**: aguardar baixa, sem cobrança automática;
+1. **Dia do vencimento**: tarefa de lembrete para Maria Eduarda do financeiro, com prévia na aba e envio automático ainda bloqueado;
+2. **Acompanhamento da baixa**: o LYVRA acompanha a confirmação no Clinicorp;
 3. **D+3 dias úteis**: se ainda estiver em aberto, entrada automática na régua da Daiane;
 4. **Após contato**: acompanhamento até pagamento, negociação ou encerramento;
 5. **Pagamento confirmado**: parcela atualizada e tarefas futuras daquela cobrança canceladas.
+
+Detalhes da regra, do conteúdo da mensagem e dos limites desta etapa em [Lembretes no dia do vencimento](docs/lembretes-vencimento.md).
 
 ## Desenvolvimento
 
