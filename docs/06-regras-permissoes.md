@@ -4,7 +4,9 @@
 O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é filtrado pelo perfil/área operacional; a permissão real também deve ser aplicada pelo backend e por RLS. Cada usuário acessa unidades autorizadas.
 
 ## Parcela e cobrança
-- A documentação legada descreve um lembrete **D-1**, sem lembrete automático no vencimento, e início da cobrança em **D+3 dias úteis**. Qualquer alteração posterior desejada precisa ser conferida e implementada explicitamente, não alterada apenas neste documento.
+- O lembrete é preparado para **o próprio dia do vencimento (D0)**, no fuso `America/Sao_Paulo`. A tarefa, a lista e a pré-conferência usam a mesma data; o envio automático permanece bloqueado nesta etapa.
+- O lembrete ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. Esses dados e o boleto ficam para o atendimento somente quando o paciente solicitar. A tabela interna pode mostrar o valor para conferência da equipe.
+- O início da cobrança permanece em **D+3 dias úteis**. Preparar o lembrete de vencimento não altera as carteiras, os prazos nem o histórico de cobrança.
 - **Exatamente 2 vencidos** seleciona a contagem igual a dois boletos vencidos e abertos por paciente/unidade, independentemente do período da lista. Um boleto corresponde à carteira da Duda; dois ou mais, à da Daiane. A quantidade de boletos não determina automaticamente o estado de protesto.
 - Pagamento informado por telefone **não** é baixa confirmada.
 - Pagamento efetivo do Clinicorp requer marcadores de confirmação e identidade da parcela.

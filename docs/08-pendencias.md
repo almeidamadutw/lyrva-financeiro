@@ -17,8 +17,8 @@ A aba cobre folha mensal por unidade e profissional, regras versionadas, cálcul
 | Item | Estado | Próxima ação |
 | --- | --- | --- |
 | Novos tipos na fila de aprovações | Diárias disponíveis | Integrar outros fluxos conforme suas regras de aprovação entrarem em operação |
-| Regra de envio de lembretes vs. últimos pedidos operacionais | A reconciliar | Confirmar regra vigente e alinhar código, templates e documentação |
-| Integração WhatsApp Meta para disparos | Código de base presente; ativação a validar | Conferir aprovação, custo, consentimento e testes |
+| Regra de lembretes no dia do vencimento | Implementada e validada; migração aplicada nas duas unidades | Acompanhar a publicação do frontend pelo commit no GitHub/Vercel. O envio WhatsApp continua na etapa seguinte. Ver [especificação](lembretes-vencimento.md) |
+| Integração WhatsApp Meta para disparos | Simulação; envio permanece bloqueado | Vincular o modelo correto por unidade, implementar o disparo de servidor e validar duplicidade, baixas e retornos antes da ativação |
 | Conciliação histórica Clinicorp | Processo documentado | Continuar monitorando cobertura e divergências |
 | Emissão fiscal automatizada | Não considerada ativa | Desenhar integração segura e homologação |
 | Rastreio de todas as rotinas e telas em produção | Não homologado nesta revisão | Executar smoke tests por papel/unidade |

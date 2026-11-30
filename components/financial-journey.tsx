@@ -43,7 +43,7 @@ const unitMatches = (filter: string, code: string) =>
   (filter === "salto" && code === "salto_de_pirapora");
 
 const taskLabel: Record<string, string> = {
-  payment_reminder: "Lembrete D-1",
+  payment_reminder: "Lembrete no vencimento",
   collection_call: "Cobrança",
   payment_promise: "Promessa de pagamento",
   invoice: "Nota fiscal",
@@ -166,16 +166,16 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
 
   const stages = [
     {
-      eyebrow: "D-1 DO VENCIMENTO",
+      eyebrow: "DIA DO VENCIMENTO",
       title: "Lembrete do boleto",
-      description: "Um dia antes do vencimento, confira o paciente, faça o lembrete indicado e conclua a tarefa depois do contato.",
+      description: "No dia do vencimento, confira o paciente e a situação do boleto. A aba de lembretes prepara a lista; os disparos automáticos continuam bloqueados.",
       owner: "Maria Eduarda",
       icon: BellRing,
     },
     {
       eyebrow: "DIA DO VENCIMENTO",
       title: "Aguardar baixa",
-      description: "No dia do vencimento não existe cobrança automática. O LYVRA acompanha a baixa e encerra as próximas ações quando o pagamento é confirmado.",
+      description: "O LYVRA acompanha a baixa no Clinicorp e cancela o lembrete e as próximas tarefas da parcela quando o pagamento é confirmado.",
       owner: "Sistema",
       icon: CalendarClock,
     },
@@ -213,7 +213,7 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
       <section className={`grid gap-4 sm:grid-cols-2 ${mode === "reminders" ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
         <JourneyMetric label="Vencidas" value={overdue} detail="Faça primeiro" />
         <JourneyMetric label="Para hoje" value={todayCount} detail="Faça em seguida" />
-        <JourneyMetric label="Lembretes D-1" value={reminderCount} detail="Sua fila" />
+        <JourneyMetric label="Lembretes no vencimento" value={reminderCount} detail="Sua fila" />
         {mode === "management" && <JourneyMetric label="Em cobrança" value={collectionCount} detail="Régua da Daiane" />}
       </section>
 
@@ -241,7 +241,7 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
         </div>
       </section>
       </> : <section className="surface-card rounded-[24px] p-5 md:p-6">
-        <p className="eyebrow">LEMBRETE D-1</p>
+        <p className="eyebrow">LEMBRETE NO VENCIMENTO</p>
         <h3 className="font-display mt-2 text-xl font-semibold text-[#192820]">Como concluir sua tarefa</h3>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           <div className="rounded-2xl bg-[#fafbf8] p-4"><p className="text-xs font-bold text-[#71847a]">1. CONFIRA</p><p className="mt-2 text-sm leading-6 text-[#65736b]">Abra a tarefa e confirme paciente, unidade e vencimento do boleto.</p></div>

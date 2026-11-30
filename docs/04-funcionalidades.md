@@ -6,7 +6,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | --- | --- | --- |
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | Jornada financeira | Tarefas operacionais por prazo e responsável | Implementada |
-| Lembretes de boleto | Revisar remessas e pendências de vencimento | Implementada; envio externo requer confirmação de integração |
+| Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia implementada; simulação com envio bloqueado |
 | Notas fiscais | Acompanhar obrigações e marcar emissão | Implementada; não emitir automaticamente por dedução |
 | Régua de cobrança | Separar carteiras, contatos, negociações e promessas | Implementada |
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
@@ -16,6 +16,12 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Central de suporte | Problemas e operações autorizadas | Restrita |
 | Integrações | Clinicorp, status e diagnóstico | Depende de credenciais/ambiente |
 | Importar planilha | Entrada assistida de registros com conferência | Presente no sistema |
+
+### Lembretes de boleto
+
+A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. Marcar ou desmarcar na simulação não grava exclusões nem envia mensagens. O botão permanece bloqueado nesta etapa.
+
+O valor continua disponível para conferência interna na tabela. A mensagem ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Veja [a regra e os limites](lembretes-vencimento.md).
 
 ### Régua de cobrança
 A interface `components/collections-journey-real.tsx` separa:
@@ -33,7 +39,7 @@ Não somar indicadores com bases distintas. Consultar critérios no README origi
 
 ### Painel da direção
 
-A tela inicial do perfil **CEO** mostra o acompanhamento de notas fiscais da competência atual, lembretes D-1 em aberto hoje e desempenho de cobrança. O filtro de unidade serve para a leitura consolidada ou por unidade atribuída. Os gráficos abrem no mês atual e permitem trocar o período.
+A tela inicial do perfil **CEO** mostra o acompanhamento de notas fiscais da competência atual, lembretes no vencimento em aberto hoje e desempenho de cobrança. O filtro de unidade serve para a leitura consolidada ou por unidade atribuída. Os gráficos abrem no mês atual e permitem trocar o período.
 
 ### Aprovações
 

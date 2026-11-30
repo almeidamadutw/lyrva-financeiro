@@ -30,6 +30,12 @@ A política de leitura de `financial_tasks` calcula as unidades permitidas com `
 ## WhatsApp
 Existem Edge Functions e infraestrutura de webhook/revisão para integração Meta. A existência do código **não equivale a disparo automatizado habilitado, aprovação de templates ou cobrança configurada**. Conferir ambiente, consentimento, template e logs antes de ativar.
 
+## Lembretes no dia do vencimento
+
+A regra de preparação dos lembretes usa `units.payment_reminder_days_before = 0`. A tarefa em `financial_tasks` fica no próprio `installments.due_date`, no fuso `America/Sao_Paulo`. A consulta da aba combina a data da tarefa com o vencimento da parcela; `get_boleto_reminder_preflight` verifica esse mesmo dia, a confirmação da fonte, o telefone e as exclusões.
+
+O reagendamento mantém a identidade da tarefa para evitar duplicação e preserva o histórico encerrado. A preparação não cria mensagens em `message_events` nem dispara WhatsApp. Os identificadores legados `boleto_d1` e `template_boleto_d1` permanecem nesta etapa; sua vinculação ao modelo correto será tratada na ativação da integração. Consulte [a especificação do lembrete](lembretes-vencimento.md).
+
 ## Proteção
 CPF, telefone, valores, tokens e payloads de API são dados sensíveis. Não incluir amostras reais em commits, testes ou documentação.
 

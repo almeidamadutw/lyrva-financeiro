@@ -15,6 +15,7 @@ Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` i
 
 ## Documentos especializados preservados
 - [Conferência financeira Clinicorp](clinicorp-financial-recovery.md): detalhes do processamento de histórico, identidade, limites e reconciliação.
+- [Lembretes no dia do vencimento](lembretes-vencimento.md): regra de data, conteúdo da mensagem, preparação da lista e bloqueio dos disparos nesta etapa.
 
 **Escopo da revisão:** documentação, não homologação operacional. Uma página, rotina ou migração presente no código não comprova que a API externa e os dados da instância estejam corretos.
 

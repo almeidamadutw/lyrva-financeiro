@@ -24,9 +24,25 @@ npm test
 ## Mudanças em integrações
 Ler `docs/clinicorp-financial-recovery.md`, preservar checkpoints e executar testes do trabalhador antes de deploy. Migrações devem ser revisadas e reversões planejadas.
 
+## Validação da regra de lembrete no vencimento
+
+Em banco isolado e com dados fictícios, conferir vencimentos de ontem, hoje e amanhã, a fronteira do dia em São Paulo, ambas as unidades e o acesso por perfil. A tarefa e a pré-conferência devem usar o mesmo dia do vencimento. Verificar pagamento, cancelamento, exclusão manual, preservação do histórico encerrado e repetição do reagendamento sem duplicação.
+
+Na interface, selecionar cada data e conferir que a lista não inclui vencimentos de outro dia. A prévia deve dizer que o boleto vence hoje, sem valor, número da parcela, arquivo ou link. O botão de envio continua desabilitado; a seleção da simulação não grava mensagens. Não usar envio real para validar esta etapa.
+
+O teste `tests/run-payment-reminder-due-day.mjs` monta um banco em memória com as fixtures sintéticas de `tests/fixtures/`, carrega as funções reais versionadas, aplica a migração duas vezes e executa `tests/payment-reminder-due-day.sql`. Instale `@electric-sql/pglite@0.3.14` em uma pasta de ferramentas fora da aplicação e informe o caminho do módulo:
+
+```bash
+LYVRA_PGLITE_MODULE=/caminho/das/ferramentas/node_modules/@electric-sql/pglite/dist/index.js node tests/run-payment-reminder-due-day.mjs
+```
+
+As fixtures são exclusivas do banco isolado; não devem ser executadas em produção. Autenticação e vínculos usam contas fictícias locais, sem substituir uma auditoria completa de RLS. O teste confere 21 cenários e idempotência, incluindo a data de São Paulo com a sessão em outro fuso.
+
+Registrar os resultados efetivamente executados em [CHANGELOG.md](CHANGELOG.md). O estado do frontend deve ser conferido pelo commit publicado no GitHub/Vercel. A conclusão da regra de data não homologa o disparo WhatsApp. O plano de reversão está em [Lembretes no vencimento](lembretes-vencimento.md#reversão).
+
 A regressão `tests/financial-read-scope.sql` confere, em transação de leitura revertida, que a consulta de tarefas retorna os mesmos IDs autorizados pelas unidades de cada perfil, incluindo conta desconhecida e sessão sem identidade.
 
-A publicação real e integridade financeira de toda a carteira não foram testadas nesta alteração documental.
+A regressão de escopo verifica os acessos; ela não substitui a conciliação financeira de toda a carteira.
 
 ## Publicação de Diárias
 
