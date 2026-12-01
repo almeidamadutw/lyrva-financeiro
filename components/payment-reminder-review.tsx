@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { TEMPLATE_BODY } from "@/supabase/functions/whatsapp-reminder-template-check/template";
 
 type ReminderRow = {
   taskId: number;
@@ -257,8 +258,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const total = useMemo(() => selected.reduce((sum, row) => sum + row.amount, 0), [selected]);
   const sample = selected[0] ?? rows[0] ?? null;
   const sampleName = sample?.patientName?.trim().split(/\s+/)[0] || "Paciente";
-  const sampleUnit = sample?.unitName ?? "sua unidade";
-  const sampleDue = sample?.dueDate ? dateLabel(sample.dueDate) : date ? dateLabel(date) : "DD/MM/AAAA";
+  const [reminderGreeting, reminderClosing] = TEMPLATE_BODY.replace("{{1}}", () => sampleName).split("\n\n");
   // Nenhum paciente deve receber mensagem antes de validar os dois números,
   // o modelo aprovado pela Meta, a autorização dos destinatários e o fluxo seguro do servidor.
   const sendingLocked = true;
@@ -402,7 +402,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-lg font-semibold text-[#192820]">Situação da API do WhatsApp</h3>
-            <p className="mt-1 text-sm text-[#718078]">O selo de liberação da Meta não conecta automaticamente o número ao LYVRA.</p>
+            <p className="mt-1 text-sm text-[#718078]">Confira o vínculo e a aprovação do modelo de cada unidade.</p>
           </div>
           <span className="rounded-full bg-[#fff4df] px-3 py-1 text-xs font-semibold text-[#946614]">Simulação · nenhum envio</span>
         </div>
@@ -413,7 +413,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-[#243b2e]">{item.name}</p>
                 <span className={`rounded-full px-2 py-1 text-xs font-semibold ${item.canTest ? "bg-[#e7f7ee] text-[#26734f]" : "bg-[#fff1d8] text-[#946614]"}`}>
-                  {item.canTest ? "Conexão pronta para teste" : "Aguardando conexão"}
+                  {item.canTest ? "Conexão pronta para teste" : item.phoneConfigured && item.wabaConfigured ? "Vínculo em homologação" : "Aguardando conexão"}
                 </span>
               </div>
               <p className="mt-2 text-xs leading-5 text-[#718078]">
@@ -427,25 +427,18 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#718078]">
-          O lembrete não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. O envio pela API ainda depende da configuração do modelo e da autorização dos destinatários.
+          O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar.
         </p>
       </section>
 
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <p className="eyebrow">PRÉVIA DO TEXTO · ENVIO BLOQUEADO</p>
         <h3 className="font-display mt-2 text-lg font-semibold text-[#192820]">Lembrete no dia do vencimento</h3>
-        <div className="mt-3 max-w-2xl whitespace-pre-line rounded-2xl border border-[#d8e8dc] bg-[#f2f9f4] p-4 text-sm leading-7 text-[#2c4636]">
-          {`Olá, ${sampleName}! 💚
-
-Aqui é a equipe financeira da Casal Odonto, unidade ${sampleUnit}.
-
-Passamos para lembrar que seu boleto vence hoje, ${sampleDue}.
-
-Se você já realizou o pagamento, pode desconsiderar este lembrete. Caso tenha alguma dúvida, nossa equipe está à disposição por aqui.
-
-Casal Odonto 💚`}
+        <div className="mt-3 max-w-2xl space-y-3 rounded-2xl border border-[#d8e8dc] bg-[#f2f9f4] p-4 text-sm leading-7 text-[#2c4636]">
+          <p>{reminderGreeting}</p>
+          <p><strong>{reminderClosing.slice(1, -1)}</strong></p>
         </div>
-        <p className="mt-3 text-xs text-[#718078]">Esta é somente uma simulação. Antes da ativação, o texto de envio precisa corresponder ao modelo aprovado e configurado para a unidade.</p>
+        <p className="mt-3 text-xs text-[#718078]">O modelo aprovado também inclui uma imagem no cabeçalho.</p>
       </section>
 
       <section className="surface-card rounded-[24px] p-5 md:p-6">
