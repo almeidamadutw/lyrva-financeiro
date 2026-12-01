@@ -50,6 +50,12 @@ A regressão de escopo verifica os acessos; ela não substitui a conciliação f
 - Rode `node --test tests/whatsapp-reminder-template.test.mjs` com Node.js 22.13 ou posterior. Para verificar o escopo do RPC em PostgreSQL isolado, execute `node tests/run-whatsapp-reminder-template-credentials.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes acima.
 - Confira o [modelo já aprovado em cada unidade](lembretes-vencimento.md#conferência-do-modelo-na-meta) com uma conta autorizada em **Integrações**. Nos **Lembretes de boleto**, confira a prévia do texto e a indicação de imagem. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. O envio permanece em simulação.
 
+## Homologação de envio interno do WhatsApp
+
+- Aplique as migrações `whatsapp_reminder_internal_tests` e `apply_whatsapp_delivery_status`. Implante `whatsapp-webhook` e `whatsapp-reminder-internal-test`. O retorno da Meta precisa do segredo de aplicativo `META_APP_SECRET` e da assinatura `X-Hub-Signature-256`. A verificação GET existente do webhook continua disponível.
+- Guarde a arte aprovada para o vencimento no bucket privado `whatsapp-reminder-media`, no objeto `lembrete-vencimento.png`. Confira as duas unidades e os números comerciais no cartão antes de enviar o [teste interno](lembretes-vencimento.md#teste-interno-com-imagem).
+- Rode os testes `whatsapp-reminder-image.test.mjs`, `whatsapp-reminder-internal-test.test.mjs` e `whatsapp-webhook-delivery.test.mjs`. Em produção, confira que a Meta aceitou a solicitação, que o callback foi associado ao teste certo e que a imagem e o texto chegaram no WhatsApp da outra unidade. A aprovação operacional exige confirmação de entrega.
+
 ## Publicação de Diárias
 
 1. Execute o build e os testes da aplicação. Valide `tests/professional-pay.sql` após aplicar as migrações de diárias até a migração de arquivamento do cadastro em um banco isolado. Os lançamentos de teste são sintéticos e a transação usa rollback.

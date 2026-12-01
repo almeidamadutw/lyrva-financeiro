@@ -5,6 +5,7 @@ import { CheckCircle2, LoaderCircle, PhoneCall, Search, ShieldAlert, Smartphone 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { WhatsAppReminderTest } from "@/components/whatsapp-reminder-internal-test";
 
 const APP_ID = "1609781340894846";
 const CONFIG_ID = "986805407042470";
@@ -257,6 +258,7 @@ export function WhatsAppEmbeddedSignup() {
               <p role="status" className={templateState ? "mt-2 text-xs leading-5 text-[#4c6153]" : "sr-only"}>
                 {templateState ? templateMessages[templateState] : ""}
               </p>
+              {registered && <WhatsAppReminderTest unitCode={unit.code} disabled={Boolean(busy)} />}
             </article>
           );
         })}

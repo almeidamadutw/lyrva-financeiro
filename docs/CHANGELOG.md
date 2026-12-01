@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-01 — Teste interno dos lembretes com imagem
+
+- Em **Suporte → Integrações → WhatsApp Business**, o teste interno por unidade usa o modelo aprovado, uma imagem enviada à Meta e o número comercial vinculado à outra unidade. O cartão exibe os quatro últimos dígitos do contato e o estado da última tentativa.
+- O servidor registra uma tentativa única por solicitação e aguarda confirmação após resposta inconclusiva. O webhook verifica a assinatura da Meta e correlaciona o retorno à unidade e à tentativa. Aceitação e confirmação de envio são estados distintos da entrega. Código em `supabase/functions/whatsapp-reminder-internal-test/` e `supabase/functions/whatsapp-webhook/`.
+- Validados build Vinext, TypeScript, Deno, 60 testes Node e regressões SQL isoladas. Os testes internos ficam separados dos lembretes de pacientes, cuja fila segue em simulação. Consulte [a operação do teste](lembretes-vencimento.md#teste-interno-com-imagem).
+
 ## 2026-12-01 — Modelos de lembrete já aprovados
 
 - A consulta da Meta e a configuração de lembretes passam a usar o modelo aprovado existente de cada unidade. Salto de Pirapora usa `lembrete_boleto` e Sorocaba usa `lembrete_boleto_vespera`. Ambos dizem “seu boleto vence hoje” e têm cabeçalho de imagem. A prévia agora reproduz o texto compartilhado entre eles.

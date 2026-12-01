@@ -31,7 +31,15 @@ A [função de consulta](../supabase/functions/whatsapp-reminder-template-check/
 
 A aba permanece em simulação com `sendingLocked = true`; o botão de envio fica desabilitado. Marcar ou desmarcar não cria mensagens nem novas exclusões. A integração existente de baixas do Clinicorp continua independente do WhatsApp.
 
-As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. Implementar o disparo no servidor com as imagens do cabeçalho, evitar duplicidade e homologar a entrega ou falha continuam pendentes. Não é necessária confirmação de leitura para considerar uma mensagem entregue.
+As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. A fila de pacientes permanece em simulação.
+
+## Teste interno com imagem
+
+Em **Suporte → Integrações → WhatsApp Business**, abra **Teste interno** no cartão da unidade e confira o final do telefone da outra unidade. O botão **Enviar teste interno** usa o número comercial já vinculado à outra unidade, o modelo aprovado da unidade de origem e a arte da Casal Odonto para o dia do vencimento. O primeiro nome usado no teste é fictício.
+
+O LYVRA faz o upload privado da imagem à Meta antes de solicitar o envio. Cada clique gera um identificador único. Repetir uma tentativa com a mesma identificação consulta o resultado anterior. Quando a resposta da Meta é inconclusiva, o processamento aguarda um retorno e evita repetição automática.
+
+O envio **Aceito pela Meta** pode ainda estar aguardando processamento. **Entregue** ou **Lido** confirma entrega pelo retorno assinado da Meta. Use **Atualizar status** no cartão para consultar a última tentativa. Os eventos do ensaio interno ficam em tabela própria, com o perfil que solicitou o teste quando iniciado pela interface.
 
 ## Verificação e publicação
 
