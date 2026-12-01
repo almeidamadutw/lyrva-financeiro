@@ -22,6 +22,7 @@ A aba cobre folha mensal por unidade e profissional, regras versionadas, cálcul
 | Conciliação histórica Clinicorp | Processo documentado | Continuar monitorando cobertura e divergências |
 | Emissão fiscal automatizada | Não considerada ativa | Desenhar integração segura e homologação |
 | Rastreio de todas as rotinas e telas em produção | Não homologado nesta revisão | Executar smoke tests por papel/unidade |
+| Atalhos da Central de Suporte | Integração implementada no menu e no acesso | Publicar depois da central e conferir o preenchimento de origem, unidade e categoria |
 
 Uma pendência só vira concluída com código publicado, verificação e registro no changelog.
 

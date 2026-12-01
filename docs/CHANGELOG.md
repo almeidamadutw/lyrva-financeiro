@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-01 — Atalho para a Central de Suporte do CC-ONE
+
+- O menu do LYVRA e as solicitações de senha e código apontam para a central com o sistema de origem selecionado. As ferramentas administrativas e o uso de códigos recebidos estão nas telas do LYVRA. Detalhes em [Telas e funcionalidades](04-funcionalidades.md#solicitações-de-suporte).
+- Validados TypeScript, build Vinext, 52 testes da aplicação e os destinos dos atalhos de ativação e recuperação em servidor local.
+
 ## 2026-12-01 — Modelos de lembrete já aprovados
 
 - A consulta da Meta e a configuração de lembretes passam a usar o modelo aprovado existente de cada unidade. Salto de Pirapora usa `lembrete_boleto` e Sorocaba usa `lembrete_boleto_vespera`. Ambos dizem “seu boleto vence hoje” e têm cabeçalho de imagem. A prévia agora reproduz o texto compartilhado entre eles.

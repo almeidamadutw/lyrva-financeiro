@@ -22,6 +22,7 @@ import {
   Eye,
   EyeOff,
   LayoutDashboard,
+  LifeBuoy,
   Link2,
   LoaderCircle,
   LogIn,
@@ -31,7 +32,6 @@ import {
   MoreHorizontal,
   ReceiptText,
   Search,
-  Settings,
   ShieldCheck,
   Sparkles,
   UploadCloud,
@@ -98,6 +98,7 @@ import { DueTaskAlert } from "@/components/due-task-alert";
 import { PaymentReminderReview } from "@/components/payment-reminder-review";
 import { WhatsAppEmbeddedSignup } from "@/components/whatsapp-embedded-signup";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { supportHref } from "@/lib/support-href";
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const CollectionAnalyticsView = dynamic(
@@ -114,7 +115,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import" | "access" | "support" | "integrations";
+type View = "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import" | "access" | "integrations";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "reminders" | "collections" | "invoices" | "management" | "support";
 
@@ -258,7 +259,6 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
   { id: "professionalPay", label: "Diárias", icon: ClipboardCheck },
   { id: "patients", label: "Pacientes", icon: Users },
   { id: "access", label: "Gerenciar acessos", icon: UserCog },
-  { id: "support", label: "Central de suporte", icon: Settings },
   { id: "integrations", label: "Integrações", icon: Link2 },
 ];
 
@@ -282,7 +282,6 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   patients: { eyebrow: "Pesquise antes de cadastrar para evitar duplicidade", title: "Pacientes" },
   import: { eyebrow: "Revise paciente e unidade antes de confirmar", title: "Importar planilha" },
   access: { eyebrow: "Libere somente as telas necessárias para cada função", title: "Gerenciar acessos" },
-  support: { eyebrow: "Use esta área para acessos e problemas de integração", title: "Central de suporte" },
   integrations: { eyebrow: "Sincronize uma unidade por vez e confira o resultado", title: "Integrações" },
 };
 const executiveDashboardTitle = { eyebrow: "Acompanhe os resultados e as pendências do financeiro", title: "Painel da direção" };
@@ -298,13 +297,13 @@ const areaLabels: Record<OperationalArea, string> = {
 
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "analytics", "patients"];
-  const supportViews: View[] = ["support", "access", "integrations"];
+  const supportViews: View[] = ["access", "integrations"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
   return new Set<View>(user.role === "suporte" || user.operationalArea === "support" ? supportViews : financialViews);
 };
 
 const defaultViewFor = (user: UserAccount): View => {
-  if (user.operationalArea === "support") return "support";
+  if (user.role === "suporte" || user.operationalArea === "support") return "access";
   if (user.operationalArea === "collections") return "collections";
   if (user.operationalArea === "reminders") return "reminders";
   if (user.operationalArea === "invoices") return "invoices";
@@ -455,7 +454,9 @@ function LoginScreen({ onLogin }: { onLogin: (username: string, password: string
 
           <div className="mt-7 border-t border-[#e8ece8] pt-5 text-center">
             <a href="/ativar-acesso" className="inline-flex items-center gap-2 text-sm font-semibold text-[#007d46] transition hover:text-[#00a958] hover:underline hover:underline-offset-4">Recebi meu código de primeiro acesso <ChevronRight className="size-4" /></a>
-            <a href="/nova-senha" className="mt-3 block text-sm text-[#537060] hover:underline">Esqueceu a senha? Recuperar acesso</a>
+            <a href={supportHref("ativacao_acesso")} className="mt-2 block text-sm text-[#537060] hover:underline">Solicitar primeiro acesso</a>
+            <a href={supportHref("alteracao_senha")} className="mt-3 block text-sm text-[#537060] hover:underline">Esqueceu a senha? Solicitar recuperação</a>
+            <a href="/nova-senha" className="mt-2 block text-sm text-[#537060] hover:underline">Já tenho código de recuperação</a>
           </div>
         </div>
 
@@ -833,6 +834,11 @@ export function LyvraApp() {
                     </SidebarMenuItem>
                   );
                 })}
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="Central de suporte" className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white">
+                    <a href={supportHref(undefined, unit)}><LifeBuoy /><span>Central de suporte</span></a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -877,7 +883,6 @@ export function LyvraApp() {
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}
             {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
             {view === "access" && allowedViews.has("access") && <AccessManagementView currentRole={currentUser.role} />}
-            {view === "support" && allowedViews.has("support") && <SupportView goTo={setView} />}
             {view === "integrations" && allowedViews.has("integrations") && <IntegrationsView />}
           </div>
         </main>
@@ -1310,10 +1315,6 @@ function AccessManagementView({ currentRole }: { currentRole: Role }) {
       {loading ? <div className="grid min-h-64 place-items-center"><LoaderCircle className="animate-spin text-[#00BF63]" /></div> : profiles.length ? <Table><TableHeader><TableRow><TableHead className="pl-6">Pessoa</TableHead><TableHead>Função e permissões</TableHead><TableHead>Recuperação</TableHead><TableHead /></TableRow></TableHeader><TableBody>{profiles.map((profile) => { const box = units.find((item) => item.id === profile.recovery_unit_id); return <TableRow key={profile.user_id}><TableCell className="py-4 pl-6"><p className="font-medium text-[#213128]">{profile.full_name}</p><p className="mt-1 text-xs text-[#839087]">{profile.username}@lyvrafinanceiro</p></TableCell><TableCell><div className="flex flex-wrap gap-1.5"><Badge variant="secondary">{roleLabels[profile.role]}</Badge><Badge className="bg-[#edf8f1] text-[#27704b] hover:bg-[#edf8f1]">{areaLabels[profile.operational_area ?? (profile.role === "suporte" ? "support" : ["gestora", "ceo"].includes(profile.role) ? "management" : "none")]}</Badge></div></TableCell><TableCell>{profile.role === "suporte" ? "E-mail pessoal" : box?.name ?? "—"}</TableCell><TableCell className="text-right"><Button variant="outline" size="sm" disabled={recovering === profile.user_id} onClick={() => void requestRecovery(profile)} className="rounded-xl">{recovering === profile.user_id ? <LoaderCircle className="animate-spin" /> : <Mail />} Recuperar senha</Button></TableCell></TableRow>; })}</TableBody></Table> : <div className="grid min-h-64 place-items-center px-6 text-center text-sm text-[#718078]">Nenhum acesso ativado ainda.</div>}
     </section>
   </div>;
-}
-
-function SupportView({ goTo }: { goTo: (view: View) => void }) {
-  return <div className="space-y-5"><section className="rounded-[24px] border border-[#dfe5df] bg-white p-6"><p className="eyebrow">O QUE FAZER AQUI</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Corrija acesso ou integração</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">Se o problema for login, senha ou unidade liberada, abra Gerenciar acessos. Se os dados não estiverem sincronizando, abra Integrações.</p></section><section className="grid gap-4 md:grid-cols-2"><button type="button" onClick={() => goTo("access")} className="surface-card rounded-[24px] p-6 text-left transition hover:border-[#00BF63]"><UserCog className="size-6 text-[#00884a]" /><h3 className="font-display mt-5 text-xl font-semibold text-[#192820]">Gerenciar acessos</h3><p className="mt-2 text-sm leading-6 text-[#718078]">Criar usuário, conferir unidades liberadas e enviar recuperação de senha.</p></button><button type="button" onClick={() => goTo("integrations")} className="surface-card rounded-[24px] p-6 text-left transition hover:border-[#00BF63]"><Link2 className="size-6 text-[#00884a]" /><h3 className="font-display mt-5 text-xl font-semibold text-[#192820]">Ver integrações</h3><p className="mt-2 text-sm leading-6 text-[#718078]">Conferir Clinicorp e sincronizar as baixas de Sorocaba ou Salto quando necessário.</p></button></section></div>;
 }
 
 function IntegrationsView() {
