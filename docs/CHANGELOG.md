@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-01 — Conferência do modelo de lembrete na Meta
+
+- A área **Suporte → Integrações → WhatsApp Business** passa a consultar o modelo do dia do vencimento direto na Meta, por unidade. A conferência exige o texto da prévia, em português do Brasil, com primeiro nome, unidade e data. O resultado é exibido no cartão da unidade e os disparos continuam bloqueados.
+- A consulta é feita por `supabase/functions/whatsapp-reminder-template-check/`, com sessão e unidade validadas. A migração `20261201131031_whatsapp_reminder_template_credentials.sql` limita a leitura da credencial criptografada ao `service_role` e foi aplicada no Supabase.
+- Verificados build Vinext, TypeScript, código da função no Deno, 52 testes da aplicação e o teste SQL isolado de vínculo, permissões e reaplicação da migração. A publicação da interface acompanha o commit no GitHub/Vercel. Detalhes em [Lembretes no vencimento](lembretes-vencimento.md#conferência-do-modelo-na-meta).
+
 ## 2026-11-30 — Preparação dos lembretes no dia do vencimento
 
 - A regra de preparação passa para o próprio dia do vencimento, com tarefas e pré-conferência na mesma data no fuso de São Paulo. O início da régua permanece em D+3 dias úteis.
