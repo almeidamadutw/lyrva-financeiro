@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.113.0";
-import { classifyTemplate, TEMPLATE_NAME } from "./template.ts";
+import { classifyTemplate } from "./template.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -35,13 +35,16 @@ async function checkTemplate(admin: SupabaseClient, unitCode: string) {
   if (error) return "unavailable";
   const key = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
   if (!key || !credentials) return "credentials_missing";
+  const { template_name: name, template_language: language } = credentials;
+  if (typeof name !== "string" || !name || typeof language !== "string" || !language) return "not_configured";
 
   try {
     if (!/^\d{6,30}$/.test(credentials.waba_id)) return "credentials_missing";
     const token = await openToken(key, credentials.token_cipher, credentials.token_iv);
     const url = new URL(`https://graph.facebook.com/v25.0/${credentials.waba_id}/message_templates`);
-    url.searchParams.set("name", TEMPLATE_NAME);
-    url.searchParams.set("fields", "name,language,category,status,parameter_format,components");
+    url.searchParams.set("name", name);
+    url.searchParams.set("language", language);
+    url.searchParams.set("fields", "name,language,status,parameter_format,components");
     url.searchParams.set("limit", "100");
     const response = await fetch(url, {
       method: "GET",
@@ -52,7 +55,7 @@ async function checkTemplate(admin: SupabaseClient, unitCode: string) {
     if (!response.ok) return "unavailable";
     const payload = await response.json();
     if (!Array.isArray(payload?.data) || payload.paging?.next) return "unavailable";
-    return classifyTemplate(payload.data);
+    return classifyTemplate(payload.data, name, language);
   } catch {
     return "unavailable";
   }

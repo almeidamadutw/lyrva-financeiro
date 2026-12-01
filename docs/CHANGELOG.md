@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-01 — Modelos de lembrete já aprovados
+
+- A consulta da Meta e a configuração de lembretes passam a usar o modelo aprovado existente de cada unidade. Salto de Pirapora usa `lembrete_boleto` e Sorocaba usa `lembrete_boleto_vespera`. Ambos dizem “seu boleto vence hoje” e têm cabeçalho de imagem. A prévia agora reproduz o texto compartilhado entre eles.
+- Aplicada a migração `20261201134016_map_verified_whatsapp_reminder_templates.sql`. A conferência do novo código com a Meta retornou aprovação em ambas as unidades. A regra D0 e o envio em simulação permanecem ativos na respectiva configuração.
+- Validados build Vinext, TypeScript, Deno, 52 testes da aplicação e o teste SQL isolado da associação por unidade, permissões e reaplicação. Consulte [a operação do lembrete](lembretes-vencimento.md).
+
 ## 2026-12-01 — Conferência do modelo de lembrete na Meta
 
 - A área **Suporte → Integrações → WhatsApp Business** passa a consultar o modelo do dia do vencimento direto na Meta, por unidade. A conferência exige o texto da prévia, em português do Brasil, com primeiro nome, unidade e data. O resultado é exibido no cartão da unidade e os disparos continuam bloqueados.

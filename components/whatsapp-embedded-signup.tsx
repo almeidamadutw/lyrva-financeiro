@@ -26,8 +26,9 @@ const templateMessages = {
   pending: "O modelo do dia do vencimento está em análise na Meta.",
   rejected: "A Meta reprovou o modelo do dia do vencimento.",
   inactive: "O modelo do dia do vencimento está inativo na Meta.",
-  missing: "A Meta ainda não tem o modelo lembrete_boleto_vencimento em português do Brasil para esta unidade.",
-  different_content: "O modelo aprovado na Meta tem conteúdo diferente do lembrete configurado no LYVRA.",
+  missing: "A Meta não retornou o modelo de lembrete configurado para esta unidade.",
+  not_configured: "Associe um modelo de lembrete a esta unidade para consultar seu status na Meta.",
+  different_content: "O texto ou cabeçalho do modelo aprovado é diferente da prévia do LYVRA.",
   credentials_missing: "O vínculo protegido desta unidade precisa ser conferido antes da consulta.",
   unavailable: "Não foi possível confirmar o modelo na Meta. Confira o acesso da unidade ou tente novamente.",
 } as const;
