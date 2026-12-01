@@ -44,6 +44,12 @@ A regressão `tests/financial-read-scope.sql` confere, em transação de leitura
 
 A regressão de escopo verifica os acessos; ela não substitui a conciliação financeira de toda a carteira.
 
+## Validação da consulta de modelo do WhatsApp
+
+- Aplique a migração aditiva `20261201131031_whatsapp_reminder_template_credentials.sql` antes de implantar `whatsapp-reminder-template-check`. A função valida a sessão com o Supabase Auth e usa `META_TOKEN_ENCRYPTION_KEY` para abrir, somente no servidor, a credencial criptografada cadastrada no vínculo da unidade.
+- Rode `node --test tests/whatsapp-reminder-template.test.mjs` com Node.js 22.13 ou posterior. Para verificar o escopo do RPC em PostgreSQL isolado, execute `node tests/run-whatsapp-reminder-template-credentials.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes acima.
+- Confira as duas unidades com uma conta autorizada em **Integrações**. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. Aprovação de modelo é uma etapa de conferência, e o envio permanece em simulação.
+
 ## Publicação de Diárias
 
 1. Execute o build e os testes da aplicação. Valide `tests/professional-pay.sql` após aplicar as migrações de diárias até a migração de arquivamento do cadastro em um banco isolado. Os lançamentos de teste são sintéticos e a transação usa rollback.

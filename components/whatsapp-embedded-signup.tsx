@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, LoaderCircle, PhoneCall, ShieldAlert, Smartphone } from "lucide-react";
+import { CheckCircle2, LoaderCircle, PhoneCall, Search, ShieldAlert, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -21,6 +21,17 @@ type ConnectionInfo = {
   phoneDisplay?: string | null; onboardingStatus?: string | null;
   requiredSetup?: string | null; message?: string;
 };
+const templateMessages = {
+  approved: "A Meta aprovou o modelo com o texto do lembrete no dia do vencimento.",
+  pending: "O modelo do dia do vencimento está em análise na Meta.",
+  rejected: "A Meta reprovou o modelo do dia do vencimento.",
+  inactive: "O modelo do dia do vencimento está inativo na Meta.",
+  missing: "A Meta ainda não tem o modelo lembrete_boleto_vencimento em português do Brasil para esta unidade.",
+  different_content: "O modelo aprovado na Meta tem conteúdo diferente do lembrete configurado no LYVRA.",
+  credentials_missing: "O vínculo protegido desta unidade precisa ser conferido antes da consulta.",
+  unavailable: "Não foi possível confirmar o modelo na Meta. Confira o acesso da unidade ou tente novamente.",
+} as const;
+type TemplateState = keyof typeof templateMessages;
 
 declare global { interface Window { FB?: FacebookSDK } }
 
@@ -33,6 +44,8 @@ export function WhatsAppEmbeddedSignup() {
   const [sdkReady, setSdkReady] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, ConnectionInfo>>({});
   const [busy, setBusy] = useState<UnitCode | null>(null);
+  const [checkingTemplate, setCheckingTemplate] = useState<UnitCode | null>(null);
+  const [templateStates, setTemplateStates] = useState<Partial<Record<UnitCode, TemplateState>>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const codeRef = useRef<string | null>(null);
   const sessionRef = useRef<SessionInfo | null>(null);
@@ -98,6 +111,7 @@ export function WhatsAppEmbeddedSignup() {
         description: String(data.phoneDisplay || "Coexistência confirmada, disparos permanecem bloqueados."),
       });
       setNotice("Conexão identificada. Nenhum lembrete será enviado até o teste interno e a aprovação.");
+      setTemplateStates(previous => ({ ...previous, [unitCode]: undefined }));
       await refresh();
     } catch (error) {
       const message = error instanceof Error ? error.message : "A Meta não confirmou a conexão.";
@@ -111,6 +125,24 @@ export function WhatsAppEmbeddedSignup() {
       setBusy(null);
     }
   }, [refresh]);
+
+  async function checkReminderTemplate(unitCode: UnitCode) {
+    if (checkingTemplate || busy) return;
+    setCheckingTemplate(unitCode);
+    setTemplateStates(previous => ({ ...previous, [unitCode]: undefined }));
+    try {
+      const { data, error } = await getSupabaseBrowserClient().functions.invoke("whatsapp-reminder-template-check", {
+        body: { unit_code: unitCode },
+      });
+      const state: unknown = data?.state;
+      if (error || typeof state !== "string" || !Object.hasOwn(templateMessages, state)) throw new Error();
+      setTemplateStates(previous => ({ ...previous, [unitCode]: state as TemplateState }));
+    } catch {
+      setTemplateStates(previous => ({ ...previous, [unitCode]: "unavailable" }));
+    } finally {
+      setCheckingTemplate(null);
+    }
+  }
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -149,7 +181,7 @@ export function WhatsAppEmbeddedSignup() {
   }, [complete]);
 
   function launch(code: UnitCode) {
-    if (!sdkReady || !window.FB || !statuses[code]?.ready || busy) return;
+    if (!sdkReady || !window.FB || !statuses[code]?.ready || busy || checkingTemplate) return;
     codeRef.current = null;
     sessionRef.current = null;
     finishingRef.current = false;
@@ -193,7 +225,8 @@ export function WhatsAppEmbeddedSignup() {
         {units.map(unit => {
           const info = statuses[unit.code];
           const registered = Boolean(info?.phoneConfigured);
-          const canStart = Boolean(info?.ready && sdkReady && !busy);
+          const canStart = Boolean(info?.ready && sdkReady && !busy && !checkingTemplate);
+          const templateState = templateStates[unit.code];
           return (
             <article key={unit.code} className="rounded-2xl border border-[#dde8e0] bg-[#fafbf9] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -214,6 +247,15 @@ export function WhatsAppEmbeddedSignup() {
                 {busy === unit.code ? <LoaderCircle className="animate-spin" /> : <PhoneCall />}
                 {busy === unit.code ? "Aguardando Meta..." : registered ? "Reconectar pelo Facebook" : "Conectar WhatsApp Business"}
               </Button>
+              {registered && (
+                <Button variant="outline" disabled={Boolean(checkingTemplate || busy)} onClick={() => void checkReminderTemplate(unit.code)} className="mt-2 w-full rounded-xl">
+                  {checkingTemplate === unit.code ? <LoaderCircle className="animate-spin" /> : <Search />}
+                  {checkingTemplate === unit.code ? "Consultando a Meta..." : "Conferir modelo do lembrete"}
+                </Button>
+              )}
+              <p role="status" className={templateState ? "mt-2 text-xs leading-5 text-[#4c6153]" : "sr-only"}>
+                {templateState ? templateMessages[templateState] : ""}
+              </p>
             </article>
           );
         })}
