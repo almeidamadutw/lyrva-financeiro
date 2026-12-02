@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-02 — Responsável pelo pagamento no lembrete de boleto
+
+- A aba **Lembretes de boleto** usa o nome e o telefone do responsável no registro financeiro exato do Clinicorp. A mensagem usa o primeiro nome desse contato e a lista mostra apenas o final do telefone. A alteração preserva o cadastro dos pacientes, o vencimento, as baixas e as exclusões.
+- A migração `20261202133305_use_clinicorp_boleto_payer_for_reminders.sql` alinha a pré-conferência e a seleção à mesma fonte. Manteve-se o envio em simulação. Consulte a [regra do destinatário](lembretes-vencimento.md#regra-operacional).
+- Validados build Vinext, TypeScript, 60 testes da aplicação e 29 cenários SQL isolados, incluindo título com pagador diferente do paciente, reaplicação, baixa, cancelamento e restrição de acesso por unidade.
+
 ## 2026-12-01 — Teste interno dos lembretes com imagem
 
 - Em **Suporte → Integrações → WhatsApp Business**, o teste interno por unidade usa o modelo aprovado, uma imagem enviada à Meta e o número comercial vinculado à outra unidade. O cartão exibe os quatro últimos dígitos do contato e o estado da última tentativa.

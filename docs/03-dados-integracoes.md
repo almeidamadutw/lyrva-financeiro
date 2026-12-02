@@ -32,7 +32,7 @@ Existem Edge Functions e infraestrutura de webhook/revisão para integração Me
 
 ## Lembretes no dia do vencimento
 
-A regra de preparação dos lembretes usa `units.payment_reminder_days_before = 0`. A tarefa em `financial_tasks` fica no próprio `installments.due_date`, no fuso `America/Sao_Paulo`. A consulta da aba combina a data da tarefa com o vencimento da parcela; `get_boleto_reminder_preflight` verifica esse mesmo dia, a confirmação da fonte, o telefone e as exclusões.
+A regra de preparação dos lembretes usa `units.payment_reminder_days_before = 0`. A tarefa em `financial_tasks` fica no próprio `installments.due_date`, no fuso `America/Sao_Paulo`. A pré-conferência verifica esse dia, a confirmação da fonte, as exclusões e o contato do responsável pelo pagamento que consta no título exato do Clinicorp. `get_boleto_reminder_payers` retorna apenas o primeiro nome e o final do telefone para as tarefas autorizadas na unidade. Os dados do pagador permanecem no título financeiro.
 
 O reagendamento mantém a identidade da tarefa para evitar duplicação e preserva o histórico encerrado. A preparação não cria mensagens em `message_events` nem dispara WhatsApp. A [conferência do modelo](lembretes-vencimento.md#conferência-do-modelo-na-meta) usa o nome salvo em `template_boleto_d1`, o idioma em `template_language` e a conta Meta do vínculo atual. O RPC `get_whatsapp_reminder_template_credentials` é limitado a `service_role` e disponibiliza o material criptografado somente ao servidor.
 
