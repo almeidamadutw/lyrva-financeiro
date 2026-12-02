@@ -30,7 +30,7 @@
 4. Marque como emitida somente após a emissão efetiva e com evidência.
 
 ## 5. Acompanhamento de integração
-1. Abra **Integrações** e/ou o indicador de sincronização do Clinicorp.
+1. Abra **Sincronização e testes** para conciliar dados, ou confira o indicador de sincronização do Clinicorp. Para uma alteração de configuração, use **Configurar integrações** na [Central de Suporte](central-suporte.md).
 2. Consulte falhas, limites, unidades e título em conferência.
 3. Priorize diagnóstico; não forçar união de registros com identidade ambígua.
 4. Consulte [documento especializado](clinicorp-financial-recovery.md) antes de alterar o trabalhador.

@@ -1,5 +1,9 @@
 # Dados, integrações e consistência
 
+## Administração pela Central de Suporte
+
+A Edge Function `central-support-admin` verifica a assinatura da Central e o vínculo da conta de suporte local com a unidade. Alterações são reservadas em `central_support_operations`. A execução usa os serviços e as credenciais protegidas do LYVRA. Consulte [implantação e regras da Central](central-suporte.md).
+
 ## Entidades operacionais
 Pacientes, planos/contratos financeiros, parcelas, pagamentos/baixas, obrigações fiscais, tarefas, cobranças, interações, promessas, usuários/perfis, unidades, integrações e auditoria. Para nomes exatos e cardinalidades, consultar as migrações SQL e as consultas da UI antes de modificar.
 

@@ -18,7 +18,7 @@ O boleto e seus dados ficam para o atendimento somente quando o responsável sol
 
 ## Conferência do modelo na Meta
 
-Em **Integrações → WhatsApp Business**, use **Conferir modelo do lembrete** no cartão da unidade. A consulta usa a conta Meta vinculada àquela unidade e mostra se o modelo está aprovado, em análise, reprovado, inativo, com conteúdo diferente ou indisponível. A interface requer acesso à área de Integrações. O servidor valida a sessão, o perfil e, para gestoras, o vínculo com a unidade.
+Na **Central de Suporte → Integrações → LYVRA**, escolha a unidade e use **Verificar integração** no cartão **WhatsApp Business dos lembretes**. A consulta usa a conta Meta vinculada àquela unidade e mostra se o modelo está aprovado, em análise, reprovado, inativo, com conteúdo diferente ou indisponível. A Central exige suporte autenticado e chamado aprovado em execução. O LYVRA valida o vínculo de unidade antes da consulta.
 
 | Unidade | Modelo aprovado na Meta |
 | --- | --- |
@@ -37,7 +37,7 @@ As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os model
 
 ## Teste interno com imagem
 
-Em **Suporte → Integrações → WhatsApp Business**, abra **Teste interno** no cartão da unidade e confira o final do telefone da outra unidade. O botão **Enviar teste interno** usa o número comercial já vinculado à outra unidade, o modelo aprovado da unidade de origem e a arte da Casal Odonto para o dia do vencimento. O primeiro nome usado no teste é fictício.
+Em **Sincronização e testes**, abra **Teste interno do lembrete** no cartão da unidade e confira o final do telefone da outra unidade. O botão **Enviar teste interno** usa o número comercial já vinculado à outra unidade, o modelo aprovado da unidade de origem e a arte da Casal Odonto para o dia do vencimento. O primeiro nome usado no teste é fictício.
 
 O LYVRA faz o upload privado da imagem à Meta antes de solicitar o envio. Cada clique gera um identificador único. Repetir uma tentativa com a mesma identificação consulta o resultado anterior. Quando a resposta da Meta é inconclusiva, o processamento aguarda um retorno e evita repetição automática.
 

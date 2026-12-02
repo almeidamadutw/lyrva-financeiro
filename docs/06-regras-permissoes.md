@@ -3,6 +3,10 @@
 ## Perfis
 O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é filtrado pelo perfil/área operacional; a permissão real também deve ser aplicada pelo backend e por RLS. Cada usuário acessa unidades autorizadas.
 
+## Administração central
+
+Ações de conta e configuração exigem um chamado da mesma unidade, aprovado e em execução. A ponte valida o pedido assinado pela Central e confere uma conta de suporte ativa vinculada à unidade no LYVRA. Convites e recuperações usam as caixas já definidas por unidade. Consulte as [restrições e o histórico da administração](central-suporte.md#acessos).
+
 ## Parcela e cobrança
 - O lembrete é preparado para **o próprio dia do vencimento (D0)**, no fuso `America/Sao_Paulo`. A tarefa, a lista e a pré-conferência usam a mesma data; o envio automático permanece bloqueado nesta etapa.
 - O lembrete ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. Esses dados e o boleto ficam para o atendimento somente quando o paciente solicitar. A tabela interna pode mostrar o valor para conferência da equipe.

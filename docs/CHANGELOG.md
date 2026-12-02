@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-02 — Operações do LYVRA na Central de Suporte
+
+- Cadastro, recuperação e edição de acesso, vínculo do Clinicorp e configuração do WhatsApp Business dos lembretes ganham operações por unidade na Central. Login, resgate, sincronização financeira e teste interno têm seus fluxos no LYVRA.
+- A função `central-support-admin` autentica o servidor da Central e reserva alterações com identificadores de chamado e operação. A migração `20261202121500_operacao_central_suporte.sql` adiciona auditoria e operações SQL protegidas. Consulte [administração e implantação](central-suporte.md).
+- Build Vinext, TypeScript, 64 testes Node e regressões SQL locais de conta, unidade, auditoria, Clinicorp e WhatsApp. A publicação do conector, a homologação por unidade e a configuração do domínio na Meta permanecem pendentes.
+
 ## 2026-12-02 — Responsável pelo pagamento no lembrete de boleto
 
 - A aba **Lembretes de boleto** usa o nome e o telefone do responsável no registro financeiro exato do Clinicorp. A mensagem usa o primeiro nome desse contato e a lista mostra apenas o final do telefone. A alteração preserva o cadastro dos pacientes, o vencimento, as baixas e as exclusões.

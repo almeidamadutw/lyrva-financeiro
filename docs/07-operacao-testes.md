@@ -50,7 +50,7 @@ A regressão de escopo verifica os acessos; ela não substitui a conciliação f
 
 - Aplique as migrações de `whatsapp_reminder_template_credentials` e `map_verified_whatsapp_reminder_templates` antes de implantar `whatsapp-reminder-template-check`. A função valida a sessão com o Supabase Auth e usa `META_TOKEN_ENCRYPTION_KEY` para abrir, somente no servidor, a credencial criptografada cadastrada no vínculo da unidade.
 - Rode `node --test tests/whatsapp-reminder-template.test.mjs` com Node.js 22.13 ou posterior. Para verificar o escopo do RPC em PostgreSQL isolado, execute `node tests/run-whatsapp-reminder-template-credentials.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes acima.
-- Confira o [modelo já aprovado em cada unidade](lembretes-vencimento.md#conferência-do-modelo-na-meta) com uma conta autorizada em **Integrações**. Nos **Lembretes de boleto**, confira a prévia do texto e a indicação de imagem. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. O envio permanece em simulação.
+- Confira o [modelo já aprovado em cada unidade](lembretes-vencimento.md#conferência-do-modelo-na-meta) com uma conta autorizada em **Integrações → LYVRA**, na Central de Suporte. Nos **Lembretes de boleto**, confira a prévia do texto e a indicação de imagem. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. O envio permanece em simulação.
 
 ## Homologação de envio interno do WhatsApp
 
@@ -71,3 +71,7 @@ Consulte [o fluxo e a integração](entrada-de-vendas.md) para conferir os teste
 ## Conferência dos relatórios em PDF
 
 Use dados fictícios de duas unidades. Na Régua, abra cada aba e baixe o PDF com uma busca e um período definidos. Confira o primeiro e o último título de uma fila maior que 200 registros, o total conferido e os títulos em conferência. Troque a unidade e confirme que o arquivo só traz a seleção atual. Em Diárias, confira uma folha mensal individual, o resumo de todos os profissionais e a opção Arquivados com a mesma competência.
+
+## Administração central do LYVRA
+
+Consulte a [ordem de implantação e os testes de aceite](central-suporte.md#implantação-coordenada). A publicação da interface e o fechamento das operações legadas são etapas posteriores à homologação da ponte.
