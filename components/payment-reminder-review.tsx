@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BellRing, CheckCircle2, LoaderCircle, RefreshCw, ShieldOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BellRing, LoaderCircle, RefreshCw, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -13,16 +13,18 @@ import { TEMPLATE_BODY } from "@/supabase/functions/whatsapp-reminder-template-c
 type ReminderRow = {
   taskId: number;
   taskStatus: "pending" | "in_progress";
-  unitId: number;
   unitName: string;
-  patientId: number;
   patientName: string;
-  phone: string | null;
-  installmentId: number;
-  installmentNumber: number | null;
+  payer: ReminderPayer | null;
   dueDate: string;
   amount: number;
   selected: boolean;
+};
+
+type ReminderPayer = {
+  task_id: number;
+  payer_first_name: string;
+  payer_phone_last4: string;
 };
 
 type ReminderException = {
@@ -81,19 +83,27 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const [rows, setRows] = useState<ReminderRow[]>([]);
   const [exceptions, setExceptions] = useState<ReminderException[]>([]);
   const [loading, setLoading] = useState(true);
-  const [approving, setApproving] = useState(false);
   const [readiness, setReadiness] = useState<WhatsAppReadiness[]>([]);
   const [readinessError, setReadinessError] = useState<string | null>(null);
   const [preflight, setPreflight] = useState<ReminderPreflight | null>(null);
+  const requestVersion = useRef(0);
 
   const load = useCallback(
     async (silent = false) => {
+      const version = ++requestVersion.current;
+      if (!date) {
+        setRows([]);
+        setPreflight(null);
+        setLoading(false);
+        return;
+      }
       if (!silent) setLoading(true);
 
       try {
         const supabase = getSupabaseBrowserClient();
         const start = `${date}T00:00:00-03:00`;
         const end = `${nextDay(date)}T00:00:00-03:00`;
+        const code = unit === "salto" ? "salto_de_pirapora" : unit === "todas" ? null : "sorocaba";
 
         let query = supabase
           .from("financial_tasks")
@@ -104,11 +114,10 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           .lt("due_at", end)
           .order("due_at", { ascending: true });
 
-        if (unit !== "todas") {
-          const code = unit === "salto" ? "salto_de_pirapora" : "sorocaba";
+        if (code) {
           const unitResult = await supabase.from("units").select("id").eq("code", code).maybeSingle();
           if (unitResult.error) throw unitResult.error;
-          if (unitResult.data) query = query.eq("unit_id", Number((unitResult.data as { id: number }).id));
+          query = query.eq("unit_id", unitResult.data ? Number((unitResult.data as { id: number }).id) : -1);
         }
 
         const taskResult = await query;
@@ -126,17 +135,17 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         const installmentIds = [...new Set(tasks.map((item) => item.installment_id).filter(Boolean))];
         const unitIds = [...new Set(tasks.map((item) => item.unit_id).filter(Boolean))];
 
-        const [patientResult, installmentResult, unitResult, exceptionResult] = await Promise.all([
+        const [patientResult, installmentResult, unitResult, exceptionResult, payerResult, preflightResult] = await Promise.all([
           patientIds.length
             ? (supabase as any)
                 .from("patients")
-                .select("id,full_name,phone,reminder_opt_out,reminder_opt_out_reason,settled_at")
+                .select("id,full_name,reminder_opt_out,settled_at")
                 .in("id", patientIds)
             : Promise.resolve({ data: [], error: null }),
           installmentIds.length
             ? supabase
                 .from("installments")
-                .select("id,installment_number,due_date,expected_amount")
+                .select("id,due_date,expected_amount")
                 .in("id", installmentIds)
                 .eq("due_date", date)
             : Promise.resolve({ data: [], error: null }),
@@ -149,20 +158,27 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             .eq("reminder_opt_out", true)
             .eq("reminder_opt_out_reason", MANUAL_REMINDER_EXCEPTION_REASON)
             .order("full_name"),
+          tasks.length
+            ? (supabase as any).rpc("get_boleto_reminder_payers", { p_day: date, p_task_ids: tasks.map(task => task.id) })
+            : Promise.resolve({ data: [], error: null }),
+          (supabase as any).rpc("get_boleto_reminder_preflight", { p_day: date, p_unit_code: code }),
         ]);
 
-        const firstError = patientResult.error ?? installmentResult.error ?? unitResult.error ?? exceptionResult.error;
+        if (version !== requestVersion.current) return;
+        const firstError = patientResult.error ?? installmentResult.error ?? unitResult.error ?? exceptionResult.error ?? payerResult.error;
         if (firstError) throw firstError;
 
         const patients = new Map(((patientResult.data ?? []) as any[]).map((item) => [Number(item.id), item]));
         const installments = new Map(((installmentResult.data ?? []) as any[]).map((item) => [Number(item.id), item]));
         const units = new Map(((unitResult.data ?? []) as any[]).map((item) => [Number(item.id), item]));
+        const payers = new Map(((payerResult.data ?? []) as ReminderPayer[]).map((payer) => [Number(payer.task_id), payer]));
 
         setRows(
           tasks.flatMap((task) => {
             const patient = patients.get(task.patient_id);
             const installment = installments.get(task.installment_id);
             const taskUnit = units.get(task.unit_id);
+            const payer = payers.get(task.id) ?? null;
 
             if (!patient || !installment || !taskUnit || patient.settled_at || patient.reminder_opt_out) return [];
 
@@ -170,28 +186,28 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               {
                 taskId: task.id,
                 taskStatus: task.status,
-                unitId: task.unit_id,
                 unitName: taskUnit.name,
-                patientId: task.patient_id,
                 patientName: patient.full_name,
-                phone: patient.phone,
-                installmentId: task.installment_id,
-                installmentNumber: installment.installment_number,
+                payer,
                 dueDate: installment.due_date,
                 amount: Number(installment.expected_amount ?? 0),
-                selected: task.status === "pending" && Boolean(patient.phone),
+                selected: task.status === "pending" && payer !== null,
               },
             ];
           }),
         );
 
         setExceptions((exceptionResult.data ?? []) as ReminderException[]);
+        setPreflight(preflightResult.error ? null : preflightResult.data);
       } catch (error) {
+        if (version !== requestVersion.current) return;
+        setRows([]);
+        setPreflight(null);
         toast.error("Não foi possível preparar os lembretes", {
           description: error instanceof Error ? error.message : "Tente novamente.",
         });
       } finally {
-        if (!silent) setLoading(false);
+        if (version === requestVersion.current) setLoading(false);
       }
     },
     [date, unit],
@@ -241,64 +257,17 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
     return () => { active = false; };
   }, [unit]);
 
-  useEffect(() => {
-    let active = true;
-    const code = unit === "salto" ? "salto_de_pirapora" : unit === "todas" ? null : unit;
-    void (getSupabaseBrowserClient() as any).rpc("get_boleto_reminder_preflight", {
-      p_day: date, p_unit_code: code,
-    }).then(({ data, error }: { data: ReminderPreflight | null; error: { message: string } | null }) => {
-      if (!active) return;
-      setPreflight(error ? null : data);
-    }).catch(() => { if (active) setPreflight(null); });
-    return () => { active = false; };
-  }, [date, unit, rows.length]);
-
   const selected = rows.filter((row) => row.taskStatus === "pending" && row.selected);
   const approvedCount = rows.filter((row) => row.taskStatus === "in_progress").length;
   const total = useMemo(() => selected.reduce((sum, row) => sum + row.amount, 0), [selected]);
-  const sample = selected[0] ?? rows[0] ?? null;
-  const sampleName = sample?.patientName?.trim().split(/\s+/)[0] || "Paciente";
+  const sample = selected[0] ?? rows.find((row) => row.payer);
+  const sampleName = sample?.payer?.payer_first_name ?? "Responsável";
   const [reminderGreeting, reminderClosing] = TEMPLATE_BODY.replace("{{1}}", () => sampleName).split("\n\n");
-  // Nenhum paciente deve receber mensagem antes de validar os dois números,
-  // o modelo aprovado pela Meta, a autorização dos destinatários e o fluxo seguro do servidor.
-  const sendingLocked = true;
 
-  const toggle = async (row: ReminderRow, checked: boolean) => {
-    if (row.taskStatus !== "pending") return;
-    if (sendingLocked) {
-      // Na simulação, marcar/desmarcar não modifica exceções ou registros reais.
-      setRows((current) => current.map((item) => (
-        item.taskId === row.taskId ? { ...item, selected: checked } : item
-      )));
-      return;
-    }
-
-    if (checked) {
-      setRows((current) => current.map((item) => (item.taskId === row.taskId ? { ...item, selected: true } : item)));
-      return;
-    }
-
-    const supabase = getSupabaseBrowserClient();
-    const { data: userData } = await supabase.auth.getUser();
-    const result = await (supabase as any)
-      .from("patients")
-      .update({
-        reminder_opt_out: true,
-        reminder_opt_out_reason: MANUAL_REMINDER_EXCEPTION_REASON,
-        reminder_opt_out_at: new Date().toISOString(),
-        reminder_opt_out_by: userData.user?.id ?? null,
-      })
-      .eq("id", row.patientId);
-
-    if (result.error) {
-      toast.error("Não foi possível salvar a exceção", { description: result.error.message });
-      return;
-    }
-
-    toast.success(`${row.patientName} virou exceção permanente`, {
-      description: "Ele não volta para as próximas listas até você remover a exceção.",
-    });
-    await load();
+  const toggle = (taskId: number, checked: boolean) => {
+    setRows((current) => current.map((row) => (
+      row.taskId === taskId && row.taskStatus === "pending" && row.payer ? { ...row, selected: checked } : row
+    )));
   };
 
   const restore = async (patientId: number) => {
@@ -320,57 +289,6 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
 
     toast.success("Paciente liberado para os próximos lembretes.");
     await load();
-  };
-
-  const approve = async () => {
-    if (!selected.length) return;
-    setApproving(true);
-
-    try {
-      const supabase = getSupabaseBrowserClient();
-      const now = new Date().toISOString();
-      const events = selected.map((row) => ({
-        unit_id: row.unitId,
-        patient_id: row.patientId,
-        installment_id: row.installmentId,
-        kind: "boleto_reminder",
-        channel: "whatsapp",
-        template_name: "boleto_d1",
-        status: "scheduled",
-        idempotency_key: `boleto_d1:${row.installmentId}:${row.dueDate}`,
-        scheduled_for: now,
-        payload: {
-          approved_in_lyvra: true,
-          approved_at: now,
-          requires_script_and_image: true,
-        },
-      }));
-
-      const eventResult = await (supabase as any)
-        .from("message_events")
-        .upsert(events, { onConflict: "idempotency_key", ignoreDuplicates: true });
-      if (eventResult.error) throw eventResult.error;
-
-      const taskResult = await supabase
-        .from("financial_tasks")
-        .update({ status: "in_progress" })
-        .in(
-          "id",
-          selected.map((row) => row.taskId),
-        );
-      if (taskResult.error) throw taskResult.error;
-
-      toast.success(`${selected.length} lembrete(s) aprovado(s) no LYVRA`, {
-        description: "Agora eles ficam travados como aprovados e aguardam o disparo pelo WhatsApp.",
-      });
-      await load();
-    } catch (error) {
-      toast.error("Não foi possível aprovar a lista", {
-        description: error instanceof Error ? error.message : "Tente novamente.",
-      });
-    } finally {
-      setApproving(false);
-    }
   };
 
   return (
@@ -427,7 +345,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#718078]">
-          O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar.
+          O lembrete é para o responsável pelo pagamento. Valor, parcela e boleto ficam para o atendimento quando ele solicitar.
         </p>
       </section>
 
@@ -444,12 +362,12 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <h3 className="font-display text-lg font-semibold text-[#192820]">Pré-conferência automática</h3>
         <p className="mt-1 text-sm leading-6 text-[#718078]">
-          O banco verifica se o boleto vence na data selecionada, se está aberto e confirmado no Clinicorp, se existe telefone e se não há exclusão de lembretes.
+          O banco confere o vencimento, se o boleto está aberto no Clinicorp e se há contato válido do responsável pelo pagamento.
         </p>
         {preflight?.available ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl bg-[#edf8f1] p-4"><p className="text-xs text-[#477257]">Aptos tecnicamente para prévia</p><p className="mt-1 text-2xl font-semibold text-[#1d4930]">{preflight.eligiblePreview}</p></div>
-            <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem telefone válido</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.missingPhone}</p></div>
+            <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem contato válido do responsável</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.missingPhone}</p></div>
             <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem confirmação recente da fonte</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.sourceUnverified}</p></div>
             <div className="rounded-2xl bg-[#f5f6f3] p-4"><p className="text-xs text-[#69796e]">Bloqueados por exceção ou quitação</p><p className="mt-1 text-2xl font-semibold text-[#53665a]">{preflight.excluded}</p></div>
           </div>
@@ -471,19 +389,11 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           <div>
             <h3 className="font-display text-lg font-semibold text-[#192820]">Prévia dos vencimentos de {date ? dateLabel(date) : "uma data selecionada"}</h3>
             <p className="mt-1 text-sm text-[#718078]">
-              Simulação de quem poderá receber. Sem telefone não entra selecionado. Exceções permanentes não aparecem. Marcar ou desmarcar não grava nenhuma mudança. O envio está bloqueado até os testes.
+              A simulação mostra o responsável informado no boleto. Só os contatos confirmados podem ser selecionados.
             </p>
           </div>
-          <Button onClick={() => void approve()} disabled={sendingLocked || approving || !selected.length} className="rounded-xl">
-            {approving ? (
-              <>
-                <LoaderCircle className="animate-spin" /> Aprovando…
-              </>
-            ) : (
-              <>
-                <CheckCircle2 /> Envio bloqueado · fase de testes
-              </>
-            )}
+          <Button disabled className="rounded-xl">
+            <ShieldOff /> Envio bloqueado · simulação
           </Button>
         </div>
 
@@ -495,12 +405,12 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-[#fafbf8]">
-                <TableHead className="w-14 pl-6">Enviar</TableHead>
+                <TableHead className="w-14 pl-6">Simular</TableHead>
                 <TableHead>Paciente</TableHead>
                 <TableHead>Unidade</TableHead>
                 <TableHead>Vencimento</TableHead>
                 <TableHead>Valor</TableHead>
-                <TableHead>Telefone</TableHead>
+                <TableHead>Responsável pelo pagamento</TableHead>
                 <TableHead>Situação</TableHead>
               </TableRow>
             </TableHeader>
@@ -511,11 +421,11 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                   <TableRow key={row.taskId}>
                     <TableCell className="pl-6">
                       <input
-                        aria-label={approved ? `${row.patientName} já aprovado` : `Enviar lembrete para ${row.patientName}`}
+                        aria-label={row.payer ? `Simular lembrete para ${row.payer.payer_first_name}` : "Contato do responsável não confirmado"}
                         type="checkbox"
                         checked={!approved && row.selected}
-                        disabled={approved}
-                        onChange={(event) => void toggle(row, event.target.checked)}
+                        disabled={approved || !row.payer}
+                        onChange={(event) => toggle(row.taskId, event.target.checked)}
                         className="size-4 accent-[#00BF63] disabled:cursor-not-allowed disabled:opacity-40"
                       />
                     </TableCell>
@@ -523,7 +433,14 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                     <TableCell>{row.unitName}</TableCell>
                     <TableCell>{dateLabel(row.dueDate)}</TableCell>
                     <TableCell className="font-semibold">{money(row.amount)}</TableCell>
-                    <TableCell>{row.phone || <span className="text-[#a05a48]">Não informado</span>}</TableCell>
+                    <TableCell>
+                      {row.payer ? (
+                        <div>
+                          <p className="font-medium">{row.payer.payer_first_name}</p>
+                          <p className="text-xs text-[#718078]">WhatsApp final {row.payer.payer_phone_last4}</p>
+                        </div>
+                      ) : <span className="text-[#a05a48]">Contato não confirmado</span>}
+                    </TableCell>
                     <TableCell>
                       {approved ? (
                         <span className="inline-flex rounded-full bg-[#e7f7ee] px-2.5 py-1 text-xs font-semibold text-[#26734f]">

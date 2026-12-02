@@ -1,5 +1,9 @@
 # Dados, integrações e consistência
 
+## Administração pela Central de Suporte
+
+A Edge Function `central-support-admin` verifica a assinatura da Central e o vínculo da conta de suporte local com a unidade. Alterações são reservadas em `central_support_operations`. A execução usa os serviços e as credenciais protegidas do LYVRA. Consulte [implantação e regras da Central](central-suporte.md).
+
 ## Entidades operacionais
 Pacientes, planos/contratos financeiros, parcelas, pagamentos/baixas, obrigações fiscais, tarefas, cobranças, interações, promessas, usuários/perfis, unidades, integrações e auditoria. Para nomes exatos e cardinalidades, consultar as migrações SQL e as consultas da UI antes de modificar.
 
@@ -32,9 +36,11 @@ Existem Edge Functions e infraestrutura de webhook/revisão para integração Me
 
 ## Lembretes no dia do vencimento
 
-A regra de preparação dos lembretes usa `units.payment_reminder_days_before = 0`. A tarefa em `financial_tasks` fica no próprio `installments.due_date`, no fuso `America/Sao_Paulo`. A consulta da aba combina a data da tarefa com o vencimento da parcela; `get_boleto_reminder_preflight` verifica esse mesmo dia, a confirmação da fonte, o telefone e as exclusões.
+A regra de preparação dos lembretes usa `units.payment_reminder_days_before = 0`. A tarefa em `financial_tasks` fica no próprio `installments.due_date`, no fuso `America/Sao_Paulo`. A pré-conferência verifica esse dia, a confirmação da fonte, as exclusões e o contato do responsável pelo pagamento que consta no título exato do Clinicorp. `get_boleto_reminder_payers` retorna apenas o primeiro nome e o final do telefone para as tarefas autorizadas na unidade. Os dados do pagador permanecem no título financeiro.
 
 O reagendamento mantém a identidade da tarefa para evitar duplicação e preserva o histórico encerrado. A preparação não cria mensagens em `message_events` nem dispara WhatsApp. A [conferência do modelo](lembretes-vencimento.md#conferência-do-modelo-na-meta) usa o nome salvo em `template_boleto_d1`, o idioma em `template_language` e a conta Meta do vínculo atual. O RPC `get_whatsapp_reminder_template_credentials` é limitado a `service_role` e disponibiliza o material criptografado somente ao servidor.
+
+O [teste interno](lembretes-vencimento.md#teste-interno-com-imagem) grava em `private.whatsapp_reminder_internal_tests`; a imagem fica em Storage privado. O identificador da tentativa segue na Meta como `biz_opaque_callback_data`. O webhook assinado verifica conta, número e mensagem antes de atualizar o status e preserva o estado de entrega ou leitura quando recebe um evento anterior depois.
 
 ## Proteção
 CPF, telefone, valores, tokens e payloads de API são dados sensíveis. Não incluir amostras reais em commits, testes ou documentação.

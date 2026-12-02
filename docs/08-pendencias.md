@@ -16,13 +16,13 @@ A aba cobre folha mensal por unidade e profissional, regras versionadas, cálcul
 ## Outras pendências
 | Item | Estado | Próxima ação |
 | --- | --- | --- |
+| Administração pela Central de Suporte | Conector, migração e atalhos implementados para revisão | Homologar a assinatura, os acessos e o cadastro Meta das duas unidades. Ativar as rotas centrais antes de desativar as operações locais de configuração. |
 | Novos tipos na fila de aprovações | Diárias disponíveis | Integrar outros fluxos conforme suas regras de aprovação entrarem em operação |
-| Regra de lembretes no dia do vencimento | Implementada e validada; migração aplicada nas duas unidades | Acompanhar a publicação do frontend pelo commit no GitHub/Vercel. O envio WhatsApp continua na etapa seguinte. Ver [especificação](lembretes-vencimento.md) |
-| Integração WhatsApp Meta para disparos | Modelos existentes aprovados e associados às unidades. Envio em simulação | Implementar o disparo no servidor com o cabeçalho de imagem e validar duplicidade, baixas e entrega antes da ativação |
+| Regra de lembretes no dia do vencimento | Simulação usa o responsável pelo pagamento do título exato. Regra validada nas duas unidades | Acompanhar baixas e contatos antes da ativação dos avisos. Ver [especificação](lembretes-vencimento.md) |
+| Integração WhatsApp Meta para disparos | Modelos aprovados associados às unidades. Teste interno com imagem e conferência assinada de entrega implementados | Homologar o teste interno com a Meta e validar duplicidade e baixas no fluxo de pacientes. A fila de pacientes segue em simulação |
 | Conciliação histórica Clinicorp | Processo documentado | Continuar monitorando cobertura e divergências |
 | Emissão fiscal automatizada | Não considerada ativa | Desenhar integração segura e homologação |
 | Rastreio de todas as rotinas e telas em produção | Não homologado nesta revisão | Executar smoke tests por papel/unidade |
-| Atalhos da Central de Suporte | Integração implementada no menu e no acesso | Publicar depois da central e conferir o preenchimento de origem, unidade e categoria |
 
 Uma pendência só vira concluída com código publicado, verificação e registro no changelog.
 

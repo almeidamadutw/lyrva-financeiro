@@ -30,6 +30,8 @@ Em banco isolado e com dados fictícios, conferir vencimentos de ontem, hoje e a
 
 Na interface, selecionar cada data e conferir que a lista não inclui vencimentos de outro dia. A prévia deve dizer que o boleto vence hoje, sem valor, número da parcela, arquivo ou link. O botão de envio continua desabilitado; a seleção da simulação não grava mensagens. Não usar envio real para validar esta etapa.
 
+Inclua um boleto cujo responsável seja diferente do paciente. Confira o contato do responsável informado no próprio título, o primeiro nome na prévia e o telefone mascarado na lista. O título deve permanecer sem seleção quando faltar um contato válido do responsável, ainda que exista um telefone no cadastro do paciente. Verifique também que a consulta de responsáveis respeita o escopo de unidade e que baixas e cancelamentos ficam fora da simulação de envio.
+
 O teste `tests/run-payment-reminder-due-day.mjs` monta um banco em memória com as fixtures sintéticas de `tests/fixtures/`, carrega as funções reais versionadas, aplica a migração duas vezes e executa `tests/payment-reminder-due-day.sql`. Instale `@electric-sql/pglite@0.3.14` em uma pasta de ferramentas fora da aplicação e informe o caminho do módulo:
 
 ```bash
@@ -48,7 +50,13 @@ A regressão de escopo verifica os acessos; ela não substitui a conciliação f
 
 - Aplique as migrações de `whatsapp_reminder_template_credentials` e `map_verified_whatsapp_reminder_templates` antes de implantar `whatsapp-reminder-template-check`. A função valida a sessão com o Supabase Auth e usa `META_TOKEN_ENCRYPTION_KEY` para abrir, somente no servidor, a credencial criptografada cadastrada no vínculo da unidade.
 - Rode `node --test tests/whatsapp-reminder-template.test.mjs` com Node.js 22.13 ou posterior. Para verificar o escopo do RPC em PostgreSQL isolado, execute `node tests/run-whatsapp-reminder-template-credentials.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes acima.
-- Confira o [modelo já aprovado em cada unidade](lembretes-vencimento.md#conferência-do-modelo-na-meta) com uma conta autorizada em **Integrações**. Nos **Lembretes de boleto**, confira a prévia do texto e a indicação de imagem. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. O envio permanece em simulação.
+- Confira o [modelo já aprovado em cada unidade](lembretes-vencimento.md#conferência-do-modelo-na-meta) com uma conta autorizada em **Integrações → LYVRA**, na Central de Suporte. Nos **Lembretes de boleto**, confira a prévia do texto e a indicação de imagem. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. O envio permanece em simulação.
+
+## Homologação de envio interno do WhatsApp
+
+- Aplique as migrações `whatsapp_reminder_internal_tests` e `apply_whatsapp_delivery_status`. Implante `whatsapp-webhook` e `whatsapp-reminder-internal-test`. O retorno da Meta precisa do segredo de aplicativo `META_APP_SECRET` e da assinatura `X-Hub-Signature-256`. A verificação GET existente do webhook continua disponível.
+- Guarde a arte aprovada para o vencimento no bucket privado `whatsapp-reminder-media`, no objeto `lembrete-vencimento.png`. Confira as duas unidades e os números comerciais no cartão antes de enviar o [teste interno](lembretes-vencimento.md#teste-interno-com-imagem).
+- Rode os testes `whatsapp-reminder-image.test.mjs`, `whatsapp-reminder-internal-test.test.mjs` e `whatsapp-webhook-delivery.test.mjs`. Em produção, confira que a Meta aceitou a solicitação, que o callback foi associado ao teste certo e que a imagem e o texto chegaram no WhatsApp da outra unidade. A aprovação operacional exige confirmação de entrega.
 
 ## Publicação de Diárias
 
@@ -63,3 +71,7 @@ Consulte [o fluxo e a integração](entrada-de-vendas.md) para conferir os teste
 ## Conferência dos relatórios em PDF
 
 Use dados fictícios de duas unidades. Na Régua, abra cada aba e baixe o PDF com uma busca e um período definidos. Confira o primeiro e o último título de uma fila maior que 200 registros, o total conferido e os títulos em conferência. Troque a unidade e confirme que o arquivo só traz a seleção atual. Em Diárias, confira uma folha mensal individual, o resumo de todos os profissionais e a opção Arquivados com a mesma competência.
+
+## Administração central do LYVRA
+
+Consulte a [ordem de implantação e os testes de aceite](central-suporte.md#implantação-coordenada). A publicação da interface e o fechamento das operações legadas são etapas posteriores à homologação da ponte.

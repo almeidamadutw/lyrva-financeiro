@@ -1,9 +1,22 @@
 # Histórico da documentação | LYVRA
 
-## 2026-12-01 — Atalho para a Central de Suporte do CC-ONE
+## 2026-12-02 — Operações do LYVRA na Central de Suporte
 
-- O menu do LYVRA e as solicitações de senha e código apontam para a central com o sistema de origem selecionado. As ferramentas administrativas e o uso de códigos recebidos estão nas telas do LYVRA. Detalhes em [Telas e funcionalidades](04-funcionalidades.md#solicitações-de-suporte).
-- Validados TypeScript, build Vinext, 52 testes da aplicação e os destinos dos atalhos de ativação e recuperação em servidor local.
+- Cadastro, recuperação e edição de acesso, vínculo do Clinicorp e configuração do WhatsApp Business dos lembretes ganham operações por unidade na Central. Login, resgate, sincronização financeira e teste interno têm seus fluxos no LYVRA.
+- A função `central-support-admin` autentica o servidor da Central e reserva alterações com identificadores de chamado e operação. A migração `20261202121500_operacao_central_suporte.sql` adiciona auditoria e operações SQL protegidas. Consulte [administração e implantação](central-suporte.md).
+- Build Vinext, TypeScript, 64 testes Node e regressões SQL locais de conta, unidade, auditoria, Clinicorp e WhatsApp. A publicação do conector, a homologação por unidade e a configuração do domínio na Meta permanecem pendentes.
+
+## 2026-12-02 — Responsável pelo pagamento no lembrete de boleto
+
+- A aba **Lembretes de boleto** usa o nome e o telefone do responsável no registro financeiro exato do Clinicorp. A mensagem usa o primeiro nome desse contato e a lista mostra apenas o final do telefone. A alteração preserva o cadastro dos pacientes, o vencimento, as baixas e as exclusões.
+- A migração `20261202133305_use_clinicorp_boleto_payer_for_reminders.sql` alinha a pré-conferência e a seleção à mesma fonte. Manteve-se o envio em simulação. Consulte a [regra do destinatário](lembretes-vencimento.md#regra-operacional).
+- Validados build Vinext, TypeScript, 60 testes da aplicação e 29 cenários SQL isolados, incluindo título com pagador diferente do paciente, reaplicação, baixa, cancelamento e restrição de acesso por unidade.
+
+## 2026-12-01 — Teste interno dos lembretes com imagem
+
+- Em **Suporte → Integrações → WhatsApp Business**, o teste interno por unidade usa o modelo aprovado, uma imagem enviada à Meta e o número comercial vinculado à outra unidade. O cartão exibe os quatro últimos dígitos do contato e o estado da última tentativa.
+- O servidor registra uma tentativa única por solicitação e aguarda confirmação após resposta inconclusiva. O webhook verifica a assinatura da Meta e correlaciona o retorno à unidade e à tentativa. Aceitação e confirmação de envio são estados distintos da entrega. Código em `supabase/functions/whatsapp-reminder-internal-test/` e `supabase/functions/whatsapp-webhook/`.
+- Validados build Vinext, TypeScript, Deno, 60 testes Node e regressões SQL isoladas. Os testes internos ficam separados dos lembretes de pacientes, cuja fila segue em simulação. Consulte [a operação do teste](lembretes-vencimento.md#teste-interno-com-imagem).
 
 ## 2026-12-01 — Modelos de lembrete já aprovados
 

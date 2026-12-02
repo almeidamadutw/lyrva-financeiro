@@ -51,7 +51,7 @@ function AccessCodePage({ recovery = false }: { recovery?: boolean }) {
       <div className="aboveframe-form">{complete ? <div className="aboveframe-success" role="status"><span><Check /></span><p className="aboveframe-label">TUDO CERTO</p><h2>{recovery ? "Senha atualizada." : "Agora é com você."}</h2><p>Seu acesso está pronto. Entre com seu usuário e a senha que acabou de criar.</p><Button asChild className="aboveframe-submit"><Link href="/">Entrar na LYVRA <ArrowRight /></Link></Button></div> : <>
         <div className="aboveframe-step">01 <span /> {recovery ? "RECUPERAR ACESSO" : "ATIVAR ACESSO"}</div>
         <h2>{recovery ? "Uma nova senha." : "Vamos começar?"}</h2>
-        <p className="aboveframe-intro">{recovery ? "Informe seu usuário e o código de recuperação recebido para escolher uma nova senha." : "Informe seu usuário e o código do convite. Depois, escolha uma senha só sua."}</p>
+        <p className="aboveframe-intro">{recovery ? "Use o código enviado ao e-mail responsável pelo seu acesso." : "Informe seu usuário e o código do convite. Depois, escolha uma senha só sua."}</p>
         <form onSubmit={submit} className="space-y-5">
           <div className="space-y-2"><Label htmlFor="access-user">Seu usuário</Label><Input id="access-user" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="nome@lyvrafinanceiro" maxLength={100} required className="h-12" /></div>
           <div className="space-y-3"><Label htmlFor="access-code">{recovery ? "Código de recuperação" : "Código de ativação"}</Label><InputOTP id="access-code" value={code} onChange={setCode} maxLength={8} pattern="^[0-9]*$" autoComplete="one-time-code" inputMode="numeric" aria-describedby="code-help"><InputOTPGroup className="aboveframe-code-group">{Array.from({ length: 8 }, (_, i) => <InputOTPSlot key={i} index={i} className="aboveframe-code-slot" />)}</InputOTPGroup></InputOTP><p id="code-help" className="aboveframe-help">Válido por 15 minutos. Pode ser usado uma única vez.</p></div>
@@ -60,9 +60,9 @@ function AccessCodePage({ recovery = false }: { recovery?: boolean }) {
           <p className="aboveframe-help">Use pelo menos 8 caracteres, combinando letras e números.</p>
           {error && <p role="alert" className="aboveframe-error">{error}</p>}
           <Button type="submit" disabled={busy} className="aboveframe-submit">{busy ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}{busy ? "Aguarde…" : recovery ? "Salvar nova senha" : "Ativar meu acesso"}</Button>
-        </form><div className="aboveframe-form-footer"><a href={supportHref(recovery ? "alteracao_senha" : "codigo")}>{recovery ? "Solicitar código de recuperação" : "O convite expirou? Solicitar um novo código"}</a></div>
+        </form><div className="aboveframe-form-footer"><a href={supportHref({ category: recovery ? "codigo" : "ativacao_acesso" })}>Solicitar novo código ao suporte</a></div>
       </>}</div>
-    </section><footer className="aboveframe-footer"><Link href="/"><ArrowLeft size={16} /> Voltar para o login</Link><a href={supportHref()}>Central de suporte</a></footer>
+    </section><footer className="aboveframe-footer"><Link href="/"><ArrowLeft size={16} /> Voltar para o login</Link><a href={supportHref()}>Precisa de ajuda? Abra a Central de Suporte</a></footer>
   </div></main>;
 }
 export function ActivateAccess() { return <AccessCodePage />; }

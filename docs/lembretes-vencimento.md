@@ -8,15 +8,17 @@ O lembrete é preparado para o próprio dia do vencimento do boleto, no fuso `Am
 
 Uma baixa confirmada cancela o lembrete pendente e as próximas tarefas da parcela. Cancelados, quitados e exclusões manuais continuam fora do fluxo elegível. O início da régua de cobrança permanece em D+3 dias úteis.
 
+O destinatário é o **responsável pelo pagamento do boleto** informado pelo Clinicorp naquele título e naquela unidade. O LYVRA usa `PayerName` e `PayerPhone` do título, inclusive quando o responsável é outra pessoa. Na simulação, a coluna **Responsável pelo pagamento** mostra o primeiro nome e os quatro dígitos finais do telefone. Um contato ausente ou inválido deixa o título fora da seleção. O telefone do cadastro do paciente é preservado.
+
 ## Conteúdo da mensagem
 
-A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do paciente. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
+A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do responsável pelo pagamento. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
 
-O boleto e seus dados ficam para o atendimento somente quando o paciente solicitar. Isso não cria resposta automática a mensagens nesta etapa. Os valores exibidos na tabela servem apenas à conferência interna da equipe.
+O boleto e seus dados ficam para o atendimento somente quando o responsável solicitar. Isso não cria resposta automática a mensagens nesta etapa. Os valores exibidos na tabela servem apenas à conferência interna da equipe.
 
 ## Conferência do modelo na Meta
 
-Em **Integrações → WhatsApp Business**, use **Conferir modelo do lembrete** no cartão da unidade. A consulta usa a conta Meta vinculada àquela unidade e mostra se o modelo está aprovado, em análise, reprovado, inativo, com conteúdo diferente ou indisponível. A interface requer acesso à área de Integrações. O servidor valida a sessão, o perfil e, para gestoras, o vínculo com a unidade.
+Na **Central de Suporte → Integrações → LYVRA**, escolha a unidade e use **Verificar integração** no cartão **WhatsApp Business dos lembretes**. A consulta usa a conta Meta vinculada àquela unidade e mostra se o modelo está aprovado, em análise, reprovado, inativo, com conteúdo diferente ou indisponível. A Central exige suporte autenticado e chamado aprovado em execução. O LYVRA valida o vínculo de unidade antes da consulta.
 
 | Unidade | Modelo aprovado na Meta |
 | --- | --- |
@@ -29,9 +31,17 @@ A [função de consulta](../supabase/functions/whatsapp-reminder-template-check/
 
 ## Limite desta etapa
 
-A aba permanece em simulação com `sendingLocked = true`; o botão de envio fica desabilitado. Marcar ou desmarcar não cria mensagens nem novas exclusões. A integração existente de baixas do Clinicorp continua independente do WhatsApp.
+A aba permanece em simulação com o botão de envio desabilitado. Marcar ou desmarcar altera somente a seleção desta tela. A integração de baixas do Clinicorp continua independente do WhatsApp.
 
-As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. Implementar o disparo no servidor com as imagens do cabeçalho, evitar duplicidade e homologar a entrega ou falha continuam pendentes. Não é necessária confirmação de leitura para considerar uma mensagem entregue.
+As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. A fila de pacientes permanece em simulação.
+
+## Teste interno com imagem
+
+Em **Sincronização e testes**, abra **Teste interno do lembrete** no cartão da unidade e confira o final do telefone da outra unidade. O botão **Enviar teste interno** usa o número comercial já vinculado à outra unidade, o modelo aprovado da unidade de origem e a arte da Casal Odonto para o dia do vencimento. O primeiro nome usado no teste é fictício.
+
+O LYVRA faz o upload privado da imagem à Meta antes de solicitar o envio. Cada clique gera um identificador único. Repetir uma tentativa com a mesma identificação consulta o resultado anterior. Quando a resposta da Meta é inconclusiva, o processamento aguarda um retorno e evita repetição automática.
+
+O envio **Aceito pela Meta** pode ainda estar aguardando processamento. **Entregue** ou **Lido** confirma entrega pelo retorno assinado da Meta. Use **Atualizar status** no cartão para consultar a última tentativa. Os eventos do ensaio interno ficam em tabela própria, com o perfil que solicitou o teste quando iniciado pela interface.
 
 ## Verificação e publicação
 

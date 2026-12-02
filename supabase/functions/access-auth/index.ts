@@ -1,7 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { normalizeUsername, corsHeaders, json, hashKey } from "../_shared/access.ts";
 
-async function findAuthUserByUsername(admin: ReturnType<typeof createClient>, username: string) {
+async function findAuthUserByUsername(admin: SupabaseClient, username: string) {
   for (let page = 1; page <= 5; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
     if (error) return { user: null, error };
@@ -22,6 +22,7 @@ Deno.serve(async (request) => {
     const username = normalizeUsername(body.username);
     const action = body.action;
     if (!username || !["login", "verify", "recover"].includes(action)) return json({ ok: false, message: "Confira o usuário informado." }, 400);
+    if (action === "recover" && Deno.env.get("CENTRAL_SUPPORT_ADMIN_ONLY") === "1") return json({ ok: false, message: "Solicite o código na Central de Suporte." }, 403);
     if (action === "verify" && (!/^\d{8}$/.test(body.code) || !["invite", "recovery"].includes(body.type) || typeof body.password !== "string" || body.password.length < 8 || body.password.length > 128)) {
       return json({ ok: false, message: "Confira o código e use uma senha de 8 a 128 caracteres." }, 400);
     }

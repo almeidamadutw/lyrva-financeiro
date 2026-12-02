@@ -12,16 +12,10 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
 | Diárias | Conferir folha de ponto mensal, regras de remuneração, pendências e pagamentos de profissionais | Implementada para perfis autorizados por unidade |
 | Pacientes | Buscar, conferir cadastro e situação financeira | Implementada |
-| Gerenciar acessos | Perfis, unidades e ativação | Restrita |
-| Central de suporte | Abrir e acompanhar chamados no CC-ONE HUB | Atalho no menu do LYVRA |
-| Integrações | Clinicorp, status e diagnóstico | Depende de credenciais/ambiente |
+| Central de Suporte | Abrir pedido de acesso, código ou mudança no CEO Club One | Atalho no login e no menu |
+| Gerenciar acessos e Configurar integrações | Operações do LYVRA por unidade e com chamado aprovado | Abas de suporte no CEO Club One |
+| Sincronização e testes | Conciliação manual do Clinicorp e teste interno de lembrete | Operação do LYVRA |
 | Importar planilha | Entrada assistida de registros com conferência | Presente no sistema |
-
-### Solicitações de suporte
-
-O menu **Central de suporte** abre o CC-ONE HUB com o LYVRA selecionado. Quando o filtro do financeiro está em uma unidade específica, o endereço inclui a unidade. O login encaminha pedidos de recuperação de senha, e as telas de código permitem solicitar outro código. Quem já recebeu um código de ativação ou de recuperação pode usá-lo no próprio LYVRA.
-
-Os perfis autorizados executam a criação de acesso e o envio de recuperação em **Gerenciar acessos**. A sincronização e o diagnóstico continuam em **Integrações**.
 
 ### Lembretes de boleto
 
