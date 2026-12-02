@@ -35,7 +35,8 @@ create table public.patients (
   id bigint primary key,
   full_name text not null,
   phone text,
-  reminder_opt_out boolean not null default false
+  reminder_opt_out boolean not null default false,
+  settled_at timestamptz
 );
 create table public.patient_units (
   id bigint primary key,
@@ -105,6 +106,7 @@ create table public.clinicorp_payment_snapshot (
   cancelled boolean not null default false,
   source_presence text not null default 'present',
   source_presence_checked_at timestamptz default now(),
+  raw jsonb not null default '{}'::jsonb,
   primary key(unit_id,clinicorp_payment_id)
 );
 create table private.clinicorp_sync_control (singleton boolean primary key, seeded_at timestamptz not null);
@@ -131,7 +133,8 @@ update public.units set is_active=false where id=4;
 create function private.test_create_reminder_installment(p_id bigint,p_day date,p_unit bigint default 1)
 returns void language plpgsql as $$
 begin
-  insert into public.patients values(p_id,'Paciente fictício '||p_id,'5511999990000',false);
+  insert into public.patients(id,full_name,phone,reminder_opt_out)
+    values(p_id,'Paciente fictício '||p_id,'5511999990000',false);
   insert into public.patient_units(id,patient_id,unit_id,clinicorp_patient_id) values(p_id,p_id,p_unit,'patient-'||p_id);
   insert into public.payment_plans(id,unit_id,patient_unit_id) values(p_id,p_unit,p_id);
   insert into public.clinicorp_payment_snapshot(unit_id,clinicorp_payment_id,clinicorp_patient_id,due_date,amount)

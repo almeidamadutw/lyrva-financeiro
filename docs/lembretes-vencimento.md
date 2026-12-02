@@ -8,11 +8,13 @@ O lembrete é preparado para o próprio dia do vencimento do boleto, no fuso `Am
 
 Uma baixa confirmada cancela o lembrete pendente e as próximas tarefas da parcela. Cancelados, quitados e exclusões manuais continuam fora do fluxo elegível. O início da régua de cobrança permanece em D+3 dias úteis.
 
+O destinatário é o **responsável pelo pagamento do boleto** informado pelo Clinicorp naquele título e naquela unidade. O LYVRA usa `PayerName` e `PayerPhone` do título, inclusive quando o responsável é outra pessoa. Na simulação, a coluna **Responsável pelo pagamento** mostra o primeiro nome e os quatro dígitos finais do telefone. Um contato ausente ou inválido deixa o título fora da seleção. O telefone do cadastro do paciente é preservado.
+
 ## Conteúdo da mensagem
 
-A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do paciente. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
+A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do responsável pelo pagamento. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
 
-O boleto e seus dados ficam para o atendimento somente quando o paciente solicitar. Isso não cria resposta automática a mensagens nesta etapa. Os valores exibidos na tabela servem apenas à conferência interna da equipe.
+O boleto e seus dados ficam para o atendimento somente quando o responsável solicitar. Isso não cria resposta automática a mensagens nesta etapa. Os valores exibidos na tabela servem apenas à conferência interna da equipe.
 
 ## Conferência do modelo na Meta
 
@@ -29,7 +31,7 @@ A [função de consulta](../supabase/functions/whatsapp-reminder-template-check/
 
 ## Limite desta etapa
 
-A aba permanece em simulação com `sendingLocked = true`; o botão de envio fica desabilitado. Marcar ou desmarcar não cria mensagens nem novas exclusões. A integração existente de baixas do Clinicorp continua independente do WhatsApp.
+A aba permanece em simulação com o botão de envio desabilitado. Marcar ou desmarcar altera somente a seleção desta tela. A integração de baixas do Clinicorp continua independente do WhatsApp.
 
 As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. A fila de pacientes permanece em simulação.
 

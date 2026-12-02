@@ -30,6 +30,8 @@ Em banco isolado e com dados fictícios, conferir vencimentos de ontem, hoje e a
 
 Na interface, selecionar cada data e conferir que a lista não inclui vencimentos de outro dia. A prévia deve dizer que o boleto vence hoje, sem valor, número da parcela, arquivo ou link. O botão de envio continua desabilitado; a seleção da simulação não grava mensagens. Não usar envio real para validar esta etapa.
 
+Inclua um boleto cujo responsável seja diferente do paciente. Confira o contato do responsável informado no próprio título, o primeiro nome na prévia e o telefone mascarado na lista. O título deve permanecer sem seleção quando faltar um contato válido do responsável, ainda que exista um telefone no cadastro do paciente. Verifique também que a consulta de responsáveis respeita o escopo de unidade e que baixas e cancelamentos ficam fora da simulação de envio.
+
 O teste `tests/run-payment-reminder-due-day.mjs` monta um banco em memória com as fixtures sintéticas de `tests/fixtures/`, carrega as funções reais versionadas, aplica a migração duas vezes e executa `tests/payment-reminder-due-day.sql`. Instale `@electric-sql/pglite@0.3.14` em uma pasta de ferramentas fora da aplicação e informe o caminho do módulo:
 
 ```bash
