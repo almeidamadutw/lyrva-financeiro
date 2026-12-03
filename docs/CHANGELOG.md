@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-03 — Ordem alfabética nas listas do LYVRA
+
+- Pacientes, perfis de acesso e profissionais de Diárias aparecem de A a Z. Na Régua de cobrança, o nome desempata casos de mesma prioridade e data de entrada.
+- A ordenação usa o português brasileiro em `lib/person-name-order.ts`. O teste Node cobre acentos, diferenças de maiúsculas e cadastros sem nome.
+
 ## 2026-12-02 — Responsável pelo pagamento no lembrete de boleto
 
 - A aba **Lembretes de boleto** usa o nome e o telefone do responsável no registro financeiro exato do Clinicorp. A mensagem usa o primeiro nome desse contato e a lista mostra apenas o final do telefone. A alteração preserva o cadastro dos pacientes, o vencimento, as baixas e as exclusões.

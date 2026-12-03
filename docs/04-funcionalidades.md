@@ -17,6 +17,8 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Integrações | Clinicorp, status e diagnóstico | Depende de credenciais/ambiente |
 | Importar planilha | Entrada assistida de registros com conferência | Presente no sistema |
 
+Em **Pacientes**, **Gerenciar acessos** e na lista de profissionais de **Diárias**, os nomes aparecem de A a Z, seguindo o português brasileiro.
+
 ### Lembretes de boleto
 
 A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. Marcar ou desmarcar na simulação não grava exclusões nem envia mensagens. O botão permanece bloqueado nesta etapa.
@@ -29,6 +31,8 @@ A interface `components/collections-journey-real.tsx` separa:
 - **Hoje:** aguardando resposta;
 - **Promessas:** pagamento com data combinada;
 - **Negociações** e **Protestados:** situações específicas.
+
+Casos com a mesma prioridade e a mesma data de entrada na régua aparecem de A a Z. As datas de promessa e de última atualização continuam orientando as abas **Promessas** e **Negociações**.
 
 O filtro **Boletos vencidos** oferece **Exatamente 2 vencidos** para localizar os pacientes com dois boletos vencidos e ainda abertos na unidade. A contagem considera todos os vencimentos do paciente, mesmo fora do período escolhido. A opção aplica-se às abas da régua e pode ser combinada com a busca por nome. O estado de protesto segue o registro do caso.
 

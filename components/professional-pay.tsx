@@ -24,6 +24,7 @@ import {
   pricedAttendanceTotal,
   serviceLabels,
 } from "@/lib/professional-pay";
+import { comparePersonNames } from "@/lib/person-name-order";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Database, Json, ProfessionalAttendance, ProfessionalAttendancePriceItem, ProfessionalPayMode, ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
@@ -79,7 +80,7 @@ async function listMonth(unitId: number, month: string): Promise<MonthData> {
     }
   };
   await Promise.all([loadProfiles(), loadRows()]);
-  return { profiles, rows };
+  return { profiles: profiles.sort((left, right) => comparePersonNames(left.name, right.name)), rows };
 }
 
 async function readRule(unitId: number, professionalId: number, workDate?: string) {

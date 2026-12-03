@@ -35,6 +35,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { collectionContactStage, type CollectionContact, type CollectionStage } from "@/lib/collection-contact";
+import { comparePersonNames } from "@/lib/person-name-order";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { setDictationActive } from "@/lib/dictation-activity";
 import { useClinicorpCaseVerification } from "@/lib/use-clinicorp-case-verification";
@@ -629,22 +630,22 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened }: { u
     { count: 0, amount: 0 },
   ), [searched]);
 
+  const compareByEntry = (left: CollectionPatient, right: CollectionPatient) =>
+    left.eligibleAt.localeCompare(right.eligibleAt) || comparePersonNames(left.name, right.name);
   const firstContact = searched
     .filter((patient) => patient.stage === "call" && patient.eligibleAt <= todayKey)
-    .sort((a, b) => {
-      if (a.collectionOwner === b.collectionOwner) return 0;
-      return a.collectionOwner === "Duda" ? -1 : 1;
-    });
-  const waitingForReply = searched.filter((patient) => patient.stage === "waiting");
+    .sort((left, right) => (left.collectionOwner === right.collectionOwner
+      ? compareByEntry(left, right) : left.collectionOwner === "Duda" ? -1 : 1));
+  const waitingForReply = searched.filter((patient) => patient.stage === "waiting").sort(compareByEntry);
   const promises = searched
     .filter((patient) => patient.stage === "promise")
-    .sort((a, b) => (a.promisedPaymentAt ?? "").localeCompare(b.promisedPaymentAt ?? ""));
+    .sort((left, right) => (left.promisedPaymentAt ?? "").localeCompare(right.promisedPaymentAt ?? "") || compareByEntry(left, right));
   const promisesToCheck = promises.filter((patient) => patient.promisedPaymentAt
     && saoPauloDayKey(new Date(patient.promisedPaymentAt)) <= todayKey);
   const negotiating = searched
     .filter((patient) => patient.stage === "negotiation")
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  const protested = searched.filter((patient) => patient.stage === "protested");
+    .sort((left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime() || compareByEntry(left, right));
+  const protested = searched.filter((patient) => patient.stage === "protested").sort(compareByEntry);
   const selected = patients.find((patient) => patient.id === selectedId) ?? null;
   const unverifiedCount=searched.filter(patient=>!patient.sourceVerifiedAt).length;
 

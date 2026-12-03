@@ -16,7 +16,7 @@
 
 ## 3. Cobrança e negociação
 1. Após o prazo previsto, abra **Régua de cobrança**.
-2. Use **Todos** para localizar quem aguarda o primeiro contato. Os pacientes com um boleto vencido na unidade ficam na carteira da Duda e aparecem primeiro. Dentro de cada carteira, os casos aparecem pela ordem de entrada na régua.
+2. Use **Todos** para localizar quem aguarda o primeiro contato. Os pacientes com um boleto vencido na unidade ficam na carteira da Duda e aparecem primeiro. Dentro de cada carteira, os casos aparecem pela data de entrada na régua. Para a mesma data, os nomes aparecem de A a Z.
 3. Para localizar pacientes com dois boletos vencidos antes de avisá-los, escolha **Exatamente 2 vencidos** no filtro **Boletos vencidos**. Ajuste unidade e período; use **Todos** para o primeiro contato ou **Hoje** para acompanhar quem aguarda resposta. **Limpar** restaura todos os vencimentos e carteiras.
 4. Abra o caso, confira a conciliação e registre contato, canal, resultado e próxima ação.
 5. Casos aguardando resposta aparecem em **Hoje**; datas combinadas em **Promessas**.
