@@ -4,20 +4,21 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { validateLocalScope } from './hub-scope';
+import { ensureNativeIdentity } from './hub-provision';
 
-export const app = 'lyvra';
+import {app, HubError} from './hub-contract.mjs';
+export {app, HubError};
 const sessionName = '__Host-lyvra-hub';
 const flowName = '__Host-lyvra-hub-flow';
 const cookieOptions = { secure: true, httpOnly: true, path: '/', sameSite: 'none' as const, partitioned: true };
 const headers = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' };
-export type Grant = { app: string; subject: string; units: string[]; role: string };
-type ResponseData = { user: {id: string; isSupport?: boolean}; grant: Grant; token?: string; expiresAt: string };
+export type Provision = {kind: 'new'; area?: string; tenantId?: string; laboratoryId?: string};
+export type Grant = { app: string; subject: string; units: string[]; role: string; provision?: Provision | null };
+export type HubIdentity = {id: string; username: string; displayName: string; isSupport?: boolean};
+type ResponseData = { user: HubIdentity; grant: Grant; token?: string; expiresAt: string };
 type Session = { token: string; native: string; userId: string; subject: string; until: number };
 type Flow = { verifier: string; state: string; until: number; integrations: boolean };
 
-export class HubError extends Error {
-  constructor(public status: number) { super('Acesso pelo CEO Club Hub indisponível.'); }
-}
 export function hubOrigin() {
   const url = new URL(process.env.CEO_HUB_ORIGIN || 'https://cc-one-hub.vercel.app');
   if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new HubError(503);
@@ -67,7 +68,7 @@ export function databaseConfig() {
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_1gGk2olbCOJWm2zvZACoAw_7i3iOYZK';
   return { url, publicKey };
 }
-function adminClient() {
+export function adminClient() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new HubError(503);
   return createClient(databaseConfig().url, process.env.SUPABASE_SERVICE_ROLE_KEY, options);
 }
@@ -81,6 +82,7 @@ export async function authorizedSession() {
 export function failure(error: unknown) {
   const status = error instanceof HubError ? error.status : 503;
   const message = status === 401 ? 'Sessão encerrada. Abra novamente pelo Hub.' :
+    status === 409 ? 'O perfil operacional já existe ou está em conflito. Peça ao suporte para conferir o vínculo.' :
     status === 403 ? 'Seu perfil ou suas unidades não estão liberados. Fale com o suporte do Hub.' :
     'Não foi possível iniciar o acesso. Tente novamente pelo Hub.';
   return new NextResponse(message, { status, headers });
@@ -112,10 +114,10 @@ export async function callback(request: Request) {
     if (flow.integrations && (data.user.isSupport !== true || data.grant.role !== 'suporte')) throw new HubError(403);
     if (!data.token || !Number.isFinite(Date.parse(data.expiresAt))) throw new HubError(401);
     const admin = adminClient();
+    const identity = await ensureNativeIdentity(admin, data.grant, data.user);
     await validateLocalScope(admin, data.grant);
-    const lookup = await admin.auth.admin.getUserById(data.grant.subject);
-    const email = lookup.data.user?.email;
-    if (lookup.error || !email || lookup.data.user?.id !== data.grant.subject) throw new HubError(403);
+    const email = identity.email;
+    if (!email || identity.id !== data.grant.subject) throw new HubError(403);
     const link = await admin.auth.admin.generateLink({type:'magiclink', email});
     if (link.error || link.data.user.id !== data.grant.subject) throw new HubError(403);
     const {url, publicKey} = databaseConfig();

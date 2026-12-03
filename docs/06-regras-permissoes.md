@@ -43,3 +43,11 @@ Consulte [as permissões, os critérios e a trilha de auditoria](entrada-de-vend
 ## Acesso pelo Hub
 
 O vínculo `lyvra` precisa indicar o UUID do perfil financeiro ativo, o papel local e as unidades abrangidas pelo acesso nativo. Cada consulta passa pelo servidor do Financeiro, que valida o vínculo e mantém as permissões RLS. A Central abre os controles de integração somente para suporte central com papel financeiro `suporte`. As chamadas operacionais da equipe continuam usando o usuário do LYVRA para auditoria.
+
+No chamado aprovado, selecione um perfil existente ou **Novo perfil no aplicativo**. Na opção de vínculo, a Central usa `POST /api/hub/profile-directory` no servidor para pesquisar por nome e unidade. O resultado contém somente nome, papel, identificadores e escopo.
+
+Na opção de perfil novo, o Hub reserva um UUID. Na primeira entrada com o código de ativação do Hub já confirmado, o aplicativo usa esse UUID para criar a identidade técnica e o perfil numa só transação local. O banco aceita esses atributos somente pela API administrativa. Um conflito de usuário exige conferir o vínculo na Central. Uma repetição aceita apenas a mesma identidade técnica associada ao mesmo usuário do Hub. A pessoa continua com o login `@ceoclubhub` e com a senha definida no Hub.
+
+Instale também as migrações `hub_profile_provision` e `hub_profile_directory` em homologação antes de habilitar o cadastro. A busca requer o segredo específico do aplicativo e não aceita requisições de navegadores com origem.
+
+Para membro, o chamado define Cobrança, Lembretes ou Notas fiscais. Uma nova atribuição de responsabilidade ocupa somente unidades sem responsável naquela rotina. Os operadores de Diárias continuam sujeitos à liberação local por unidade.

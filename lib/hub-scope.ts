@@ -1,19 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { HubError, type Grant } from './hub-server';
-
-function matchesUnit(units: string[], id: string, value: string) {
-  const canonical = value.toLowerCase().trim().replace(/[ -]+/g, '_');
-  const code = canonical === 'salto_de_pirapora' ? 'salto' : canonical;
-  return units.some(unit => {
-    const granted = unit.trim().toLowerCase().replace(/[ -]+/g,'_');
-    return granted === id || (granted === 'salto_de_pirapora' ? 'salto' : granted) === code;
-  });
-}
+import type { Grant } from './hub-server';
+import { HubError, matchesUnit } from './hub-contract.mjs';
 
 export async function validateLocalScope(admin: SupabaseClient, grant: Grant) {
-  const profile = await admin.from('profiles').select('role').eq('user_id',grant.subject).eq('is_active',true).maybeSingle();
+  const profile = await admin.from('profiles').select('role,operational_area').eq('user_id',grant.subject).eq('is_active',true).maybeSingle();
   if (profile.error) throw new HubError(503);
   if (!profile.data || profile.data.role !== grant.role) throw new HubError(403);
+  if (grant.provision?.kind === 'new' && grant.role === 'membro' && profile.data.operational_area !== grant.provision.area) throw new HubError(403);
   // Support integration controls act across both units. Other roles retain native assignments.
   const result = grant.role === 'suporte'
     ? await admin.from('units').select('id,code').eq('is_active',true)
