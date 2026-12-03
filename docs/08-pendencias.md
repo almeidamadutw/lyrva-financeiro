@@ -22,7 +22,7 @@ A aba cobre folha mensal por unidade e profissional, regras versionadas, cálcul
 | Regra de lembretes no dia do vencimento | Simulação usa o responsável pelo pagamento do título exato. Regra validada nas duas unidades | Acompanhar baixas e contatos antes da ativação dos avisos. Ver [especificação](lembretes-vencimento.md) |
 | Integração WhatsApp Meta para disparos | Modelos aprovados associados às unidades. Teste interno com imagem e conferência assinada de entrega implementados | Homologar o teste interno com a Meta e validar duplicidade e baixas no fluxo de pacientes. A fila de pacientes segue em simulação |
 | Conciliação histórica Clinicorp | Processo documentado | Continuar monitorando cobertura e divergências |
-| Emissão fiscal automatizada | Não considerada ativa | Desenhar integração segura e homologação |
+| Emissão fiscal no LYVRA | Acompanhamento da confirmação do Clinicorp | Emissão conduzida no processo fiscal |
 | Rastreio de todas as rotinas e telas em produção | Não homologado nesta revisão | Executar smoke tests por papel/unidade |
 
 Uma pendência só vira concluída com código publicado, verificação e registro no changelog.

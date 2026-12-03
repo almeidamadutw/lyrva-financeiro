@@ -379,7 +379,7 @@ const invoiceStatus = (status: string): Pick<InvoiceObligation, "status" | "tone
     forecast: { status: "Prevista", tone: "waiting" },
     awaiting_payment: { status: "Aguardando pagamento", tone: "waiting" },
     payment_unconfirmed: { status: "Pagamento não confirmado", tone: "waiting" },
-    ready: { status: "Pronta para emissão", tone: "ready" },
+    ready: { status: "Aguardando confirmação do Clinicorp", tone: "waiting" },
     missing_data: { status: "Dados incompletos", tone: "issue" },
     open: { status: "Em aberto", tone: "waiting" },
     issued: { status: "Emitida", tone: "done" },
@@ -738,23 +738,6 @@ export function LyvraApp() {
 
   const unitFilter = <UnitSelect value={unit} onChange={setUnit} />;
 
-  const markIssued = async (id: number) => {
-    const supabase = getSupabaseBrowserClient();
-    const timestamp = new Date().toISOString();
-    const obligation = obligations.find((item) => item.id === id);
-    const { error } = await (supabase as any)
-      .from("invoice_obligations")
-      .update({ status: "issued", invoice_issued_at: timestamp, completed_at: timestamp, issued_amount: obligation?.amountValue ?? 0 })
-      .eq("id", id);
-
-    if (error) {
-      toast.error("Não foi possível atualizar a nota", { description: error.message });
-      return;
-    }
-    await loadFinancialData();
-    toast.success("Nota marcada como emitida", { description: "O histórico real desta obrigação foi atualizado." });
-  };
-
   const login = async (username: string, password: string) => {
     const supabase = getSupabaseBrowserClient();
     let session;
@@ -871,7 +854,7 @@ export function LyvraApp() {
             {view === "salesEntries" && <SalesEntries unit={unit} />}
             {view === "journey" && allowedViews.has("journey") && <FinancialJourney unit={unit} mode="management" />}
             {view === "reminders" && allowedViews.has("reminders") && <PaymentReminderReview unit={unit} />}
-            {view === "invoices" && allowedViews.has("invoices") && <InvoicesView unit={unit} obligations={obligations} onIssued={markIssued} />}
+            {view === "invoices" && allowedViews.has("invoices") && <InvoicesView unit={unit} obligations={obligations} />}
             {view === "collections" && allowedViews.has("collections") && <CollectionsJourney unit={unit} />}
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
@@ -996,7 +979,7 @@ function DashboardView({ unit, obligations, reminderCount, goTo }: { unit: strin
   </div>;
 }
 
-function InvoicesView({ unit, obligations, onIssued }: { unit: string; obligations: InvoiceObligation[]; onIssued: (id: number) => void | Promise<void> }) {
+function InvoicesView({ unit, obligations }: { unit: string; obligations: InvoiceObligation[] }) {
   const [status, setStatus] = useState("todos");
   const currentMonthKey = saoPauloDate(new Date()).slice(0, 7);
   const unitFiltered = useMemo(() => obligations.filter((item) => unit === "todas" || (unit === "sorocaba" ? item.unit === "Sorocaba" : item.unit === "Salto de Pirapora")), [obligations, unit]);
@@ -1006,10 +989,10 @@ function InvoicesView({ unit, obligations, onIssued }: { unit: string; obligatio
   const competenceText = competence === "all" ? "todas as competências" : competenceLabel(competence);
 
   return <div className="space-y-5">
-    <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#dfe5df] bg-white p-5 md:flex-row md:items-center md:p-6"><div><p className="eyebrow">COMPETÊNCIA FISCAL</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Notas fiscais</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">As notas e obrigações exibidas nesta tela vêm da base financeira sincronizada com o Clinicorp.</p></div><div className="flex flex-col gap-2 sm:flex-row"><Select value={competence} onValueChange={setCompetence}><SelectTrigger className="h-10 min-w-52 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todas as competências</SelectItem>{monthKeys.map((key) => <SelectItem key={key} value={key}>{competenceLabel(key)}</SelectItem>)}</SelectContent></Select><Select value={status} onValueChange={setStatus}><SelectTrigger className="h-10 min-w-48 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as situações</SelectItem><SelectItem value="ready">Prontas para emissão</SelectItem><SelectItem value="waiting">Aguardando / em aberto</SelectItem><SelectItem value="cycle">Ciclo em andamento</SelectItem><SelectItem value="issue">Com pendência</SelectItem><SelectItem value="done">Emitidas</SelectItem></SelectContent></Select></div></section>
+    <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#dfe5df] bg-white p-5 md:flex-row md:items-center md:p-6"><div><p className="eyebrow">COMPETÊNCIA FISCAL</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Notas fiscais</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">As notas e obrigações exibidas nesta tela vêm da base financeira sincronizada com o Clinicorp.</p></div><div className="flex flex-col gap-2 sm:flex-row"><Select value={competence} onValueChange={setCompetence}><SelectTrigger className="h-10 min-w-52 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todas as competências</SelectItem>{monthKeys.map((key) => <SelectItem key={key} value={key}>{competenceLabel(key)}</SelectItem>)}</SelectContent></Select><Select value={status} onValueChange={setStatus}><SelectTrigger className="h-10 min-w-48 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as situações</SelectItem><SelectItem value="waiting">Aguardando / em aberto</SelectItem><SelectItem value="cycle">Ciclo em andamento</SelectItem><SelectItem value="issue">Com pendência</SelectItem><SelectItem value="done">Emitidas</SelectItem></SelectContent></Select></div></section>
     {!filtered.length && !unitFiltered.length && <div className="rounded-2xl border border-[#efd8ab] bg-[#fff9ec] px-5 py-4 text-sm text-[#805f29]">Esta unidade ainda não possui base fiscal no LYVRA. Use a sincronização do Clinicorp para importar as notas sem descarte.</div>}
-    <ObligationsTable title="Obrigações fiscais" description={`${filtered.length} registro(s) em ${competenceText}`} obligations={filtered} onIssued={onIssued} />
-    <div className="grid gap-4 md:grid-cols-2"><RuleCard title="Clinicorp" label="Fonte oficial" description="Paciente, unidade, contratos, parcelas, pagamentos e dados fiscais são sincronizados diretamente do Clinicorp." /><RuleCard title="LYVRA" label="Camada operacional" description="O LYVRA usa essa base para organizar cobrança, lembretes e emissão fiscal sem duplicar a origem dos dados." /></div>
+    <ObligationsTable title="Obrigações fiscais" description={`${filtered.length} registro(s) em ${competenceText}`} obligations={filtered} />
+    <div className="grid gap-4 md:grid-cols-2"><RuleCard title="Clinicorp" label="Fonte oficial" description="Paciente, unidade, contratos, parcelas, pagamentos e dados fiscais são sincronizados diretamente do Clinicorp." /><RuleCard title="LYVRA" label="Camada operacional" description="A NFS-e aparece como emitida após a confirmação da autorização pelo Clinicorp." /></div>
   </div>;
 }
 
@@ -1462,8 +1445,8 @@ function IntegrationsView() {
   </div>;
 }
 
-function ObligationsTable({ title, description, obligations, compact = false, onIssued }: { title: string; description: string; obligations: InvoiceObligation[]; compact?: boolean; onIssued?: (id: number) => void | Promise<void> }) {
-  return <div className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6"><div><h3 className="font-display text-lg font-semibold text-[#192820]">{title}</h3><p className="mt-1 text-sm text-[#718078]">{description}</p></div>{compact&&<div className="relative w-full sm:w-56"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input placeholder="Buscar paciente" className="h-10 rounded-xl bg-[#fafbf8] pl-9"/></div>}</div><Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Referência</TableHead><TableHead>Valor</TableHead><TableHead>Situação</TableHead><TableHead className="w-20"/></TableRow></TableHeader><TableBody>{obligations.map(item=><TableRow key={item.id}><TableCell className="py-4 pl-6"><p className="font-medium">{item.patient}</p><p className="mt-1 text-xs text-[#849087]">{item.unit}</p></TableCell><TableCell>{item.reference}{item.rawStatus==="issued"&&item.issuedAt?<p className="mt-1 text-xs text-[#4f7b61]">Emitida {new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</p>:item.scheduledIssueDate?<p className="mt-1 text-xs text-[#839087]">Prevista {formatIsoDate(item.scheduledIssueDate)}</p>:null}</TableCell><TableCell className="font-semibold">{item.amount}</TableCell><TableCell><StatusBadge tone={item.tone}>{item.status}</StatusBadge></TableCell><TableCell>{onIssued&&["ready","open"].includes(item.rawStatus)?<Button onClick={()=>onIssued(item.id)} variant="outline" size="sm">Marcar emitida</Button>:<AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon-sm"><MoreHorizontal/><span className="sr-only">Ver detalhes</span></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{item.patient}</AlertDialogTitle><AlertDialogDescription>Confira os dados desta obrigação.</AlertDialogDescription></AlertDialogHeader><div className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4 text-sm"><div className="flex justify-between"><span>Unidade</span><strong>{item.unit}</strong></div><div className="flex justify-between"><span>Referência</span><strong>{item.reference}</strong></div><div className="flex justify-between"><span>Valor</span><strong>{item.amount}</strong></div><div className="flex justify-between"><span>Situação</span><strong>{item.status}</strong></div>{item.issuedAt&&<div className="flex justify-between"><span>Emitida em</span><strong>{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</strong></div>}{item.scheduledIssueDate&&<div className="flex justify-between"><span>Emissão prevista</span><strong>{formatIsoDate(item.scheduledIssueDate)}</strong></div>}</div><AlertDialogFooter><AlertDialogCancel>Fechar</AlertDialogCancel></AlertDialogFooter></AlertDialogContent></AlertDialog>}</TableCell></TableRow>)}</TableBody></Table>{!obligations.length&&<div className="grid min-h-44 place-items-center text-sm text-[#7d8982]">Nenhuma obrigação nesta competência e filtro.</div>}</div>;
+function ObligationsTable({ title, description, obligations, compact = false }: { title: string; description: string; obligations: InvoiceObligation[]; compact?: boolean }) {
+  return <div className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6"><div><h3 className="font-display text-lg font-semibold text-[#192820]">{title}</h3><p className="mt-1 text-sm text-[#718078]">{description}</p></div>{compact&&<div className="relative w-full sm:w-56"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input placeholder="Buscar paciente" className="h-10 rounded-xl bg-[#fafbf8] pl-9"/></div>}</div><Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Referência</TableHead><TableHead>Valor</TableHead><TableHead>Situação</TableHead><TableHead className="w-20"/></TableRow></TableHeader><TableBody>{obligations.map(item=><TableRow key={item.id}><TableCell className="py-4 pl-6"><p className="font-medium">{item.patient}</p><p className="mt-1 text-xs text-[#849087]">{item.unit}</p></TableCell><TableCell>{item.reference}{item.rawStatus==="issued"&&item.issuedAt?<p className="mt-1 text-xs text-[#4f7b61]">Emitida {new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</p>:item.scheduledIssueDate?<p className="mt-1 text-xs text-[#839087]">Prevista {formatIsoDate(item.scheduledIssueDate)}</p>:null}</TableCell><TableCell className="font-semibold">{item.amount}</TableCell><TableCell><StatusBadge tone={item.tone}>{item.status}</StatusBadge></TableCell><TableCell><AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon-sm"><MoreHorizontal/><span className="sr-only">Ver detalhes</span></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{item.patient}</AlertDialogTitle><AlertDialogDescription>Confira os dados desta obrigação.</AlertDialogDescription></AlertDialogHeader><div className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4 text-sm"><div className="flex justify-between"><span>Unidade</span><strong>{item.unit}</strong></div><div className="flex justify-between"><span>Referência</span><strong>{item.reference}</strong></div><div className="flex justify-between"><span>Valor</span><strong>{item.amount}</strong></div><div className="flex justify-between"><span>Situação</span><strong>{item.status}</strong></div>{item.issuedAt&&<div className="flex justify-between"><span>Emitida em</span><strong>{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</strong></div>}{item.scheduledIssueDate&&<div className="flex justify-between"><span>Emissão prevista</span><strong>{formatIsoDate(item.scheduledIssueDate)}</strong></div>}</div><AlertDialogFooter><AlertDialogCancel>Fechar</AlertDialogCancel></AlertDialogFooter></AlertDialogContent></AlertDialog></TableCell></TableRow>)}</TableBody></Table>{!obligations.length&&<div className="grid min-h-44 place-items-center text-sm text-[#7d8982]">Nenhuma obrigação nesta competência e filtro.</div>}</div>;
 }
 
 function MetricCard({ label, value, detail, icon: Icon, accent }: { label: string; value: string; detail: string; icon: typeof FileText; accent: string }) {

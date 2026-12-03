@@ -22,7 +22,7 @@ O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é
 Registrar ator, momento e desfecho de contato. Alterações de acesso e correções financeiras devem ser rastreáveis e respeitar autorização.
 
 ## Fiscal
-Não marcar NF como emitida antes da emissão real.
+A emissão exige que o Clinicorp devolva o status de autorização e a identificação da NFS-e vinculada ao mesmo paciente e unidade. A situação permanece em aberto enquanto aguarda confirmação. A marcação manual de emissão é bloqueada.
 
 ## Diárias e pagamentos de profissionais
 

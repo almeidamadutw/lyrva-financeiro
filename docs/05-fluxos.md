@@ -25,9 +25,8 @@
 
 ## 4. Nota fiscal
 1. Abra **Notas fiscais**.
-2. Confira dados e condições de emissão; situações incluem pronta, pendente, emitida e divergente.
-3. Emita pelo processo fiscal autorizado, fora do LYVRA quando não houver emissão automática.
-4. Marque como emitida somente após a emissão efetiva e com evidência.
+2. Consulte a situação fiscal por unidade e competência. Notas em processamento seguem em aberto.
+3. A confirmação vem do Clinicorp após a autorização da NFS-e. O LYVRA atualiza a situação por sincronização.
 
 ## 5. Acompanhamento de integração
 1. Abra **Integrações** e/ou o indicador de sincronização do Clinicorp.

@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-03 — Confirmação de emissão da NFS-e
+
+- `components/lyvra-app.tsx` remove a marcação manual e a opção “Prontas para emissão”.
+- `private.require_clinicorp_invoice_confirmation` exige autorização explícita e vínculo da NFS-e com paciente e unidade. A conferência estática confirmou a retirada das referências à marcação manual e ao filtro de prontas.
+
 ## 2026-12-03 — Ordem alfabética nas listas do LYVRA
 
 - Pacientes, perfis de acesso e profissionais de Diárias aparecem de A a Z. Na Régua de cobrança, o nome desempata casos de mesma prioridade e data de entrada.
