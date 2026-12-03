@@ -10,7 +10,7 @@ test("renders development preview metadata", async () => {
   const { default: worker } = await import(workerUrl.href);
 
   const response = await worker.fetch(
-    new Request("http://localhost/", {
+    new Request("http://localhost/empresa", {
       headers: { accept: "text/html" },
     }),
     {
@@ -30,4 +30,11 @@ test("renders development preview metadata", async () => {
     /^text\/html\b/i,
   );
   assert.match(await response.text(), developmentPreviewMeta);
+});
+
+test("requires Hub authorization at the finance entry point", async () => {
+  const { default: worker } = await import("../dist/server/index.js");
+  const response = await worker.fetch(new Request("http://localhost/"), { ASSETS: { fetch: async () => new Response(null,{status:404}) } }, { waitUntil() {}, passThroughOnException() {} });
+  assert.equal(response.status,307);
+  assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, "/api/hub/start");
 });

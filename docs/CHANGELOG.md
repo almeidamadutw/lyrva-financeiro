@@ -144,3 +144,9 @@ O Supabase passou a usar limiares menores de autovacuum e autoanalyze para taref
 - Nenhum dado financeiro ou comportamento da aplicação foi alterado.
 
 Atualizar este histórico com data, módulo, regra alterada, migração/função impactada e testes executados.
+
+## 2026-12-03 · Integração da entrada do Hub
+
+A entrada, a ativação e a recuperação passam pelo Hub. As rotas em `app/api/hub` implementam PKCE e verificam o perfil, as unidades e a autorização do servidor antes de cada operação. A migração `hub_native_session_gate` registra a sessão nativa para as políticas existentes. As integrações operacionais ficam disponíveis pela Central de Suporte. Ver [arquitetura](02-arquitetura.md#entrada-pelo-ceo-club-hub) e [regras](06-regras-permissoes.md#acesso-pelo-hub).
+
+Verificados localmente o build Next, o TypeScript, a troca de código e a recusa de sessões revogadas em simulação, além da migração em PostgreSQL embarcado. A suíte Vinext registra uma falha anterior na asserção de ordenação das renegociações.

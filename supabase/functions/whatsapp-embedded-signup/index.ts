@@ -1,3 +1,4 @@
+import { isHubNativeSession } from "../_shared/hub-session.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
   if (!bearer) return send({ ok: false, message: "Entre no LYRVA." }, 401, origin);
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
   const { data: auth, error: authErr } = await admin.auth.getUser(bearer);
-  if (authErr || !auth.user) return send({ ok: false, message: "Sessão inválida." }, 401, origin);
+  if (authErr || !auth.user || !await isHubNativeSession(bearer)) return send({ ok: false, message: "Sessão inválida." }, 401, origin);
   const { data: profile } = await admin.from("profiles").select("role,is_active").eq("user_id", auth.user.id).maybeSingle();
   if (!profile?.is_active || !["suporte", "ceo", "gestora"].includes(profile.role))
     return send({ ok: false, message: "Somente suporte ou gestão pode conectar WhatsApp." }, 403, origin);

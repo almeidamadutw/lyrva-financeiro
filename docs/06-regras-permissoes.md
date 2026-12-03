@@ -39,3 +39,7 @@ A emissão exige que o Clinicorp devolva o status de autorização e a identific
 
 ## Controle de Entrada de Vendas
 Consulte [as permissões, os critérios e a trilha de auditoria](entrada-de-vendas.md).
+
+## Acesso pelo Hub
+
+O vínculo `lyvra` precisa indicar o UUID do perfil financeiro ativo, o papel local e as unidades abrangidas pelo acesso nativo. Cada consulta passa pelo servidor do Financeiro, que valida o vínculo e mantém as permissões RLS. A Central abre os controles de integração somente para suporte central com papel financeiro `suporte`. As chamadas operacionais da equipe continuam usando o usuário do LYVRA para auditoria.

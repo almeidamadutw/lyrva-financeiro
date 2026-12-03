@@ -68,3 +68,7 @@ Para revisar a competência de toda a equipe da unidade, selecione **Todos** em 
 
 ## Controle de Entrada de Vendas
 Siga o [passo a passo da negociação e da confirmação de recebimentos](entrada-de-vendas.md).
+
+## Acesso e suporte
+
+Entre na Área de acesso do CEO Club Hub e selecione Financeiro na lateral. Para ativar a conta ou trocar a senha, informe o código do suporte no Hub. A Central de Suporte reúne os chamados, os acessos e os controles de integração Clinicorp e WhatsApp. O botão Voltar ao Hub retorna à área de trabalho.

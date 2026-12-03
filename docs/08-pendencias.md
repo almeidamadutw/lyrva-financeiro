@@ -29,3 +29,7 @@ Uma pendência só vira concluída com código publicado, verificação e regist
 
 ## Controle de Entrada de Vendas
 O [fluxo implementado](entrada-de-vendas.md) usa confirmação manual de baixas. A conferência de registros históricos das planilhas depende dos comprovantes da clínica.
+
+## Homologação do Hub
+
+Cadastrar o segredo do aplicativo e os vínculos por UUID na homologação, aplicar a migração e as funções de sessão, conferir os acessos das duas unidades e testar a navegação com o perfil de suporte. A configuração de produção depende desta validação.

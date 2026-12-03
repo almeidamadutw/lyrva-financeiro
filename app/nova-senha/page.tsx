@@ -1,5 +1,4 @@
-import { SetNewPassword } from "@/components/password-recovery";
-
-export default function NewPasswordPage() {
-  return <SetNewPassword />;
-}
+import { redirect } from 'next/navigation';
+import { hubOrigin } from '@/lib/hub-server';
+export const dynamic = 'force-dynamic';
+export default function Page() { redirect(hubOrigin() + '/acesso/?modo=senha'); }

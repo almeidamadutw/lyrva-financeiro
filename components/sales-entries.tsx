@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
 
 type Sale = {
   id: string;
@@ -25,7 +25,7 @@ type Period = { summary: Summary; entries: Sale[] };
 type Installment = { id: string; kind: "initial" | "entry" | "balance"; number: number; cents: number; due_on: string; paid_on: string | null };
 
 const labels = { initial: "Valor no ato", entry: "Boleto da entrada", balance: "Boleto do saldo" };
-const gateway = "https://uurlfnpuorqunlbvybau.supabase.co/functions/v1/entry-sales";
+const gateway = "/api/hub/data/avera/entry-sales";
 const moneyFormat = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 const money = (cents: number) => moneyFormat.format(cents / 100);
@@ -33,13 +33,11 @@ const day = (value: string) => dateFormat.format(new Date(`${value}T12:00:00Z`))
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format();
 
 async function request<T>(body: Record<string, unknown>, signal?: AbortSignal) {
-  const { data, error } = await getSupabaseBrowserClient().auth.getSession();
-  if (error || !data.session) throw new Error("Entre novamente para consultar os recebimentos.");
   let response: Response;
   try {
     response = await fetch(gateway, {
       method: "POST",
-      headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+      headers: { "X-Lyvra-Request": "hub", "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal,
       cache: "no-store",

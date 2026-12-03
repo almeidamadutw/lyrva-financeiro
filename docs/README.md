@@ -3,7 +3,7 @@
 Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` inspecionada em 2026-11-11.
 
 1. [Objetivo e escopo](01-visao-geral.md)
-2. [Arquitetura](02-arquitetura.md)
+2. [Arquitetura](02-arquitetura.md) e [entrada pelo Hub](02-arquitetura.md#entrada-pelo-ceo-club-hub)
 3. [Banco, Clinicorp e integrações](03-dados-integracoes.md)
 4. [Módulos e telas](04-funcionalidades.md), incluindo [relatórios em PDF da Régua e de Diárias](04-funcionalidades.md#baixar-relatórios-financeiros)
 5. [Fluxos operacionais](05-fluxos.md)

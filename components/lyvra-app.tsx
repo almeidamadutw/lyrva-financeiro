@@ -1,11 +1,11 @@
 "use client";
 
-import { accessAuth } from "@/lib/access-auth";
+
 import { comparePersonNames } from "@/lib/person-name-order";
 import { SalesEntries } from "@/components/sales-entries";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
+
 import {
   AlertCircle,
   ChartNoAxesCombined,
@@ -21,22 +21,17 @@ import {
   FileSpreadsheet,
   FileText,
   Eye,
-  EyeOff,
   LayoutDashboard,
   Link2,
   LoaderCircle,
-  LogIn,
   LogOut,
-  Mail,
   MessageCircle,
   MoreHorizontal,
   ReceiptText,
   Search,
-  Settings,
   ShieldCheck,
   Sparkles,
   UploadCloud,
-  UserCog,
   Users,
   WalletCards,
 } from "lucide-react";
@@ -115,7 +110,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import" | "access" | "support" | "integrations";
+type View = "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "reminders" | "collections" | "invoices" | "management" | "support";
 
@@ -258,9 +253,6 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
   { id: "analytics", label: "Gráficos", icon: ChartNoAxesCombined },
   { id: "professionalPay", label: "Diárias", icon: ClipboardCheck },
   { id: "patients", label: "Pacientes", icon: Users },
-  { id: "access", label: "Gerenciar acessos", icon: UserCog },
-  { id: "support", label: "Central de suporte", icon: Settings },
-  { id: "integrations", label: "Integrações", icon: Link2 },
 ];
 
 const roleLabels: Record<Role, string> = {
@@ -282,9 +274,6 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   professionalPay: { eyebrow: "Confira a folha de ponto dos profissionais", title: "Diárias" },
   patients: { eyebrow: "Pesquise antes de cadastrar para evitar duplicidade", title: "Pacientes" },
   import: { eyebrow: "Revise paciente e unidade antes de confirmar", title: "Importar planilha" },
-  access: { eyebrow: "Libere somente as telas necessárias para cada função", title: "Gerenciar acessos" },
-  support: { eyebrow: "Use esta área para acessos e problemas de integração", title: "Central de suporte" },
-  integrations: { eyebrow: "Sincronize uma unidade por vez e confira o resultado", title: "Integrações" },
 };
 const executiveDashboardTitle = { eyebrow: "Acompanhe os resultados e as pendências do financeiro", title: "Painel da direção" };
 
@@ -299,13 +288,13 @@ const areaLabels: Record<OperationalArea, string> = {
 
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "analytics", "patients"];
-  const supportViews: View[] = ["support", "access", "integrations"];
+  const supportViews: View[] = [];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
   return new Set<View>(user.role === "suporte" || user.operationalArea === "support" ? supportViews : financialViews);
 };
 
 const defaultViewFor = (user: UserAccount): View => {
-  if (user.operationalArea === "support") return "support";
+  if (user.operationalArea === "support") return "professionalPay";
   if (user.operationalArea === "collections") return "collections";
   if (user.operationalArea === "reminders") return "reminders";
   if (user.operationalArea === "invoices") return "invoices";
@@ -398,75 +387,7 @@ function StatusBadge({ tone, children }: { tone: InvoiceObligation["tone"]; chil
   return <Badge variant="outline" className={`status-badge status-${tone}`}><span className="status-dot" />{children}</Badge>;
 }
 
-function LoginScreen({ onLogin }: { onLogin: (username: string, password: string) => Promise<string | null> }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!username.trim() || password.length < 8) {
-      setError("Preencha seu usuário e uma senha com pelo menos 8 caracteres.");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    const loginError = await onLogin(username.trim().toLowerCase(), password);
-    setError(loginError ?? "");
-    setLoading(false);
-  };
-
-  return (
-    <main className="login-shell">
-      <div className="login-grid" aria-hidden="true" />
-      <div className="login-glow" aria-hidden="true" />
-      <section className="login-access">
-        <header className="login-brand" aria-label="LYVRA Inteligência Financeira">
-          <div className="login-logo" aria-hidden="true"><img src={LYVRA_ICON_DATA_URL} alt="" /></div>
-          <p className="font-display text-[30px] font-semibold leading-none tracking-[0.24em] text-[#102d23]">LYVRA</p>
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#6f7e75]">Financeiro Casal Odonto</p>
-        </header>
-
-        <div className="login-card">
-          <div className="text-center">
-            <p className="eyebrow">ACESSO AO FINANCEIRO</p>
-            <h1 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[#172a21]">Acesse sua rotina</h1>
-            <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#75827a]">Use o usuário e a senha do seu acesso ao LYVRA.</p>
-          </div>
-
-          <form className="mt-8 space-y-5" onSubmit={submit}>
-            <div className="space-y-2">
-              <Label htmlFor="login-username" className="text-sm font-semibold text-[#33473c]">Usuário</Label>
-              <Input id="login-username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} placeholder="usuario@lyvrafinanceiro" className="h-12 rounded-xl border-[#dce4de] bg-[#fbfcfa] px-4 shadow-none focus-visible:ring-[#00BF63]" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="login-password" className="text-sm font-semibold text-[#33473c]">Senha</Label>
-              <div className="relative">
-              <Input id="login-password" type={showPassword ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Digite sua senha" className="h-12 rounded-xl border-[#dce4de] bg-[#fbfcfa] px-4 pr-12 shadow-none focus-visible:ring-[#00BF63]" minLength={8} required />
-                <Button type="button" variant="ghost" size="icon-sm" onClick={() => setShowPassword((current) => !current)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg text-[#7d8a82] hover:bg-[#eef4ef] hover:text-[#183b32]" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
-                  {showPassword ? <EyeOff /> : <Eye />}
-                </Button>
-              </div>
-            </div>
-            {error && <p className="rounded-xl bg-[#fae8e3] px-4 py-3 text-sm text-[#934e3f]" role="alert">{error}</p>}
-            <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-[#00BF63] font-bold text-[#10221f] shadow-none hover:bg-[#00d56e]">{loading ? <LoaderCircle className="animate-spin" /> : <LogIn />} {loading ? "Entrando…" : "Entrar no LYVRA"}</Button>
-          </form>
-
-          <div className="mt-7 border-t border-[#e8ece8] pt-5 text-center">
-            <a href="/ativar-acesso" className="inline-flex items-center gap-2 text-sm font-semibold text-[#007d46] transition hover:text-[#00a958] hover:underline hover:underline-offset-4">Recebi meu código de primeiro acesso <ChevronRight className="size-4" /></a>
-            <a href="/nova-senha" className="mt-3 block text-sm text-[#537060] hover:underline">Esqueceu a senha? Recuperar acesso</a>
-          </div>
-        </div>
-
-        <p className="login-footer">Uso interno • Casal Odonto</p>
-      </section>
-    </main>
-  );
-}
-
-export function LyvraApp() {
+export function LyvraApp({ subject, workspace }: { subject: string; workspace: string }) {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [professionalPayAccess, setProfessionalPayAccess] = useState<{ userId: string; units: ProfessionalPayUnit[] }>();
@@ -656,39 +577,19 @@ export function LyvraApp() {
 
   useEffect(() => {
     let active = true;
-    const supabase = getSupabaseBrowserClient();
-
-    const initialize = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) {
-        if (active) setAuthReady(true);
-        return;
-      }
-
-      const account = await loadProfile(data.session.user.id);
-      if (!account) {
-        await supabase.auth.signOut();
-        if (active) setAuthReady(true);
-        return;
-      }
-
-      if (active) {
+    const expired = () => { if (active) setCurrentUser(null); };
+    window.addEventListener('lyvra:access-ended', expired);
+    void loadProfile(subject).then(account => {
+      if (active && account) {
         setCurrentUser(account);
         setView(defaultViewFor(account));
-        setAuthReady(true);
       }
-    };
-
-    void initialize();
-    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT" && active) setCurrentUser(null);
-    });
-
+    }).catch(expired).finally(() => { if (active) setAuthReady(true); });
     return () => {
       active = false;
-      listener.subscription.unsubscribe();
+      window.removeEventListener('lyvra:access-ended', expired);
     };
-  }, [loadProfile]);
+  }, [loadProfile, subject]);
 
   useEffect(() => {
     if (!currentUser || currentUser.operationalArea === "support" || (view !== "dashboard" && view !== "invoices")) return;
@@ -738,42 +639,11 @@ export function LyvraApp() {
 
   const unitFilter = <UnitSelect value={unit} onChange={setUnit} />;
 
-  const login = async (username: string, password: string) => {
-    const supabase = getSupabaseBrowserClient();
-    let session;
-    try {
-      const result = await accessAuth({ action: "login", username, password });
-      session = result.session;
-    } catch (error) { return error instanceof Error ? error.message : "Não foi possível entrar agora."; }
-    if (!session) return "Usuário ou senha inválidos.";
-    const { data, error } = await supabase.auth.setSession(session);
-    if (error || !data.user) return "Não foi possível iniciar sua sessão.";
-
-    const account = await loadProfile(data.user.id);
-    if (!account) {
-      await supabase.auth.signOut();
-      return "Este acesso não está ativo no LYVRA.";
-    }
-
-    setCurrentUser(account);
-    setView(defaultViewFor(account));
-    return null;
-  };
-
-  const logout = async () => {
-    await getSupabaseBrowserClient().auth.signOut();
-    setCurrentUser(null);
-    setProfessionalPayAccess(undefined);
-    setPatients([]);
-    setObligations([]);
-    setView("dashboard");
-  };
-
   if (!authReady) {
     return <main className="login-shell grid place-items-center"><LoaderCircle className="size-7 animate-spin text-[#00BF63]" /><span className="sr-only">Carregando LYVRA</span></main>;
   }
 
-  if (!currentUser) return <LoginScreen onLogin={login} />;
+  if (!currentUser) return <main className="grid min-h-screen place-content-center gap-4"><p>Não foi possível abrir seu perfil financeiro.</p><a href={workspace} target="_top" className="underline">Voltar ao CEO Club Hub</a></main>;
 
   const allowedViews = allowedViewsFor(currentUser);
   const professionalPayUnits = professionalPayAccess?.userId === currentUser.id ? professionalPayAccess.units : [];
@@ -825,7 +695,7 @@ export function LyvraApp() {
           <div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.045] p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-1">
             <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00BF63] text-xs font-bold text-[#10221f]">{userInitials}</div>
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-medium text-white">{currentUser.name}</p><p className="truncate text-xs text-white/42">{areaLabels[currentUser.operationalArea]}</p></div>
-            <Button onClick={logout} variant="ghost" size="icon-sm" className="rounded-lg text-white/35 hover:bg-white/10 hover:text-white" aria-label="Sair do LYVRA"><LogOut /></Button>
+            <a href={workspace} target="_top" className="rounded-lg p-1 text-white/70 hover:text-white" aria-label="Voltar ao Hub" title="Voltar ao Hub"><LogOut /></a>
           </div>
         </SidebarFooter>
       </Sidebar>
@@ -860,9 +730,6 @@ export function LyvraApp() {
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}
             {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
-            {view === "access" && allowedViews.has("access") && <AccessManagementView currentRole={currentUser.role} />}
-            {view === "support" && allowedViews.has("support") && <SupportView goTo={setView} />}
-            {view === "integrations" && allowedViews.has("integrations") && <IntegrationsView />}
           </div>
         </main>
       </SidebarInset>
@@ -1200,107 +1067,7 @@ function ImportView({ onImported }: { onImported: () => Promise<void> }) {
     </section><section className="rounded-[22px] border border-[#dfe5df] bg-[#eef4e9] p-5"><div className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#51713d]" /><div><p className="font-medium text-[#2c432f]">Importação protegida contra duplicidades</p><p className="mt-1 text-sm leading-6 text-[#657a66]">O CPF é a chave principal. Quando um CPF já existir, o cadastro será atualizado em vez de duplicado.</p></div></div></section></div>;
 }
 
-type AccessUnit = { id: number; code: string; name: string; access_recovery_email: string; collection_assignee_user_id?: string | null };
-type ManagedProfile = {
-  user_id: string;
-  username: string;
-  full_name: string;
-  role: Role;
-  operational_area?: OperationalArea;
-  is_active: boolean;
-  recovery_unit_id: number;
-  profile_units: { unit_id: number }[];
-};
-type AccessAdminResponse = { ok: boolean; message?: string; units?: AccessUnit[]; profiles?: ManagedProfile[] };
-
-async function invokeAccessAdmin(body: Record<string, unknown>) {
-  const { data, error } = await getSupabaseBrowserClient().functions.invoke<AccessAdminResponse>("access-admin", { body });
-  if (error) throw new Error(await clinicorpErrorMessage(error));
-  if (!data?.ok) throw new Error(data?.message ?? "A operação de acesso não foi concluída.");
-  return data;
-}
-
-function AccessManagementView({ currentRole }: { currentRole: Role }) {
-  const [units, setUnits] = useState<AccessUnit[]>([]);
-  const [profiles, setProfiles] = useState<ManagedProfile[]>([]);
-  const [fullName, setFullName] = useState("");
-  const [username, setUsername] = useState("");
-  const [role, setRole] = useState<Role>("membro");
-  const [operationalArea, setOperationalArea] = useState<OperationalArea>("invoices");
-  const [recoveryUnit, setRecoveryUnit] = useState("");
-  const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [recovering, setRecovering] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await invokeAccessAdmin({ action: "list" });
-      setUnits(result.units ?? []);
-      setProfiles([...(result.profiles ?? [])].sort((left, right) => comparePersonNames(left.full_name, right.full_name)));
-      if (result.units?.[0]) {
-        setRecoveryUnit((current) => current || result.units![0].code);
-        setSelectedUnits((current) => current.length ? current : [result.units![0].code]);
-      }
-    } catch (error) {
-      toast.error("Não foi possível carregar os acessos", { description: error instanceof Error ? error.message : undefined });
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => {
-    const task = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(task);
-  }, [load]);
-
-  const createAccess = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setSaving(true);
-    try {
-      const result = await invokeAccessAdmin({ action: "invite", fullName, username, role, operationalArea: role === "membro" ? operationalArea : "management", unitCode: recoveryUnit, unitCodes: selectedUnits });
-      toast.success("Acesso criado", { description: result.message });
-      setFullName(""); setUsername(""); setRole("membro"); setOperationalArea("invoices");
-      await load();
-    } catch (error) {
-      toast.error("Acesso não criado", { description: error instanceof Error ? error.message : undefined });
-    } finally { setSaving(false); }
-  };
-
-  const requestRecovery = async (profile: ManagedProfile) => {
-    const unit = units.find((item) => item.id === profile.recovery_unit_id);
-    if (!unit && profile.role !== "suporte") return;
-    setRecovering(profile.user_id);
-    try {
-      const result = await invokeAccessAdmin({ action: "recover", username: profile.username, unitCode: unit?.code });
-      toast.success("Recuperação enviada", { description: result.message });
-    } catch (error) {
-      toast.error("Não foi possível enviar", { description: error instanceof Error ? error.message : undefined });
-    } finally { setRecovering(null); }
-  };
-
-  const toggleUnit = (code: string) => setSelectedUnits((current) => current.includes(code) ? current.filter((item) => item !== code) : [...current, code]);
-
-  return <div className="grid gap-5 xl:grid-cols-[.72fr_1.28fr]">
-    <section className="surface-card rounded-[24px] p-5 md:p-6"><p className="eyebrow">NOVO ACESSO</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Cadastrar integrante</h2><p className="mt-2 text-sm leading-6 text-[#718078]">O convite será enviado para a caixa responsável escolhida abaixo.</p>
-      <form className="mt-6 space-y-4" onSubmit={createAccess}>
-        <div className="space-y-2"><Label htmlFor="access-name">Nome completo</Label><Input id="access-name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nome da pessoa" required /></div>
-        <div className="space-y-2"><Label htmlFor="access-username">Usuário de entrada</Label><div className="flex items-center rounded-md border border-input bg-transparent"><Input id="access-username" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/@lyvrafinanceiro$/, "").replace(/[^a-z0-9._-]/g, "").slice(0, 40))} placeholder="usuario" minLength={3} required className="border-0 shadow-none focus-visible:ring-0" /><span className="pr-3 text-sm text-[#718078]">@lyvrafinanceiro</span></div><p className="text-xs text-[#87928c]">Este será o login da pessoa no sistema.</p></div>
-        <div className="space-y-2"><Label>Tipo de acesso</Label><Select value={role} onValueChange={(value) => setRole(value as Role)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="membro">Membro</SelectItem>{currentRole !== "gestora" && <><SelectItem value="gestora">Gestora</SelectItem><SelectItem value="ceo">CEO</SelectItem></>}</SelectContent></Select></div>{role === "membro" && <div className="space-y-2"><Label>Rotina da pessoa</Label><Select value={operationalArea} onValueChange={(value) => setOperationalArea(value as OperationalArea)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="reminders">Lembretes no vencimento</SelectItem><SelectItem value="collections">Régua de cobrança</SelectItem><SelectItem value="invoices">Notas fiscais</SelectItem></SelectContent></Select><p className="text-xs leading-5 text-[#87928c]">Essa escolha define as telas da lateral. Lembretes e cobrança também definem a pessoa responsável nas unidades selecionadas quando o acesso for ativado.</p></div>}
-        <div className="space-y-2"><Label>Caixa de recuperação</Label><Select value={recoveryUnit} onValueChange={setRecoveryUnit}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{units.map((unit) => <SelectItem key={unit.code} value={unit.code}>{unit.name}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-2"><Label>Unidades liberadas</Label><div className="grid gap-2 sm:grid-cols-2">{units.map((unit) => <Button key={unit.code} type="button" variant={selectedUnits.includes(unit.code) ? "default" : "outline"} onClick={() => toggleUnit(unit.code)} className="justify-start rounded-xl">{selectedUnits.includes(unit.code) && <Check />}{unit.name}</Button>)}</div></div>
-        <Button disabled={saving || !selectedUnits.length} className="h-11 w-full rounded-xl bg-[#183b32]">{saving ? <LoaderCircle className="animate-spin" /> : <UserCog />} Criar acesso e enviar código</Button>
-      </form>
-    </section>
-    <section className="surface-card overflow-hidden rounded-[24px]"><div className="border-b border-[#e7ebe7] p-5 md:px-6"><p className="eyebrow">EQUIPE</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Acessos cadastrados</h2><p className="mt-2 text-sm text-[#718078]">A senha nunca fica visível. A recuperação vai para a caixa central.</p></div>
-      {loading ? <div className="grid min-h-64 place-items-center"><LoaderCircle className="animate-spin text-[#00BF63]" /></div> : profiles.length ? <Table><TableHeader><TableRow><TableHead className="pl-6">Pessoa</TableHead><TableHead>Função e permissões</TableHead><TableHead>Recuperação</TableHead><TableHead /></TableRow></TableHeader><TableBody>{profiles.map((profile) => { const box = units.find((item) => item.id === profile.recovery_unit_id); return <TableRow key={profile.user_id}><TableCell className="py-4 pl-6"><p className="font-medium text-[#213128]">{profile.full_name}</p><p className="mt-1 text-xs text-[#839087]">{profile.username}@lyvrafinanceiro</p></TableCell><TableCell><div className="flex flex-wrap gap-1.5"><Badge variant="secondary">{roleLabels[profile.role]}</Badge><Badge className="bg-[#edf8f1] text-[#27704b] hover:bg-[#edf8f1]">{areaLabels[profile.operational_area ?? (profile.role === "suporte" ? "support" : ["gestora", "ceo"].includes(profile.role) ? "management" : "none")]}</Badge></div></TableCell><TableCell>{profile.role === "suporte" ? "E-mail pessoal" : box?.name ?? "—"}</TableCell><TableCell className="text-right"><Button variant="outline" size="sm" disabled={recovering === profile.user_id} onClick={() => void requestRecovery(profile)} className="rounded-xl">{recovering === profile.user_id ? <LoaderCircle className="animate-spin" /> : <Mail />} Recuperar senha</Button></TableCell></TableRow>; })}</TableBody></Table> : <div className="grid min-h-64 place-items-center px-6 text-center text-sm text-[#718078]">Nenhum acesso ativado ainda.</div>}
-    </section>
-  </div>;
-}
-
-function SupportView({ goTo }: { goTo: (view: View) => void }) {
-  return <div className="space-y-5"><section className="rounded-[24px] border border-[#dfe5df] bg-white p-6"><p className="eyebrow">O QUE FAZER AQUI</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Corrija acesso ou integração</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">Se o problema for login, senha ou unidade liberada, abra Gerenciar acessos. Se os dados não estiverem sincronizando, abra Integrações.</p></section><section className="grid gap-4 md:grid-cols-2"><button type="button" onClick={() => goTo("access")} className="surface-card rounded-[24px] p-6 text-left transition hover:border-[#00BF63]"><UserCog className="size-6 text-[#00884a]" /><h3 className="font-display mt-5 text-xl font-semibold text-[#192820]">Gerenciar acessos</h3><p className="mt-2 text-sm leading-6 text-[#718078]">Criar usuário, conferir unidades liberadas e enviar recuperação de senha.</p></button><button type="button" onClick={() => goTo("integrations")} className="surface-card rounded-[24px] p-6 text-left transition hover:border-[#00BF63]"><Link2 className="size-6 text-[#00884a]" /><h3 className="font-display mt-5 text-xl font-semibold text-[#192820]">Ver integrações</h3><p className="mt-2 text-sm leading-6 text-[#718078]">Conferir Clinicorp e sincronizar as baixas de Sorocaba ou Salto quando necessário.</p></button></section></div>;
-}
-
-function IntegrationsView() {
+export function IntegrationsView() {
   const [statuses, setStatuses] = useState<Partial<Record<ClinicorpUnitCode, ClinicorpFunctionResponse>>>({});
   const [busyUnit, setBusyUnit] = useState<ClinicorpUnitCode | null>(null);
   const [preview, setPreview] = useState<Partial<Record<ClinicorpUnitCode, ClinicorpFunctionResponse["preview"]>>>({});
