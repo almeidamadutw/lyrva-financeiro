@@ -1,5 +1,6 @@
-import { SetNewPassword } from "@/components/password-recovery";
+import { redirect } from "next/navigation";
+import { hubSupportUrl } from "@/lib/hub-support";
 
 export default function NewPasswordPage() {
-  return <SetNewPassword />;
+  redirect(hubSupportUrl("reset"));
 }

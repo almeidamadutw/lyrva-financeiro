@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-04 — Retirada do suporte local do LYVRA
+
+- Chamados, integrações e gestão de contas passam à Central de Suporte do Hub. Os antigos endereços de suporte, integrações, revisão Meta, ativação e senha encaminham ao Hub. O LYVRA oferece login operacional e mantém o acesso a Diárias conforme as unidades.
+- O conector do Hub lista os acessos operacionais e usa os cadastros existentes para convite e recuperação. O Hub vincula as alterações ao usuário e às unidades do chamado aprovado e registra o resultado.
+- Build Vinext e TypeScript verificados. O teste de redirecionamento confirma sete endereços e o código Deno do conector passou na checagem. A regra antiga de ordenação de renegociados tem uma falha estática preexistente.
+
 ## 2026-12-04 — Integrações do LYVRA na Central de Suporte do Hub
 
 - `hub-integrations` autoriza a conta de suporte do Hub e executa as operações do Clinicorp e WhatsApp por unidade. O diagnóstico retorna valores agregados e preserva os dados individuais no LYVRA.

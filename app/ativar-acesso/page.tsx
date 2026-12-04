@@ -1,5 +1,6 @@
-import { ActivateAccess } from "@/components/password-recovery";
+import { redirect } from "next/navigation";
+import { hubSupportUrl } from "@/lib/hub-support";
 
 export default function ActivateAccessPage() {
-  return <ActivateAccess />;
+  redirect(hubSupportUrl("activate"));
 }

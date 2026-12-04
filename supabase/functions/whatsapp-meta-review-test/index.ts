@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { centralSupportEnabled } from "../_shared/hub-support.ts";
 
 type Body = { action: "send" | "management_test"; to?: string; access_token?: string };
 
@@ -24,6 +25,7 @@ function json(body: unknown, status = 200) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   if (req.method !== "POST") return json({ ok: false, message: "Use POST." }, 405);
+  if (centralSupportEnabled()) return json({ ok: false, message: "Use o teste interno do WhatsApp no CEO Club Hub." }, 410);
   if (!SUPABASE_URL || !SERVICE_ROLE) return json({ ok: false, message: "Configuração interna indisponível." }, 500);
 
   const authHeader = req.headers.get("authorization") ?? "";

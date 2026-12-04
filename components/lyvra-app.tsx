@@ -1,6 +1,7 @@
 "use client";
 
 import { accessAuth } from "@/lib/access-auth";
+import { hubSupportUrl } from "@/lib/hub-support";
 import { comparePersonNames } from "@/lib/person-name-order";
 import { SalesEntries } from "@/components/sales-entries";
 import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
@@ -28,16 +29,13 @@ import {
   LoaderCircle,
   LogIn,
   LogOut,
-  Mail,
   MessageCircle,
   MoreHorizontal,
   ReceiptText,
   Search,
-  Settings,
   ShieldCheck,
   Sparkles,
   UploadCloud,
-  UserCog,
   Users,
   WalletCards,
 } from "lucide-react";
@@ -98,7 +96,6 @@ import { ClinicorpSyncStatus } from "@/components/clinicorp-sync-status";
 import { FinancialNotifications } from "@/components/financial-notifications";
 import { DueTaskAlert } from "@/components/due-task-alert";
 import { PaymentReminderReview } from "@/components/payment-reminder-review";
-import { WhatsAppEmbeddedSignup } from "@/components/whatsapp-embedded-signup";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
@@ -116,7 +113,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import" | "access" | "support" | "integrations";
+type View = "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "reminders" | "collections" | "invoices" | "management" | "support";
 
@@ -181,73 +178,6 @@ type InvoiceObligation = {
   sourceType?: string | null;
 };
 
-type ClinicorpUnitCode = "sorocaba" | "salto_de_pirapora";
-
-type ClinicorpPaymentSummary = {
-  totalRows: number;
-  uniquePatients: number;
-  totalAmount: number;
-  rowsWithDueDate: number;
-  rowsWithReceivedDate: number;
-  rowsWithConfirmedDate: number;
-  paymentReceivedValues: string[];
-  paymentConfirmedValues: string[];
-  paymentForms: string[];
-  fieldNames: string[];
-};
-
-type ClinicorpMappingSummary = {
-  supportedMethods: string[];
-  eligiblePlans: number;
-  eligiblePatients: number;
-  eligibleInstallments: number;
-  eligibleReceipts: number;
-  skippedInstallments: number;
-  skippedReceipts: number;
-  postedByMethod: { boleto: number; card: number; ignored: number };
-  receivedByMethod: { boleto: number; card: number; ignored: number };
-};
-
-type ClinicorpFunctionResponse = {
-  ok: boolean;
-  code?: string;
-  message?: string;
-  credentialsConfigured?: boolean;
-  connection?: {
-    status: string;
-    subscriberId?: string | null;
-    businessId?: string | null;
-    businessName?: string | null;
-    lastSyncAt?: string | null;
-    lastError?: string | null;
-  } | null;
-  preview?: {
-    posted: ClinicorpPaymentSummary;
-    received: ClinicorpPaymentSummary;
-    mapping: ClinicorpMappingSummary;
-  };
-  sync?: {
-    processedCount: number;
-    createdCount: number;
-    updatedCount: number;
-    skippedCount: number;
-    failedCount: number;
-    paidInstallments: number;
-    invoices?: {
-      processedCount: number;
-      createdCount: number;
-      updatedCount: number;
-      pendingCount: number;
-      failedCount: number;
-    };
-  };
-  bootstrap?: boolean;
-  alreadyComplete?: boolean;
-  windows?: number;
-  from?: string;
-  to?: string;
-};
-
 const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?: string }[] = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "approvals", label: "Aprovações", icon: ShieldCheck },
@@ -259,17 +189,7 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
   { id: "analytics", label: "Gráficos", icon: ChartNoAxesCombined },
   { id: "professionalPay", label: "Diárias", icon: ClipboardCheck },
   { id: "patients", label: "Pacientes", icon: Users },
-  { id: "access", label: "Gerenciar acessos", icon: UserCog },
-  { id: "support", label: "Central de suporte", icon: Settings },
-  { id: "integrations", label: "Integrações", icon: Link2 },
 ];
-
-const roleLabels: Record<Role, string> = {
-  membro: "Membro",
-  gestora: "Gestora",
-  ceo: "CEO",
-  suporte: "Suporte",
-};
 
 const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   salesEntries: { eyebrow: "Operação financeira", title: "Entrada de Vendas" },
@@ -283,9 +203,6 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   professionalPay: { eyebrow: "Confira a folha de ponto dos profissionais", title: "Diárias" },
   patients: { eyebrow: "Pesquise antes de cadastrar para evitar duplicidade", title: "Pacientes" },
   import: { eyebrow: "Revise paciente e unidade antes de confirmar", title: "Importar planilha" },
-  access: { eyebrow: "Libere somente as telas necessárias para cada função", title: "Gerenciar acessos" },
-  support: { eyebrow: "Use esta área para acessos e problemas de integração", title: "Central de suporte" },
-  integrations: { eyebrow: "Sincronize uma unidade por vez e confira o resultado", title: "Integrações" },
 };
 const executiveDashboardTitle = { eyebrow: "Acompanhe os resultados e as pendências do financeiro", title: "Painel da direção" };
 
@@ -298,19 +215,16 @@ const areaLabels: Record<OperationalArea, string> = {
   support: "Suporte técnico",
 };
 
-const centralSupportEnabled = process.env.NEXT_PUBLIC_LYVRA_CENTRAL_SUPPORT_ENABLED === "true";
-const centralSupportUrl = "https://cc-one-hub.vercel.app/suporte/?aba=integracoes&sistema=lyvra";
 const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.operationalArea === "support";
 
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "analytics", "patients"];
-  const supportViews: View[] = ["support", "access", "integrations"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
-  return new Set<View>(isSupportUser(user) ? (centralSupportEnabled ? [] : supportViews) : financialViews);
+  return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
 
 const defaultViewFor = (user: UserAccount): View => {
-  if (isSupportUser(user)) return "support";
+  if (isSupportUser(user)) return "professionalPay";
   if (user.operationalArea === "collections") return "collections";
   if (user.operationalArea === "reminders") return "reminders";
   if (user.operationalArea === "invoices") return "invoices";
@@ -324,58 +238,12 @@ const moneyValue = (value = 0) => new Intl.NumberFormat("pt-BR", { style: "curre
 const formatIsoDate = (value?: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`)) : "—";
 const digits = (value: unknown) => String(value ?? "").replace(/\D/g, "");
 
-const clinicorpUnits: { code: ClinicorpUnitCode; name: string }[] = [
-  { code: "sorocaba", name: "Sorocaba" },
-  { code: "salto_de_pirapora", name: "Salto de Pirapora" },
-];
-
-const clinicorpStatusLabel = (response?: ClinicorpFunctionResponse | null) => {
-  if (!response) return "Consultando";
-  if (response.connection?.status === "connected") return "Conectado";
-  if (response.connection?.status === "error") return "Atenção necessária";
-  if (response.credentialsConfigured) return "Pronto para validar";
-  return "Aguardando credenciais";
-};
-
 const saoPauloDate = (date: Date) => new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
 }).format(date);
-
-async function clinicorpErrorMessage(error: unknown) {
-  if (error && typeof error === "object" && "context" in error) {
-    const context = (error as { context?: unknown }).context;
-    if (context instanceof Response) {
-      try {
-        const payload = await context.clone().json() as { message?: string };
-        if (payload.message) return payload.message;
-      } catch {
-        // Mantém a mensagem genérica quando a resposta não contém JSON.
-      }
-    }
-  }
-  return error instanceof Error ? error.message : "Não foi possível falar com a integração.";
-}
-
-async function invokeClinicorp(body: Record<string, unknown>) {
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase.functions.invoke<ClinicorpFunctionResponse>("clinicorp-sync", { body });
-  if (error) throw new Error(await clinicorpErrorMessage(error));
-  if (!data?.ok) throw new Error(data?.message ?? "A integração não concluiu a solicitação.");
-  return data;
-}
-
-async function invokeClinicorpBootstrap(unitCode: ClinicorpUnitCode) {
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase.functions.invoke<ClinicorpFunctionResponse>("clinicorp-bootstrap", {
-    body: { unitCode },
-  });
-  if (error) throw new Error(await clinicorpErrorMessage(error));
-  if (!data?.ok) throw new Error(data?.message ?? "A conciliação histórica não foi concluída.");
-  return data;
-}
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
@@ -460,8 +328,9 @@ function LoginScreen({ onLogin }: { onLogin: (username: string, password: string
           </form>
 
           <div className="mt-7 border-t border-[#e8ece8] pt-5 text-center">
-            <a href="/ativar-acesso" className="inline-flex items-center gap-2 text-sm font-semibold text-[#007d46] transition hover:text-[#00a958] hover:underline hover:underline-offset-4">Recebi meu código de primeiro acesso <ChevronRight className="size-4" /></a>
-            <a href="/nova-senha" className="mt-3 block text-sm text-[#537060] hover:underline">Esqueceu a senha? Recuperar acesso</a>
+            <a href={hubSupportUrl("activate")} target="_top" className="inline-flex items-center gap-2 text-sm font-semibold text-[#007d46] transition hover:text-[#00a958] hover:underline hover:underline-offset-4">Recebi meu código de primeiro acesso <ChevronRight className="size-4" /></a>
+            <a href={hubSupportUrl("reset")} target="_top" className="mt-3 block text-sm text-[#537060] hover:underline">Esqueceu a senha? Recuperar acesso</a>
+            <a href={hubSupportUrl("newTicket")} target="_top" className="mt-3 block text-sm text-[#537060] hover:underline">Falar com suporte</a>
           </div>
         </div>
 
@@ -736,10 +605,16 @@ export function LyvraApp() {
     if (!currentUserId) return;
     let active = true;
     void getSupabaseBrowserClient().rpc("get_professional_pay_units").then(({ data, error }) => {
-      if (active && !error) setProfessionalPayAccess({ userId: currentUserId, units: data ?? [] });
+      if (active) setProfessionalPayAccess({ userId: currentUserId, units: error ? [] : data ?? [] });
     });
     return () => { active = false; };
   }, [currentUserId]);
+
+  const supportAccount = currentUser ? isSupportUser(currentUser) : false;
+  const supportOnly = supportAccount && professionalPayAccess?.userId === currentUser?.id && !professionalPayAccess?.units.length;
+  useEffect(() => {
+    if (supportOnly) window.open(hubSupportUrl("tickets"), "_top");
+  }, [supportOnly]);
 
   const unitFilter = <UnitSelect value={unit} onChange={setUnit} />;
 
@@ -774,11 +649,13 @@ export function LyvraApp() {
     setView("dashboard");
   };
 
-  if (!authReady) {
+  if (!authReady || (supportAccount && professionalPayAccess?.userId !== currentUser?.id)) {
     return <main className="login-shell grid place-items-center"><LoaderCircle className="size-7 animate-spin text-[#00BF63]" /><span className="sr-only">Carregando LYVRA</span></main>;
   }
 
   if (!currentUser) return <LoginScreen onLogin={login} />;
+
+  if (supportOnly) return <main className="login-shell grid place-items-center"><a href={hubSupportUrl("tickets")} target="_top">Abrir CEO Club Hub</a></main>;
 
   const allowedViews = allowedViewsFor(currentUser);
   const professionalPayUnits = professionalPayAccess?.userId === currentUser.id ? professionalPayAccess.units : [];
@@ -786,10 +663,7 @@ export function LyvraApp() {
   const visibleNavItems = navItems.filter((item) => allowedViews.has(item.id));
   const userInitials = initials(currentUser.name);
   const isExecutive = currentUser.role === "ceo";
-  const showSupportLink = centralSupportEnabled && isSupportUser(currentUser);
-  const pageTitle = showSupportLink && view === "support"
-    ? { eyebrow: "Acessos, chamados e integrações", title: "CEO Club Hub" }
-    : isExecutive && view === "dashboard" ? executiveDashboardTitle : viewTitles[view];
+  const pageTitle = isExecutive && view === "dashboard" ? executiveDashboardTitle : viewTitles[view];
 
   return (
     <SidebarProvider className="app-density">
@@ -811,14 +685,9 @@ export function LyvraApp() {
         </SidebarHeader>
         <SidebarContent className="sidebar-scroll-clean px-2">
           <SidebarGroup>
-            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.16em] text-white/35">{currentUser.operationalArea === "support" ? "Suporte" : isExecutive ? "Direção" : "Financeiro"}</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.16em] text-white/35">{isExecutive ? "Direção" : "Financeiro"}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {showSupportLink && <SidebarMenuItem>
-                  <a href={centralSupportUrl} className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm text-white/62 hover:bg-white/8 hover:text-white" title="Central de Suporte">
-                    <Settings className="size-4 shrink-0" /><span className="group-data-[collapsible=icon]:hidden">Central de Suporte</span>
-                  </a>
-                </SidebarMenuItem>}
                 {visibleNavItems.map((item) => {
                   const label = isExecutive && item.id === "dashboard" ? executiveDashboardTitle.title : item.label;
                   return (
@@ -835,6 +704,7 @@ export function LyvraApp() {
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter className="p-3">
+          <a href={hubSupportUrl("newTicket")} target="_top" className="px-1 text-xs text-white/75 hover:text-white group-data-[collapsible=icon]:hidden">Falar com suporte</a>
           <div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.045] p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-1">
             <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00BF63] text-xs font-bold text-[#10221f]">{userInitials}</div>
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-medium text-white">{currentUser.name}</p><p className="truncate text-xs text-white/42">{areaLabels[currentUser.operationalArea]}</p></div>
@@ -878,10 +748,6 @@ export function LyvraApp() {
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}
             {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
-            {view === "access" && allowedViews.has("access") && <AccessManagementView currentRole={currentUser.role} />}
-            {view === "support" && allowedViews.has("support") && <SupportView goTo={setView} />}
-            {view === "support" && showSupportLink && <a href={centralSupportUrl} className="inline-flex items-center gap-2 rounded-xl bg-[#183b32] px-4 py-3 text-sm font-semibold text-white">Abrir Central de Suporte do CEO Club Hub</a>}
-            {view === "integrations" && allowedViews.has("integrations") && <IntegrationsView />}
           </div>
         </main>
       </SidebarInset>
@@ -1200,251 +1066,6 @@ function ImportView({ onImported }: { onImported: () => Promise<void> }) {
   return <div className="space-y-5"><section className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><div className="surface-card rounded-[24px] p-5 md:p-7"><p className="eyebrow">ETAPA 1</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Envie sua planilha</h2><p className="mt-2 text-sm leading-6 text-[#718078]">O LYVRA aceita Excel ou CSV, lê a primeira aba e mostra uma conferência antes de cadastrar.</p><input ref={inputRef} className="sr-only" type="file" accept=".xlsx,.xls,.csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void parseFile(file); }} /><button type="button" onClick={() => inputRef.current?.click()} className="mt-6 flex min-h-56 w-full flex-col items-center justify-center rounded-[22px] border border-dashed border-[#b7c4ba] bg-[#fafbf8] px-6 text-center transition hover:border-[#00BF63] hover:bg-[#f2fbf7]"><div className="grid size-14 place-items-center rounded-2xl bg-[#e4f8ee] text-[#00884a]"><UploadCloud className="size-6" /></div><p className="mt-4 font-medium text-[#26382e]">{fileName || "Clique para escolher a planilha"}</p><p className="mt-1 text-xs text-[#87928c]">XLSX, XLS ou CSV • até 1.000 pacientes por vez</p></button><div className="mt-5 space-y-3 text-sm text-[#65736b]"><CheckLine>Prévia antes do cadastro</CheckLine><CheckLine>Detecção de CPF e Clinicorp ID</CheckLine><CheckLine>Periodicidade definida pela unidade</CheckLine></div></div>
       <div className="surface-card overflow-hidden rounded-[24px]"><div className="flex items-center justify-between border-b border-[#e7ebe7] p-5 md:px-6"><div><p className="eyebrow">ETAPA 2</p><h2 className="font-display mt-2 text-xl font-semibold text-[#192820]">Conferência dos dados</h2></div>{rows.length > 0 && <Badge variant="secondary">{rows.length} linhas encontradas</Badge>}</div>{parseError ? <div className="m-6 flex gap-3 rounded-2xl bg-[#fae8e3] p-4 text-sm text-[#934e3f]"><AlertCircle className="mt-0.5 size-4 shrink-0" />{parseError}</div> : rows.length ? <><Table><TableHeader><TableRow className="bg-[#fafbf8] hover:bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Unidade</TableHead><TableHead>Pagamento</TableHead><TableHead>IR</TableHead></TableRow></TableHeader><TableBody>{rows.slice(0, 6).map((row, index) => <TableRow key={`${row.name}-${index}`} className={!row.name ? "bg-[#fff7f4]" : ""}><TableCell className="py-4 pl-6"><p className="font-medium">{row.name || "Nome não identificado"}</p><p className="mt-1 text-xs text-[#839087]">{row.cpf || "CPF não informado"}</p></TableCell><TableCell>{row.unit}</TableCell><TableCell>{row.paymentMethod || "—"}</TableCell><TableCell>{row.taxReceiptIr ? "Sim" : "Não"}</TableCell></TableRow>)}</TableBody></Table>{rows.length > 6 && <p className="border-t p-4 text-center text-xs text-[#7d8982]">Mais {rows.length - 6} linhas serão incluídas na importação.</p>}<div className="flex flex-col gap-3 border-t border-[#e7ebe7] bg-[#fafbf8] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6"><p className="text-sm text-[#65736b]">{invalid ? `${invalid} linha(s) com erro serão ignoradas.` : "Tudo certo para continuar."}</p><Button disabled={importing || rows.length === invalid} onClick={() => void submit()} className="h-11 rounded-xl bg-[#183b32] px-5">{importing ? <LoaderCircle className="animate-spin" /> : <Database />} Importar {rows.length - invalid} pacientes</Button></div></> : <div className="grid min-h-96 place-items-center px-6 text-center"><div><FileSpreadsheet className="mx-auto size-10 text-[#b3bdb6]" /><p className="mt-4 font-medium text-[#4e5d54]">A prévia aparecerá aqui</p><p className="mt-1 text-sm text-[#8a958e]">Nenhum dado será salvo sem sua confirmação.</p></div></div>}</div>
     </section><section className="rounded-[22px] border border-[#dfe5df] bg-[#eef4e9] p-5"><div className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#51713d]" /><div><p className="font-medium text-[#2c432f]">Importação protegida contra duplicidades</p><p className="mt-1 text-sm leading-6 text-[#657a66]">O CPF é a chave principal. Quando um CPF já existir, o cadastro será atualizado em vez de duplicado.</p></div></div></section></div>;
-}
-
-type AccessUnit = { id: number; code: string; name: string; access_recovery_email: string; collection_assignee_user_id?: string | null };
-type ManagedProfile = {
-  user_id: string;
-  username: string;
-  full_name: string;
-  role: Role;
-  operational_area?: OperationalArea;
-  is_active: boolean;
-  recovery_unit_id: number;
-  profile_units: { unit_id: number }[];
-};
-type AccessAdminResponse = { ok: boolean; message?: string; units?: AccessUnit[]; profiles?: ManagedProfile[] };
-
-async function invokeAccessAdmin(body: Record<string, unknown>) {
-  const { data, error } = await getSupabaseBrowserClient().functions.invoke<AccessAdminResponse>("access-admin", { body });
-  if (error) throw new Error(await clinicorpErrorMessage(error));
-  if (!data?.ok) throw new Error(data?.message ?? "A operação de acesso não foi concluída.");
-  return data;
-}
-
-function AccessManagementView({ currentRole }: { currentRole: Role }) {
-  const [units, setUnits] = useState<AccessUnit[]>([]);
-  const [profiles, setProfiles] = useState<ManagedProfile[]>([]);
-  const [fullName, setFullName] = useState("");
-  const [username, setUsername] = useState("");
-  const [role, setRole] = useState<Role>("membro");
-  const [operationalArea, setOperationalArea] = useState<OperationalArea>("invoices");
-  const [recoveryUnit, setRecoveryUnit] = useState("");
-  const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [recovering, setRecovering] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await invokeAccessAdmin({ action: "list" });
-      setUnits(result.units ?? []);
-      setProfiles([...(result.profiles ?? [])].sort((left, right) => comparePersonNames(left.full_name, right.full_name)));
-      if (result.units?.[0]) {
-        setRecoveryUnit((current) => current || result.units![0].code);
-        setSelectedUnits((current) => current.length ? current : [result.units![0].code]);
-      }
-    } catch (error) {
-      toast.error("Não foi possível carregar os acessos", { description: error instanceof Error ? error.message : undefined });
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => {
-    const task = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(task);
-  }, [load]);
-
-  const createAccess = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setSaving(true);
-    try {
-      const result = await invokeAccessAdmin({ action: "invite", fullName, username, role, operationalArea: role === "membro" ? operationalArea : "management", unitCode: recoveryUnit, unitCodes: selectedUnits });
-      toast.success("Acesso criado", { description: result.message });
-      setFullName(""); setUsername(""); setRole("membro"); setOperationalArea("invoices");
-      await load();
-    } catch (error) {
-      toast.error("Acesso não criado", { description: error instanceof Error ? error.message : undefined });
-    } finally { setSaving(false); }
-  };
-
-  const requestRecovery = async (profile: ManagedProfile) => {
-    const unit = units.find((item) => item.id === profile.recovery_unit_id);
-    if (!unit && profile.role !== "suporte") return;
-    setRecovering(profile.user_id);
-    try {
-      const result = await invokeAccessAdmin({ action: "recover", username: profile.username, unitCode: unit?.code });
-      toast.success("Recuperação enviada", { description: result.message });
-    } catch (error) {
-      toast.error("Não foi possível enviar", { description: error instanceof Error ? error.message : undefined });
-    } finally { setRecovering(null); }
-  };
-
-  const toggleUnit = (code: string) => setSelectedUnits((current) => current.includes(code) ? current.filter((item) => item !== code) : [...current, code]);
-
-  return <div className="grid gap-5 xl:grid-cols-[.72fr_1.28fr]">
-    <section className="surface-card rounded-[24px] p-5 md:p-6"><p className="eyebrow">NOVO ACESSO</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Cadastrar integrante</h2><p className="mt-2 text-sm leading-6 text-[#718078]">O convite será enviado para a caixa responsável escolhida abaixo.</p>
-      <form className="mt-6 space-y-4" onSubmit={createAccess}>
-        <div className="space-y-2"><Label htmlFor="access-name">Nome completo</Label><Input id="access-name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nome da pessoa" required /></div>
-        <div className="space-y-2"><Label htmlFor="access-username">Usuário de entrada</Label><div className="flex items-center rounded-md border border-input bg-transparent"><Input id="access-username" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/@lyvrafinanceiro$/, "").replace(/[^a-z0-9._-]/g, "").slice(0, 40))} placeholder="usuario" minLength={3} required className="border-0 shadow-none focus-visible:ring-0" /><span className="pr-3 text-sm text-[#718078]">@lyvrafinanceiro</span></div><p className="text-xs text-[#87928c]">Este será o login da pessoa no sistema.</p></div>
-        <div className="space-y-2"><Label>Tipo de acesso</Label><Select value={role} onValueChange={(value) => setRole(value as Role)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="membro">Membro</SelectItem>{currentRole !== "gestora" && <><SelectItem value="gestora">Gestora</SelectItem><SelectItem value="ceo">CEO</SelectItem></>}</SelectContent></Select></div>{role === "membro" && <div className="space-y-2"><Label>Rotina da pessoa</Label><Select value={operationalArea} onValueChange={(value) => setOperationalArea(value as OperationalArea)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="reminders">Lembretes no vencimento</SelectItem><SelectItem value="collections">Régua de cobrança</SelectItem><SelectItem value="invoices">Notas fiscais</SelectItem></SelectContent></Select><p className="text-xs leading-5 text-[#87928c]">Essa escolha define as telas da lateral. Lembretes e cobrança também definem a pessoa responsável nas unidades selecionadas quando o acesso for ativado.</p></div>}
-        <div className="space-y-2"><Label>Caixa de recuperação</Label><Select value={recoveryUnit} onValueChange={setRecoveryUnit}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{units.map((unit) => <SelectItem key={unit.code} value={unit.code}>{unit.name}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-2"><Label>Unidades liberadas</Label><div className="grid gap-2 sm:grid-cols-2">{units.map((unit) => <Button key={unit.code} type="button" variant={selectedUnits.includes(unit.code) ? "default" : "outline"} onClick={() => toggleUnit(unit.code)} className="justify-start rounded-xl">{selectedUnits.includes(unit.code) && <Check />}{unit.name}</Button>)}</div></div>
-        <Button disabled={saving || !selectedUnits.length} className="h-11 w-full rounded-xl bg-[#183b32]">{saving ? <LoaderCircle className="animate-spin" /> : <UserCog />} Criar acesso e enviar código</Button>
-      </form>
-    </section>
-    <section className="surface-card overflow-hidden rounded-[24px]"><div className="border-b border-[#e7ebe7] p-5 md:px-6"><p className="eyebrow">EQUIPE</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Acessos cadastrados</h2><p className="mt-2 text-sm text-[#718078]">A senha nunca fica visível. A recuperação vai para a caixa central.</p></div>
-      {loading ? <div className="grid min-h-64 place-items-center"><LoaderCircle className="animate-spin text-[#00BF63]" /></div> : profiles.length ? <Table><TableHeader><TableRow><TableHead className="pl-6">Pessoa</TableHead><TableHead>Função e permissões</TableHead><TableHead>Recuperação</TableHead><TableHead /></TableRow></TableHeader><TableBody>{profiles.map((profile) => { const box = units.find((item) => item.id === profile.recovery_unit_id); return <TableRow key={profile.user_id}><TableCell className="py-4 pl-6"><p className="font-medium text-[#213128]">{profile.full_name}</p><p className="mt-1 text-xs text-[#839087]">{profile.username}@lyvrafinanceiro</p></TableCell><TableCell><div className="flex flex-wrap gap-1.5"><Badge variant="secondary">{roleLabels[profile.role]}</Badge><Badge className="bg-[#edf8f1] text-[#27704b] hover:bg-[#edf8f1]">{areaLabels[profile.operational_area ?? (profile.role === "suporte" ? "support" : ["gestora", "ceo"].includes(profile.role) ? "management" : "none")]}</Badge></div></TableCell><TableCell>{profile.role === "suporte" ? "E-mail pessoal" : box?.name ?? "—"}</TableCell><TableCell className="text-right"><Button variant="outline" size="sm" disabled={recovering === profile.user_id} onClick={() => void requestRecovery(profile)} className="rounded-xl">{recovering === profile.user_id ? <LoaderCircle className="animate-spin" /> : <Mail />} Recuperar senha</Button></TableCell></TableRow>; })}</TableBody></Table> : <div className="grid min-h-64 place-items-center px-6 text-center text-sm text-[#718078]">Nenhum acesso ativado ainda.</div>}
-    </section>
-  </div>;
-}
-
-function SupportView({ goTo }: { goTo: (view: View) => void }) {
-  return <div className="space-y-5"><section className="rounded-[24px] border border-[#dfe5df] bg-white p-6"><p className="eyebrow">O QUE FAZER AQUI</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Corrija acesso ou integração</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">Se o problema for login, senha ou unidade liberada, abra Gerenciar acessos. Se os dados não estiverem sincronizando, abra Integrações.</p></section><section className="grid gap-4 md:grid-cols-2"><button type="button" onClick={() => goTo("access")} className="surface-card rounded-[24px] p-6 text-left transition hover:border-[#00BF63]"><UserCog className="size-6 text-[#00884a]" /><h3 className="font-display mt-5 text-xl font-semibold text-[#192820]">Gerenciar acessos</h3><p className="mt-2 text-sm leading-6 text-[#718078]">Criar usuário, conferir unidades liberadas e enviar recuperação de senha.</p></button><button type="button" onClick={() => goTo("integrations")} className="surface-card rounded-[24px] p-6 text-left transition hover:border-[#00BF63]"><Link2 className="size-6 text-[#00884a]" /><h3 className="font-display mt-5 text-xl font-semibold text-[#192820]">Ver integrações</h3><p className="mt-2 text-sm leading-6 text-[#718078]">Conferir Clinicorp e sincronizar as baixas de Sorocaba ou Salto quando necessário.</p></button></section></div>;
-}
-
-function IntegrationsView() {
-  const [statuses, setStatuses] = useState<Partial<Record<ClinicorpUnitCode, ClinicorpFunctionResponse>>>({});
-  const [busyUnit, setBusyUnit] = useState<ClinicorpUnitCode | null>(null);
-  const [preview, setPreview] = useState<Partial<Record<ClinicorpUnitCode, ClinicorpFunctionResponse["preview"]>>>({});
-
-  const loadStatuses = useCallback(async () => {
-    const results = await Promise.all(clinicorpUnits.map(async (item) => {
-      try {
-        const result = await invokeClinicorp({ action: "status", unitCode: item.code });
-        return [item.code, result] as const;
-      } catch (error) {
-        return [item.code, {
-          ok: false,
-          message: await clinicorpErrorMessage(error),
-          credentialsConfigured: false,
-          connection: null,
-        }] as const;
-      }
-    }));
-    setStatuses(Object.fromEntries(results));
-  }, []);
-
-  useEffect(() => {
-    const pendingLoad = window.setTimeout(() => {
-      void loadStatuses();
-    }, 0);
-    return () => window.clearTimeout(pendingLoad);
-  }, [loadStatuses]);
-
-  const discover = async (unitCode: ClinicorpUnitCode) => {
-    setBusyUnit(unitCode);
-    try {
-      const result = await invokeClinicorp({ action: "discover", unitCode });
-      toast.success("Conexão Clinicorp validada", {
-        description: result.connection?.businessName ?? "A unidade foi identificada e separada na base.",
-      });
-      await loadStatuses();
-    } catch (error) {
-      toast.error("Não foi possível validar o Clinicorp", { description: await clinicorpErrorMessage(error) });
-    } finally {
-      setBusyUnit(null);
-    }
-  };
-
-  const readPreview = async (unitCode: ClinicorpUnitCode) => {
-    const to = new Date();
-    const from = new Date(to);
-    from.setDate(from.getDate() - 6);
-    setBusyUnit(unitCode);
-    try {
-      const result = await invokeClinicorp({
-        action: "preview_payments",
-        unitCode,
-        from: saoPauloDate(from),
-        to: saoPauloDate(to),
-      });
-      setPreview((current) => ({ ...current, [unitCode]: result.preview }));
-      toast.success("Leitura real concluída", {
-        description: "A amostra foi analisada sem cadastrar pacientes ou pagamentos.",
-      });
-      await loadStatuses();
-    } catch (error) {
-      toast.error("A leitura não foi concluída", { description: await clinicorpErrorMessage(error) });
-    } finally {
-      setBusyUnit(null);
-    }
-  };
-
-  const syncPayments = async (unitCode: ClinicorpUnitCode) => {
-    const to = new Date();
-    const from = new Date(to);
-    from.setDate(from.getDate() - 6);
-    setBusyUnit(unitCode);
-    try {
-      const bootstrap = await invokeClinicorpBootstrap(unitCode);
-      if (bootstrap.bootstrap && !bootstrap.alreadyComplete) {
-        const sync = bootstrap.sync;
-        if (!sync) throw new Error("O resumo da conciliação histórica não foi retornado.");
-        toast.success("Histórico do Clinicorp conciliado", {
-          description: `${sync.paidInstallments} parcela(s) pagas • ${sync.createdCount + sync.updatedCount} pagamento(s) • ${(sync.invoices?.createdCount ?? 0) + (sync.invoices?.updatedCount ?? 0)} nota(s). ${sync.skippedCount} movimento(s) foram preservados aguardando confirmação.`,
-        });
-        await loadStatuses();
-        return;
-      }
-
-      const result = await invokeClinicorp({
-        action: "sync_existing_payments",
-        unitCode,
-        from: saoPauloDate(from),
-        to: saoPauloDate(to),
-      });
-      const sync = result.sync;
-      if (!sync) throw new Error("O resumo da sincronização não foi retornado.");
-
-      const changed = sync.createdCount + sync.updatedCount;
-      const changedInvoices = (sync.invoices?.createdCount ?? 0) + (sync.invoices?.updatedCount ?? 0);
-      if (changed > 0 || changedInvoices > 0) {
-        toast.success("Clinicorp sincronizado", {
-          description: `${sync.paidInstallments} parcela(s) pagas • ${changed} pagamento(s) • ${changedInvoices} nota(s).`,
-        });
-      } else {
-        toast.info("Nenhuma alteração nova", {
-          description: sync.skippedCount
-            ? `${sync.skippedCount} movimento(s) foram preservados e aguardam confirmação ou complemento no Clinicorp.`
-            : "Pagamentos e notas já estavam atualizados.",
-        });
-      }
-      if (sync.failedCount) {
-        toast.warning(`${sync.failedCount} movimento(s) precisam de revisão técnica.`);
-      }
-      await loadStatuses();
-    } catch (error) {
-      toast.error("As baixas não foram sincronizadas", { description: await clinicorpErrorMessage(error) });
-    } finally {
-      setBusyUnit(null);
-    }
-  };
-
-  return <div className="space-y-5">
-    <section className="rounded-[24px] border border-[#dfe5df] bg-white p-6"><p className="eyebrow">COMO USAR</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Clinicorp por unidade</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-[#718078]">Use “Sincronizar Clinicorp” para atualizar pagamentos e notas fiscais. Todas as linhas são preservadas; itens ainda não confirmados permanecem aguardando atualização.</p></section>
-
-    <WhatsAppEmbeddedSignup />
-
-    <section className="grid gap-4 xl:grid-cols-2">
-      {clinicorpUnits.map((item) => {
-        const response = statuses[item.code];
-        const connection = response?.connection;
-        const summary = preview[item.code];
-        const busy = busyUnit === item.code;
-        const connected = connection?.status === "connected";
-        return <article key={item.code} className="surface-card rounded-[24px] p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-center gap-3"><div className="grid size-12 place-items-center rounded-2xl bg-[#e7f2e8] text-[#39704a]"><Database className="size-5" /></div><div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#8a958e]">Clinicorp</p><h3 className="font-display mt-1 text-xl font-semibold text-[#1c2c23]">{item.name}</h3></div></div><Badge variant="outline" className={connected ? "border-[#b8dbc7] bg-[#edf8f1] text-[#27704b]" : "text-[#6f7d75]"}>{clinicorpStatusLabel(response)}</Badge></div>
-          <div className="mt-6 grid gap-3 rounded-2xl bg-[#fafbf8] p-4 text-sm text-[#65736b] sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-[.1em] text-[#929c96]">Assinante</p><p className="mt-1 font-medium text-[#405148]">{connection?.subscriberId ?? "A identificar"}</p></div><div><p className="text-[10px] font-bold uppercase tracking-[.1em] text-[#929c96]">Clínica</p><p className="mt-1 font-medium text-[#405148]">{connection?.businessId ?? "A identificar"}</p></div></div>
-          {response?.message && !response.ok && <p className="mt-4 rounded-xl bg-[#fff6ee] px-4 py-3 text-sm text-[#8a5b35]">{response.message}</p>}
-          {connection?.lastError && <p className="mt-4 rounded-xl bg-[#fae8e3] px-4 py-3 text-sm text-[#934e3f]">{connection.lastError}</p>}
-          {summary && <div className="mt-4 space-y-3 rounded-2xl border border-[#dfe7df] p-4"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#86918a]">Amostra dos últimos 7 dias</p><div className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-[#7c8981]">Parcelas lançadas</p><p className="mt-1 text-lg font-semibold text-[#26372e]">{summary.posted.totalRows}</p></div><div><p className="text-[#7c8981]">Recebimentos</p><p className="mt-1 text-lg font-semibold text-[#26372e]">{summary.received.totalRows}</p></div><div><p className="text-[#7c8981]">Pacientes com novos acordos</p><p className="mt-1 font-semibold text-[#26372e]">{summary.posted.uniquePatients}</p></div><div><p className="text-[#7c8981]">Pacientes com baixas</p><p className="mt-1 font-semibold text-[#26372e]">{summary.received.uniquePatients}</p></div><div><p className="text-[#7c8981]">Valor recebido</p><p className="mt-1 font-semibold text-[#26372e]">{moneyValue(summary.received.totalAmount)}</p></div></div><div className="rounded-xl bg-[#edf8f1] px-3 py-3 text-xs leading-5 text-[#326249]"><strong>Importação sem descarte:</strong> boleto, cartão, Pix, dinheiro, transferência e outras formas entram no LYVRA. Linhas pendentes ficam preservadas até a confirmação.</div></div>}
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap"><Button disabled={busy || !response?.credentialsConfigured} onClick={() => void discover(item.code)} className="h-10 rounded-xl">{busy ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />} Validar conexão</Button><Button disabled={busy || !connected} onClick={() => void readPreview(item.code)} variant="outline" className="h-10 rounded-xl">{busy ? <LoaderCircle className="animate-spin" /> : <Eye />} Ler últimos 7 dias</Button><Button disabled={busy || !connected} onClick={() => void syncPayments(item.code)} variant="outline" className="h-10 rounded-xl border-[#b8dbc7] bg-[#edf8f1] text-[#27704b] hover:bg-[#e2f4e9]">{busy ? <LoaderCircle className="animate-spin" /> : <CheckCircle2 />} Sincronizar Clinicorp</Button></div><p className="mt-3 text-xs leading-5 text-[#718078]">A primeira sincronização concilia todo o histórico; depois o LYVRA atualiza o período recente e as notas do mês. Se um paciente ou parcela ainda não existir, a integração cria um vínculo técnico seguro sem perder a linha original.</p>
-          {!response?.credentialsConfigured && <p className="mt-3 text-xs leading-5 text-[#87928c]">Aguardando o Usuário API e o Token API desta assinatura nos segredos protegidos do servidor.</p>}
-        </article>;
-      })}
-    </section>
-
-  </div>;
 }
 
 function ObligationsTable({ title, description, obligations, compact = false }: { title: string; description: string; obligations: InvoiceObligation[]; compact?: boolean }) {

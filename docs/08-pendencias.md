@@ -30,3 +30,5 @@ Uma pendência só vira concluída com código publicado, verificação e regist
 
 ## Controle de Entrada de Vendas
 O [fluxo implementado](entrada-de-vendas.md) usa confirmação manual de baixas. A conferência de registros históricos das planilhas depende dos comprovantes da clínica.
+
+- Validar no ambiente publicado um convite e uma recuperação com contas de teste autorizadas. As duas ações exigem correspondência entre o chamado, o usuário e a unidade.

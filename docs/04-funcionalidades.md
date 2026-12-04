@@ -12,12 +12,9 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
 | Diárias | Conferir folha de ponto mensal, regras de remuneração, pendências e pagamentos de profissionais | Implementada para perfis autorizados por unidade |
 | Pacientes | Buscar, conferir cadastro e situação financeira | Implementada |
-| Gerenciar acessos | Perfis, unidades e ativação | Restrita |
-| Central de suporte | Problemas e operações autorizadas | Restrita |
-| Integrações | Clinicorp, status e diagnóstico | Depende de credenciais/ambiente |
 | Importar planilha | Entrada assistida de registros com conferência | Presente no sistema |
 
-Em **Pacientes**, **Gerenciar acessos** e na lista de profissionais de **Diárias**, os nomes aparecem de A a Z, seguindo o português brasileiro.
+Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem de A a Z, seguindo o português brasileiro.
 
 ### Lembretes de boleto
 
@@ -74,3 +71,7 @@ Em **Diárias**, escolha a unidade e a competência. Selecione um profissional p
 ## Suporte e integrações no CEO Club Hub
 
 A Central de Suporte permite testar a conexão com o Clinicorp, consultar a amostra de pagamentos dos últimos sete dias, sincronizar pagamentos e notas fiscais e consultar o histórico. Os cartões de WhatsApp oferecem conexão por coexistência, conferência de modelo e teste interno com acompanhamento do status. Cada ação usa a unidade escolhida. Após homologar os dois provedores e os acessos, a publicação do LYVRA pode substituir as telas locais pelo atalho do Hub.
+
+### Acessos e suporte
+
+O link **Falar com suporte** abre um chamado do LYVRA no Hub. Ativação e recuperação de senha também abrem no Hub, com os códigos já enviados pelo e-mail responsável. O login operacional do Financeiro usa o usuário e a senha existentes. A área **Diárias** segue disponível às contas com liberação por unidade.

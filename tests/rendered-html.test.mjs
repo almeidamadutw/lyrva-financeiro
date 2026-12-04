@@ -31,3 +31,21 @@ test("renders development preview metadata", async () => {
   );
   assert.match(await response.text(), developmentPreviewMeta);
 });
+
+test("redirects former support pages and credential routes to the Hub", async () => {
+  const { default: worker } = await import(new URL("../dist/server/index.js", import.meta.url).href);
+  const redirects = {
+    "/suporte": "/suporte/?aba=chamados&sistema=lyrva",
+    "/gerenciar-acessos/": "/suporte/?aba=gerenciar-acessos&sistema=lyvra",
+    "/hub/integracoes": "/suporte/?aba=integracoes&sistema=lyvra",
+    "/meta-whatsapp-review": "/suporte/?aba=integracoes&sistema=lyvra",
+    "/?view=integracoes": "/suporte/?aba=integracoes&sistema=lyvra",
+    "/ativar-acesso": "/acesso/?modo=ativar&sistema=lyvra",
+    "/nova-senha": "/acesso/?modo=senha&sistema=lyvra",
+  };
+  for (const [path, destination] of Object.entries(redirects)) {
+    const response = await worker.fetch(new Request("http://localhost" + path), {}, {});
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "https://cc-one-hub.vercel.app" + destination);
+  }
+});

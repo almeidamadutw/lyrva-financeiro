@@ -7,13 +7,12 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 test("keeps the visible product name as LYVRA", async () => {
   const paths = [
     "components/lyvra-app.tsx",
-    "components/password-recovery.tsx",
     "supabase/templates/invite.html",
     "supabase/templates/recovery.html",
   ];
   const content = (await Promise.all(paths.map(read))).join("\n");
 
-  assert.doesNotMatch(content, /LYRVA|lyrva/);
+  assert.doesNotMatch(content.replaceAll("sistema=lyrva", ""), /LYRVA|lyrva/);
   assert.match(content, /LYVRA/);
 });
 

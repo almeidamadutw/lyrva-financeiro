@@ -4,6 +4,9 @@ const validUnits = ["sorocaba", "salto"];
 const actorUnits = new Set([...validUnits, "mentoria", "outra"]);
 const actionInputs = {
   status: [],
+  "account-list": [],
+  "account-invite": ["username", "fullName", "role", "area", "units", "recoveryUnit", "approvedUnits"],
+  "account-recover": ["username", "recoveryUnit", "approvedUnits"],
   "clinicorp-validate": ["unit"],
   "clinicorp-preview": ["unit"],
   "clinicorp-sync": ["unit"],
@@ -37,7 +40,7 @@ export function parseRequest(value) {
   }
   const units = validUnits.filter(unit => actor.units.includes(unit));
   if (!units.length) return { error: "Nenhuma unidade do LYVRA autorizada.", status: 403 };
-  if (action === "status") return { action, actor, units, input };
+  if (action === "status" || action.startsWith("account-")) return { action, actor, units, input };
   if (!validUnits.includes(input.unit)) return { error: "Unidade inválida.", status: 400 };
   if (!units.includes(input.unit)) return { error: "Você não tem acesso a esta unidade.", status: 403 };
   if (action.startsWith("whatsapp-test-") && units.length !== validUnits.length) {

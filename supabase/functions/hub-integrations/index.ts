@@ -4,6 +4,7 @@ import { clinicorpBootstrap } from "../clinicorp-bootstrap/operation.ts";
 import { whatsappSignup } from "../whatsapp-embedded-signup/operation.ts";
 import { checkTemplate } from "../whatsapp-reminder-template-check/operation.ts";
 import { runInternalTest } from "../whatsapp-reminder-internal-test/operation.ts";
+import { legacyAccount } from "./legacy-access.ts";
 import { nativeUnit, parseRequest } from "./protocol.mjs";
 
 const textEncoder = new TextEncoder();
@@ -122,6 +123,9 @@ Deno.serve(async (request) => {
     if (parsed.status !== undefined) return json({ error: parsed.error }, parsed.status);
     const { action, units, actor, input } = parsed;
     if (action === "status") return await currentStatus(admin, units);
+    if (action === "account-list" || action === "account-invite" || action === "account-recover") {
+      return await legacyAccount(admin, action, units, actor.id, input);
+    }
 
     const unitCode = nativeUnit(input.unit);
     if (["clinicorp-validate", "clinicorp-preview", "clinicorp-sync", "whatsapp-connect", "whatsapp-test-send"].includes(action)) {
