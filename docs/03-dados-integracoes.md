@@ -47,3 +47,7 @@ Consulte [o modelo de dados, os indicadores e a integração por unidade](entrad
 ## Manutenção das tabelas de cobrança
 
 `financial_tasks` e `collection_cases` iniciam a limpeza automática com um fator de 10% e a atualização automática de estatísticas com 5%. Os limites absolutos do serviço continuam valendo. O histórico de integração mantém autorização por equipe financeira, acesso à unidade ou autoria, com identidade avaliada uma vez por consulta.
+
+## Administração técnica pelo CEO Club Hub
+
+A Edge Function `hub-integrations` usa as mesmas operações do Clinicorp e da Meta que a tela original. O código de coexistência é trocado e o token é cifrado no LYVRA. Datas da leitura recente são calculadas no fuso de São Paulo. O Hub recebe status, valores agregados e até 20 execuções por unidade. Credenciais e dados individuais de pagamentos ficam no LYVRA. Execuções manuais registram o operador do Hub nos metadados de sincronização e no teste interno.

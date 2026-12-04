@@ -31,10 +31,10 @@
 5. Depois de enviar o PDF ao paciente, selecione **Marcar como enviado** e anexe uma imagem do envio em PNG, JPEG ou WebP. Consulte a data, o responsável e a imagem no **Histórico de envio**.
 
 ## 5. Acompanhamento de integração
-1. Abra **Integrações** e/ou o indicador de sincronização do Clinicorp.
-2. Consulte falhas, limites, unidades e título em conferência.
-3. Priorize diagnóstico; não forçar união de registros com identidade ambígua.
-4. Consulte [documento especializado](clinicorp-financial-recovery.md) antes de alterar o trabalhador.
+1. No CEO Club Hub, abra **Central de Suporte → Integrações** e escolha **LYVRA**.
+2. No cartão do Clinicorp da unidade, use **Validar conexão**, **Ler últimos 7 dias**, **Sincronizar Clinicorp** ou **Consultar histórico**.
+3. Para WhatsApp, escolha **Conectar WhatsApp Business**, mantenha a coexistência no celular e confira o modelo. Use **Enviar teste interno** e **Atualizar status** para verificar a entrega.
+4. A equipe financeira pode conferir o indicador de sincronização do Clinicorp no LYVRA. Consulte [a conciliação financeira](clinicorp-financial-recovery.md) antes de alterar o trabalhador.
 
 ## 6. Conferir a folha e registrar a diária
 

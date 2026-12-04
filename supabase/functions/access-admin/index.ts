@@ -1,9 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { normalizeUsername, canManage, corsHeaders, json, hashKey } from "../_shared/access.ts";
 
+import { centralSupportEnabled } from "../_shared/hub-support.ts";
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ ok: false, message: "Método não permitido." }, 405);
+  if (centralSupportEnabled()) return json({ ok: false, message: "Gerencie acessos na Central de Suporte do CEO Club Hub." }, 403);
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });

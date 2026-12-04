@@ -71,3 +71,12 @@ Consulte [o fluxo e a integração](entrada-de-vendas.md) para conferir os teste
 ## Conferência dos relatórios em PDF
 
 Use dados fictícios de duas unidades. Na Régua, abra cada aba e baixe o PDF com uma busca e um período definidos. Confira o primeiro e o último título de uma fila maior que 200 registros, o total conferido e os títulos em conferência. Troque a unidade e confirme que o arquivo só traz a seleção atual. Em Diárias, confira uma folha mensal individual, o resumo de todos os profissionais e a opção Arquivados com a mesma competência.
+
+## Publicar os controles do LYVRA no Hub
+
+1. Aplique a migração `verify_hub_integration_bridge` e publique `hub-integrations` com a verificação JWT do gateway desativada. A função valida sua própria credencial em todas as chamadas.
+2. Configure um token independente no servidor do Hub. No LYVRA, use `HUB_INTEGRATIONS_SECRET` nos segredos da Edge Function ou grave só o SHA-256 hexadecimal em `private.hub_integration_bridge_config.token_hash` com acesso administrativo. A interface web recebe somente os resultados.
+3. Confirme a origem HTTPS do Hub e o redirecionamento OAuth nas configurações do Facebook Login for Business. Homologue os cartões das duas unidades, uma sessão sem acesso, consulta e histórico do Clinicorp e os retornos da Meta. Valide a entrega do teste no contato interno autorizado antes de trocar os menus.
+4. Valide cadastro, ativação, recuperação e login de uma conta comum do LYVRA pelo Hub. Depois, publique o LYVRA com `NEXT_PUBLIC_LYVRA_CENTRAL_SUPPORT_ENABLED=true` e, na mesma janela, publique as Edge Functions legadas atualizadas com `LYVRA_CENTRAL_SUPPORT_ENABLED=true`. Em caso de reversão, retire ambas as opções e publique novamente a interface.
+
+A rotina automática de importação e o webhook continuam sob os respectivos projetos Supabase. A conexão e os envios da Meta são homologados separadamente do build e da leitura de status.

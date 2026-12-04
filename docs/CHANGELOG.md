@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-04 — Integrações do LYVRA na Central de Suporte do Hub
+
+- `hub-integrations` autoriza a conta de suporte do Hub e executa as operações do Clinicorp e WhatsApp por unidade. O diagnóstico retorna valores agregados e preserva os dados individuais no LYVRA.
+- A homologação dos acessos e provedores antecede a desativação dos controles locais. O [procedimento de publicação](07-operacao-testes.md#publicar-os-controles-do-lyvra-no-hub) registra a configuração.
+- Validados o build Vinext, TypeScript, Deno, os limites do protocolo e a credencial no PostgreSQL isolado. O teste estático da ordenação de pacientes renegociados também falha no código anterior. O endpoint em produção confirmou a rejeição sem credencial. A operação dos provedores requer homologação.
+
 ## 2026-12-04 — Tela única de notas e comprovante de envio
 
 - `get_fiscal_paid_boleto_queue` filtra a baixa do Clinicorp antes de cruzar boletos, emissão e histórico. Os índices por data e paciente evitam a leitura do histórico integral na consulta mensal.

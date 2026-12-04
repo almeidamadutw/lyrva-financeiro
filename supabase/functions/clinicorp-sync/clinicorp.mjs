@@ -172,6 +172,7 @@ export function extractBusinessCandidates(payload) {
   );
 }
 
+/** @param {string | null} [requestedBusinessId] */
 export function selectBusiness(candidates, unitName, requestedBusinessId = null) {
   if (requestedBusinessId) {
     return candidates.find((candidate) => candidate.id === String(requestedBusinessId)) ?? null;

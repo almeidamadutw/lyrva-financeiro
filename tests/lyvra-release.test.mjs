@@ -28,7 +28,7 @@ test("keeps dashboard density and header controls inside their bounds", async ()
 });
 
 test("passes subscriber_id before asking Clinicorp for businesses", async () => {
-  const integration = await read("supabase/functions/clinicorp-sync/index.ts");
+  const integration = await read("supabase/functions/clinicorp-sync/operation.ts");
 
   assert.doesNotMatch(integration, /clinicorpGet\("\/business\/list", \{\}, credentials\)/);
   assert.match(integration, /"\/business\/list",\s*\{ subscriber_id: subscriber\.id \}/);

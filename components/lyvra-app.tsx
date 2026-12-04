@@ -298,15 +298,19 @@ const areaLabels: Record<OperationalArea, string> = {
   support: "Suporte técnico",
 };
 
+const centralSupportEnabled = process.env.NEXT_PUBLIC_LYVRA_CENTRAL_SUPPORT_ENABLED === "true";
+const centralSupportUrl = "https://cc-one-hub.vercel.app/suporte/?aba=integracoes&sistema=lyvra";
+const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.operationalArea === "support";
+
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "analytics", "patients"];
   const supportViews: View[] = ["support", "access", "integrations"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
-  return new Set<View>(user.role === "suporte" || user.operationalArea === "support" ? supportViews : financialViews);
+  return new Set<View>(isSupportUser(user) ? (centralSupportEnabled ? [] : supportViews) : financialViews);
 };
 
 const defaultViewFor = (user: UserAccount): View => {
-  if (user.operationalArea === "support") return "support";
+  if (isSupportUser(user)) return "support";
   if (user.operationalArea === "collections") return "collections";
   if (user.operationalArea === "reminders") return "reminders";
   if (user.operationalArea === "invoices") return "invoices";
@@ -782,7 +786,10 @@ export function LyvraApp() {
   const visibleNavItems = navItems.filter((item) => allowedViews.has(item.id));
   const userInitials = initials(currentUser.name);
   const isExecutive = currentUser.role === "ceo";
-  const pageTitle = isExecutive && view === "dashboard" ? executiveDashboardTitle : viewTitles[view];
+  const showSupportLink = centralSupportEnabled && isSupportUser(currentUser);
+  const pageTitle = showSupportLink && view === "support"
+    ? { eyebrow: "Acessos, chamados e integrações", title: "CEO Club Hub" }
+    : isExecutive && view === "dashboard" ? executiveDashboardTitle : viewTitles[view];
 
   return (
     <SidebarProvider className="app-density">
@@ -807,6 +814,11 @@ export function LyvraApp() {
             <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.16em] text-white/35">{currentUser.operationalArea === "support" ? "Suporte" : isExecutive ? "Direção" : "Financeiro"}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                {showSupportLink && <SidebarMenuItem>
+                  <a href={centralSupportUrl} className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm text-white/62 hover:bg-white/8 hover:text-white" title="Central de Suporte">
+                    <Settings className="size-4 shrink-0" /><span className="group-data-[collapsible=icon]:hidden">Central de Suporte</span>
+                  </a>
+                </SidebarMenuItem>}
                 {visibleNavItems.map((item) => {
                   const label = isExecutive && item.id === "dashboard" ? executiveDashboardTitle.title : item.label;
                   return (
@@ -868,6 +880,7 @@ export function LyvraApp() {
             {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
             {view === "access" && allowedViews.has("access") && <AccessManagementView currentRole={currentUser.role} />}
             {view === "support" && allowedViews.has("support") && <SupportView goTo={setView} />}
+            {view === "support" && showSupportLink && <a href={centralSupportUrl} className="inline-flex items-center gap-2 rounded-xl bg-[#183b32] px-4 py-3 text-sm font-semibold text-white">Abrir Central de Suporte do CEO Club Hub</a>}
             {view === "integrations" && allowedViews.has("integrations") && <IntegrationsView />}
           </div>
         </main>

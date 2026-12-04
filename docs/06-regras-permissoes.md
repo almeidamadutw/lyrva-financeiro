@@ -43,3 +43,7 @@ O registro de **Enviado ao paciente** exige uma NFS-e autorizada e um print do P
 
 ## Controle de Entrada de Vendas
 Consulte [as permissões, os critérios e a trilha de auditoria](entrada-de-vendas.md).
+
+## Central de Suporte do CEO Club Hub
+
+O servidor da Central valida a sessão ativa do suporte. O LYVRA verifica uma credencial dedicada da Central e aplica o escopo de unidades a cada ação. A referência do operador identifica a conta do Hub. O teste interno exige as duas unidades porque o envio usa o contato comercial da outra unidade. O destinatário, o conteúdo e o arquivo são definidos no servidor. Os papéis operacionais do financeiro continuam próprios do LYVRA.
