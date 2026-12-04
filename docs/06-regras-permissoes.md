@@ -24,6 +24,8 @@ Registrar ator, momento e desfecho de contato. Alterações de acesso e correç�
 ## Fiscal
 A emissão exige que o Clinicorp devolva o status de autorização e a identificação da NFS-e vinculada ao mesmo paciente e unidade. A situação permanece em aberto enquanto aguarda confirmação. A marcação manual de emissão é bloqueada.
 
+A conferência dos boletos usa a forma e o recebimento confirmados no Clinicorp. A data do recebimento é a data recebida ou confirmada no registro do boleto. A NFS-e é vinculada pela referência exata da parcela, pelo paciente e pela unidade. O histórico de negociação pertence ao boleto e aparece separado da situação fiscal. Os perfis financeiros consultam somente as unidades a que têm acesso.
+
 ## Diárias e pagamentos de profissionais
 
 - Gestora e CEO acessam o módulo nas unidades ativas que já têm atribuídas. A equipe ativa de Lembretes, Cobrança, Notas fiscais e Suporte tem liberação para operar Diárias nas suas unidades atribuídas. A liberação dessas áreas é registrada por conta e unidade em `private.professional_pay_operators`. As tabelas e RPCs verificam esse acesso no banco.

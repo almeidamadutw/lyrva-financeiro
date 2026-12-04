@@ -7,7 +7,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | Jornada financeira | Tarefas operacionais por prazo e responsável | Implementada |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia implementada; simulação com envio bloqueado |
-| Notas fiscais | Buscar pacientes e acompanhar a situação da NFS-e | Busca por nome com filtros de unidade, competência e situação |
+| Notas fiscais | Cruzar os boletos recebidos com o retorno fiscal do Clinicorp | Boletos pagos por mês de recebimento e consulta das notas sincronizadas por competência |
 | Régua de cobrança | Separar carteiras, contatos, negociações e promessas | Implementada |
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
 | Diárias | Conferir folha de ponto mensal, regras de remuneração, pendências e pagamentos de profissionais | Implementada para perfis autorizados por unidade |

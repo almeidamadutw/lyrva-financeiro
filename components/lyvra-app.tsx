@@ -3,6 +3,8 @@
 import { accessAuth } from "@/lib/access-auth";
 import { comparePersonNames } from "@/lib/person-name-order";
 import { SalesEntries } from "@/components/sales-entries";
+import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -854,7 +856,16 @@ export function LyvraApp() {
             {view === "salesEntries" && <SalesEntries unit={unit} />}
             {view === "journey" && allowedViews.has("journey") && <FinancialJourney unit={unit} mode="management" />}
             {view === "reminders" && allowedViews.has("reminders") && <PaymentReminderReview unit={unit} />}
-            {view === "invoices" && allowedViews.has("invoices") && <InvoicesView unit={unit} obligations={obligations} />}
+            {view === "invoices" && allowedViews.has("invoices") && (
+              <Tabs defaultValue="paid-boletos" className="gap-4">
+                <TabsList aria-label="Consultas de notas fiscais" className="w-fit max-w-full">
+                  <TabsTrigger value="paid-boletos">Boletos pagos</TabsTrigger>
+                  <TabsTrigger value="fiscal-documents">Notas do Clinicorp</TabsTrigger>
+                </TabsList>
+                <TabsContent value="paid-boletos"><PaidBoletoInvoices unit={unit} /></TabsContent>
+                <TabsContent value="fiscal-documents"><InvoicesView unit={unit} obligations={obligations} /></TabsContent>
+              </Tabs>
+            )}
             {view === "collections" && allowedViews.has("collections") && <CollectionsJourney unit={unit} />}
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}

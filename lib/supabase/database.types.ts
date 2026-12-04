@@ -1945,6 +1945,22 @@ export type Database = {
       }
     }
     Functions: {
+      get_paid_boleto_invoice_queue: {
+        Args: { p_unit_code: string | null; p_month: string | null; p_patient_query: string; p_status: string; p_offset: number }
+        Returns: {
+          installment_id: number
+          patient_name: string
+          unit_name: string
+          installment_number: number | null
+          due_date: string
+          paid_at: string | null
+          paid_amount: number
+          invoice_status: "unissued" | "issued" | "pending"
+          invoice_issued_at: string | null
+          renegotiation_status: "negotiation" | "renegotiated" | null
+          total_count: number
+        }[]
+      }
       get_professional_pay_units: {
         Args: Record<PropertyKey, never>
         Returns: ProfessionalPayUnit[]

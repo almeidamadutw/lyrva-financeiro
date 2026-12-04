@@ -25,9 +25,9 @@
 
 ## 4. Nota fiscal
 1. Abra **Notas fiscais**.
-2. Digite parte do nome em **Buscar paciente**. Se quiser consultar o histórico, selecione **Todas as competências**.
-3. Confira a situação da nota na unidade selecionada. Notas em processamento seguem em aberto.
-4. O LYVRA atualiza a situação por sincronização após a confirmação da autorização no Clinicorp.
+2. Em **Boletos pagos**, procure o paciente e selecione o mês do recebimento. Use **Todos os meses** para ampliar a consulta.
+3. Confira a situação fiscal do boleto e o histórico de negociação registrado para ele.
+4. Em **Notas do Clinicorp**, consulte os documentos sincronizados por competência, inclusive as notas de outras formas de pagamento.
 
 ## 5. Acompanhamento de integração
 1. Abra **Integrações** e/ou o indicador de sincronização do Clinicorp.

@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-04 — Conferência fiscal de boletos pagos
+
+- `get_paid_boleto_invoice_queue` consulta pagamentos confirmados do Clinicorp e identifica a NFS-e pela referência da parcela, paciente e unidade. Registros de negociação ficam ligados ao boleto exato. A data do recebimento vem do registro original do Clinicorp.
+- **Notas fiscais** abre em **Boletos pagos**, com busca por paciente, paginação e filtros por unidade, mês, situação fiscal e negociação. **Notas do Clinicorp** mantém a consulta de documentos por competência.
+- Validados os filtros e a paginação da tela, o TypeScript e o cruzamento das parcelas de Sorocaba com dados de produção em consulta somente leitura.
+
 ## 2026-12-04 — Busca por paciente nas Notas fiscais
 
 - `components/lyvra-app.tsx` filtra as notas por partes do nome sem exigir acentos e combina a busca com os filtros de unidade, competência e situação.
