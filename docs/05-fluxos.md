@@ -25,9 +25,10 @@
 
 ## 4. Nota fiscal
 1. Abra **Notas fiscais**.
-2. Em **Boletos pagos**, procure o paciente e selecione o mês do recebimento. Use **Todos os meses** para ampliar a consulta.
-3. Confira a situação fiscal do boleto e o histórico de negociação registrado para ele.
-4. Em **Notas do Clinicorp**, consulte os documentos sincronizados por competência, inclusive as notas de outras formas de pagamento.
+2. Procure o paciente. A busca consulta todos os meses até você escolher um mês da baixa. A lista começa nos boletos que o Clinicorp confirmou como pagos.
+3. Confira o valor, a data da baixa e o tempo aguardando emissão. Se a NF estiver em aberto, faça a emissão no Clinicorp. Quando houver pendência fiscal, confira o documento no Clinicorp.
+4. Após o retorno de autorização do Clinicorp, o LYVRA exibe **Emitida** e a data de emissão.
+5. Depois de enviar o PDF ao paciente, selecione **Marcar como enviado** e anexe uma imagem do envio em PNG, JPEG ou WebP. Consulte a data, o responsável e a imagem no **Histórico de envio**.
 
 ## 5. Acompanhamento de integração
 1. Abra **Integrações** e/ou o indicador de sincronização do Clinicorp.

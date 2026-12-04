@@ -4,7 +4,6 @@ import { accessAuth } from "@/lib/access-auth";
 import { comparePersonNames } from "@/lib/person-name-order";
 import { SalesEntries } from "@/components/sales-entries";
 import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -278,7 +277,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
   journey: { eyebrow: "Execute as tarefas pela data de vencimento", title: "Jornada financeira" },
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
-  invoices: { eyebrow: "Emita e marque como concluída somente após emitir", title: "Notas fiscais" },
+  invoices: { eyebrow: "Emissão e envio ao paciente", title: "Notas fiscais" },
   collections: { eyebrow: "Registre cada contato antes de seguir para o próximo", title: "Régua de cobrança" },
   analytics: { eyebrow: "Acompanhe a evolução da cobrança por período", title: "Gráficos" },
   professionalPay: { eyebrow: "Confira a folha de ponto dos profissionais", title: "Diárias" },
@@ -693,7 +692,7 @@ export function LyvraApp() {
   }, [loadProfile]);
 
   useEffect(() => {
-    if (!currentUser || currentUser.operationalArea === "support" || (view !== "dashboard" && view !== "invoices")) return;
+    if (!currentUser || currentUser.operationalArea === "support" || view !== "dashboard") return;
     let running = false;
     const refresh = (silent: boolean) => {
       if (running || document.visibilityState === "hidden") return;
@@ -857,14 +856,10 @@ export function LyvraApp() {
             {view === "journey" && allowedViews.has("journey") && <FinancialJourney unit={unit} mode="management" />}
             {view === "reminders" && allowedViews.has("reminders") && <PaymentReminderReview unit={unit} />}
             {view === "invoices" && allowedViews.has("invoices") && (
-              <Tabs defaultValue="paid-boletos" className="gap-4">
-                <TabsList aria-label="Consultas de notas fiscais" className="w-fit max-w-full">
-                  <TabsTrigger value="paid-boletos">Boletos pagos</TabsTrigger>
-                  <TabsTrigger value="fiscal-documents">Notas do Clinicorp</TabsTrigger>
-                </TabsList>
-                <TabsContent value="paid-boletos"><PaidBoletoInvoices unit={unit} /></TabsContent>
-                <TabsContent value="fiscal-documents"><InvoicesView unit={unit} obligations={obligations} /></TabsContent>
-              </Tabs>
+              <PaidBoletoInvoices
+                unit={unit}
+                canRegister={isExecutive || currentUser.role === "gestora" || currentUser.operationalArea === "invoices"}
+              />
             )}
             {view === "collections" && allowedViews.has("collections") && <CollectionsJourney unit={unit} />}
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
@@ -987,60 +982,6 @@ function DashboardView({ unit, obligations, reminderCount, goTo }: { unit: strin
     <section className="surface-card rounded-[22px] p-5"><p className="eyebrow">SITUAÇÃO POR UNIDADE</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{visibleUnits.map((unitName) => { const rows = scoped.filter((item) => item.unit === unitName); const emitted = rows.filter((item) => item.rawStatus === "issued").length; const pendingCount = rows.length - emitted; return <div key={unitName} className={`rounded-2xl border px-4 py-3 ${rows.length ? "border-[#dfe7df] bg-[#fafbf8]" : "border-[#efd8ab] bg-[#fff9ec]"}`}><div className="flex items-center justify-between gap-3"><strong className="text-sm text-[#26372e]">{unitName}</strong><Badge variant="outline">{rows.length} notas</Badge></div><p className="mt-2 text-xs text-[#718078]">{rows.length ? `${emitted} emitida(s) • ${pendingCount} não emitida(s)` : "Sem base fiscal nesta competência — sincronização necessária."}</p></div>; })}</div></section>
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><MetricCard label="Emitidas na competência" value={String(issued.length)} detail={total(issued)} icon={CheckCircle2} accent="blue" /><MetricCard label="Não emitidas na competência" value={String(notIssued.length)} detail={total(notIssued)} icon={FileText} accent="lime" /><MetricCard label="Atrasadas para emissão" value={String(overdue.length)} detail={total(overdue)} icon={CircleDollarSign} accent="amber" /><MetricCard label="Lembretes de hoje" value={String(reminderCount)} detail="No dia do vencimento" icon={MessageCircle} accent="violet" /></section>
     <section className="lyvra-split-dashboard"><ObligationsTable title="Pendências da competência" description={`${pending.length} pendência(s) em ${competenceLabel(competence)}`} obligations={pending} compact /><div className="space-y-5"><QuarterCard obligations={scoped} /><ActivityCard obligations={scoped} /></div></section>
-  </div>;
-}
-
-function InvoicesView({ unit, obligations }: { unit: string; obligations: InvoiceObligation[] }) {
-  const [status, setStatus] = useState("todos");
-  const [patientQuery, setPatientQuery] = useState("");
-  const currentMonthKey = saoPauloDate(new Date()).slice(0, 7);
-  const unitFiltered = useMemo(() => obligations.filter((item) => unit === "todas" || (unit === "sorocaba" ? item.unit === "Sorocaba" : item.unit === "Salto de Pirapora")), [obligations, unit]);
-  const monthKeys = useMemo(() => [...new Set([currentMonthKey, ...unitFiltered.map(obligationMonthKey).filter((value): value is string => Boolean(value))])].sort((a, b) => b.localeCompare(a)), [currentMonthKey, unitFiltered]);
-  const [competence, setCompetence] = useState(currentMonthKey);
-  const patientTerms = patientQuery.split(/\s+/).map(normalize).filter(Boolean);
-  const filtered = visibleFiscalRows(unitFiltered).filter((item) => {
-    if (competence !== "all" && obligationMonthKey(item) !== competence) return false;
-    if (status !== "todos" && item.tone !== status) return false;
-    if (!patientTerms.length) return true;
-    const patientName = normalize(item.patient);
-    return patientTerms.every((term) => patientName.includes(term));
-  });
-  const competenceText = competence === "all" ? "todas as competências" : competenceLabel(competence);
-
-  return <div className="space-y-5">
-    <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#dfe5df] bg-white p-5 md:p-6 xl:flex-row xl:items-center">
-      <div>
-        <p className="eyebrow">COMPETÊNCIA FISCAL</p>
-        <h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Notas fiscais</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">As notas e obrigações exibidas nesta tela vêm da base financeira sincronizada com o Clinicorp.</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <div className="relative w-full sm:w-52">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]" />
-          <Input type="search" aria-label="Buscar paciente pelo nome" placeholder="Buscar paciente" value={patientQuery} onChange={(event) => setPatientQuery(event.target.value)} className="h-10 rounded-xl pl-9" />
-        </div>
-        <Select value={competence} onValueChange={setCompetence}>
-          <SelectTrigger className="h-10 min-w-52 rounded-xl" aria-label="Competência fiscal"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas as competências</SelectItem>
-            {monthKeys.map((key) => <SelectItem key={key} value={key}>{competenceLabel(key)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-10 min-w-48 rounded-xl" aria-label="Situação da nota"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todas as situações</SelectItem>
-            <SelectItem value="waiting">Aguardando / em aberto</SelectItem>
-            <SelectItem value="cycle">Ciclo em andamento</SelectItem>
-            <SelectItem value="issue">Com pendência</SelectItem>
-            <SelectItem value="done">Emitidas</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-    </section>
-    {!filtered.length && !unitFiltered.length && <div className="rounded-2xl border border-[#efd8ab] bg-[#fff9ec] px-5 py-4 text-sm text-[#805f29]">Esta unidade ainda não possui base fiscal no LYVRA. Use a sincronização do Clinicorp para importar as notas sem descarte.</div>}
-    <ObligationsTable title="Obrigações fiscais" description={`${filtered.length} registro(s) em ${competenceText}`} obligations={filtered} />
-    <div className="grid gap-4 md:grid-cols-2"><RuleCard title="Clinicorp" label="Fonte oficial" description="Paciente, unidade, contratos, parcelas, pagamentos e dados fiscais são sincronizados diretamente do Clinicorp." /><RuleCard title="LYVRA" label="Camada operacional" description="A NFS-e aparece como emitida após a confirmação da autorização pelo Clinicorp." /></div>
   </div>;
 }
 
@@ -1513,10 +1454,6 @@ function ActivityCard({ obligations }: { obligations: InvoiceObligation[] }) {
   const pending = obligations.filter((item) => !["issued", "cancelled"].includes(item.rawStatus)).length;
   const amount = obligations.reduce((sum, item) => sum + item.amountValue, 0);
   return <div className="surface-card rounded-[24px] p-5 md:p-6"><p className="eyebrow">RESUMO DA COMPETÊNCIA</p><h3 className="font-display mt-2 text-lg font-semibold">Leitura do período</h3><div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div className="rounded-2xl bg-[#f7f9f6] p-4"><p className="text-xs text-[#7d8982]">Emitidas</p><p className="mt-1 text-xl font-semibold text-[#26372e]">{issued}</p></div><div className="rounded-2xl bg-[#f7f9f6] p-4"><p className="text-xs text-[#7d8982]">Pendentes</p><p className="mt-1 text-xl font-semibold text-[#26372e]">{pending}</p></div></div><p className="mt-4 text-xs text-[#849087]">Valor total registrado na competência: <strong>{moneyValue(amount)}</strong></p></div>;
-}
-
-function RuleCard({ title, label, description }: { title: string; label: string; description: string }) {
-  return <article className="surface-card flex items-start gap-4 rounded-[22px] p-5"><div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#edf4e7] text-[#5e793f]"><Building2 className="size-5" /></div><div><p className="text-sm font-semibold text-[#26372e]">{title}</p><p className="mt-1 text-xs font-semibold uppercase tracking-[.08em] text-[#77905e]">{label}</p><p className="mt-2 text-sm leading-6 text-[#718078]">{description}</p></div></article>;
 }
 
 function CheckLine({ children }: { children: React.ReactNode }) {

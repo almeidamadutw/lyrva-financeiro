@@ -1945,6 +1945,28 @@ export type Database = {
       }
     }
     Functions: {
+      get_fiscal_paid_boleto_queue: {
+        Args: { p_unit_code: string | null; p_month: string | null; p_patient_query: string; p_status: string; p_offset: number }
+        Returns: (Omit<Database["public"]["Functions"]["get_paid_boleto_invoice_queue"]["Returns"][number], "total_count"> & {
+          invoice_id: string | null
+          sent_at: string | null
+          days_waiting: number | null
+          total_count: number | null
+        })[]
+      }
+      register_invoice_delivery: {
+        Args: { p_installment_id: number; p_invoice_id: string; p_proof_path: string }
+        Returns: Json
+      }
+      get_invoice_delivery_history: {
+        Args: { p_installment_id: number }
+        Returns: {
+          invoice_id: string
+          sent_by_name: string
+          sent_at: string
+          proof_path: string
+        }[]
+      }
       get_paid_boleto_invoice_queue: {
         Args: { p_unit_code: string | null; p_month: string | null; p_patient_query: string; p_status: string; p_offset: number }
         Returns: {

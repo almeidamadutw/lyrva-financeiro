@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-04 — Tela única de notas e comprovante de envio
+
+- `get_fiscal_paid_boleto_queue` filtra a baixa do Clinicorp antes de cruzar boletos, emissão e histórico. Os índices por data e paciente evitam a leitura do histórico integral na consulta mensal.
+- **Notas fiscais** reúne a data da baixa, o valor, a emissão ou o tempo aguardando, a situação fiscal e a negociação. A busca por paciente percorre todos os meses quando nenhum período foi escolhido.
+- `register_invoice_delivery` vincula um print privado ao identificador da NFS-e autorizada e registra o responsável e o horário no histórico. A confirmação manual grava o envio.
+- Validados o caso de Sorocaba em produção, a rejeição sem print, os filtros e a repetição do registro em testes locais, o TypeScript e o build Next.js.
+
 ## 2026-12-04 — Conferência fiscal de boletos pagos
 
 - `get_paid_boleto_invoice_queue` consulta pagamentos confirmados do Clinicorp e identifica a NFS-e pela referência da parcela, paciente e unidade. Registros de negociação ficam ligados ao boleto exato. A data do recebimento vem do registro original do Clinicorp.

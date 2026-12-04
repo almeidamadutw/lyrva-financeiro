@@ -24,7 +24,9 @@ Registrar ator, momento e desfecho de contato. Alterações de acesso e correç�
 ## Fiscal
 A emissão exige que o Clinicorp devolva o status de autorização e a identificação da NFS-e vinculada ao mesmo paciente e unidade. A situação permanece em aberto enquanto aguarda confirmação. A marcação manual de emissão é bloqueada.
 
-A conferência dos boletos usa a forma e o recebimento confirmados no Clinicorp. A data do recebimento é a data recebida ou confirmada no registro do boleto. A NFS-e é vinculada pela referência exata da parcela, pelo paciente e pela unidade. O histórico de negociação pertence ao boleto e aparece separado da situação fiscal. Os perfis financeiros consultam somente as unidades a que têm acesso.
+A conferência usa boletos com pagamento confirmado no Clinicorp. A data da baixa vem da confirmação, com a data de recebimento como alternativa quando a confirmação veio sem data. Os dias aguardando emissão são contados desde a baixa, no calendário de São Paulo. A NFS-e é vinculada pela referência exata da parcela, pelo paciente e pela unidade. O histórico de negociação pertence ao boleto.
+
+O registro de **Enviado ao paciente** exige uma NFS-e autorizada e um print do PDF enviado. O perfil de Notas fiscais, a Gestora ou o CEO registram o envio nas unidades atribuídas. O histórico guarda usuário, horário e comprovante em armazenamento privado. A evidência fica vinculada ao identificador da NF autorizada. Os perfis financeiros consultam somente as unidades a que têm acesso.
 
 ## Diárias e pagamentos de profissionais
 
