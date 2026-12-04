@@ -1,3 +1,4 @@
+import { isHubNativeSession } from "../_shared/hub-session.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -113,7 +114,7 @@ Deno.serve(async (req) => {
     if (!token) return reply({ ok: false, message: "Sessão não autenticada." }, 401);
 
     const { data: authData, error: authError } = await admin.auth.getUser(token);
-    if (authError || !authData.user) return reply({ ok: false, message: "Sessão inválida." }, 401);
+    if (authError || !authData.user || !await isHubNativeSession(token)) return reply({ ok: false, message: "Sessão inválida." }, 401);
     userId = authData.user.id;
 
     const { data: profile, error: profileError } = await admin

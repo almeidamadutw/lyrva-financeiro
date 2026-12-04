@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 test("keeps the visible product name as LYVRA", async () => {
   const paths = [
     "components/lyvra-app.tsx",
-    "components/password-recovery.tsx",
+    "app/ativar-acesso/page.tsx",
     "supabase/templates/invite.html",
     "supabase/templates/recovery.html",
   ];
@@ -24,7 +24,7 @@ test("keeps dashboard density and header controls inside their bounds", async ()
   assert.match(app, /SidebarContent className="sidebar-scroll-clean px-2"/);
   assert.match(app, /sm:w-\[190px\]/);
   assert.match(app, /overflow-hidden text-ellipsis whitespace-nowrap/);
-  assert.match(app, /placeholder="usuario@lyvrafinanceiro"/);
+  assert.doesNotMatch(app, /<LoginScreen|placeholder="usuario@lyvrafinanceiro"/);
 });
 
 test("passes subscriber_id before asking Clinicorp for businesses", async () => {

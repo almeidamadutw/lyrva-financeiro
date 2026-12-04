@@ -1,3 +1,4 @@
+import { isHubNativeSession } from "../_shared/hub-session.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.113.0";
 import { ReminderImageError, uploadReminderImage } from "./media.ts";
 import { confirmApprovedTemplate, internalRecipient, openReminderToken, submitReminderTest, type ReminderCredentials } from "./provider.ts";
@@ -91,7 +92,7 @@ Deno.serve(async request => {
   if (!SUPABASE_URL || !SERVICE_ROLE) return respond(origin, {}, 503);
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
   const { data: auth } = await admin.auth.getUser(token);
-  if (!auth.user) return respond(origin, {}, 401);
+  if (!auth.user || !await isHubNativeSession(token)) return respond(origin, {}, 401);
   const { data: profile } = await admin.from("profiles").select("role,is_active")
     .eq("user_id", auth.user.id).maybeSingle();
   if (!profile?.is_active || !["suporte", "ceo", "gestora"].includes(profile.role)) return respond(origin, {}, 403);

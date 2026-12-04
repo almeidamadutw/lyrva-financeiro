@@ -1,3 +1,4 @@
+import { isHubNativeSession } from "../_shared/hub-session.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.113.0";
 import { classifyTemplate } from "./template.ts";
 
@@ -71,7 +72,7 @@ Deno.serve(async request => {
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
   const { data: auth, error: authError } = await admin.auth.getUser(bearer);
-  if (authError || !auth.user) return respond(origin, {}, 401);
+  if (authError || !auth.user || !await isHubNativeSession(bearer)) return respond(origin, {}, 401);
 
   const { data: profile } = await admin.from("profiles").select("role,is_active").eq("user_id", auth.user.id).maybeSingle();
   if (!profile?.is_active || !["suporte", "ceo", "gestora"].includes(profile.role)) return respond(origin, {}, 403);
