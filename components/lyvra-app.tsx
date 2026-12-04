@@ -981,15 +981,52 @@ function DashboardView({ unit, obligations, reminderCount, goTo }: { unit: strin
 
 function InvoicesView({ unit, obligations }: { unit: string; obligations: InvoiceObligation[] }) {
   const [status, setStatus] = useState("todos");
+  const [patientQuery, setPatientQuery] = useState("");
   const currentMonthKey = saoPauloDate(new Date()).slice(0, 7);
   const unitFiltered = useMemo(() => obligations.filter((item) => unit === "todas" || (unit === "sorocaba" ? item.unit === "Sorocaba" : item.unit === "Salto de Pirapora")), [obligations, unit]);
   const monthKeys = useMemo(() => [...new Set([currentMonthKey, ...unitFiltered.map(obligationMonthKey).filter((value): value is string => Boolean(value))])].sort((a, b) => b.localeCompare(a)), [currentMonthKey, unitFiltered]);
   const [competence, setCompetence] = useState(currentMonthKey);
-  const filtered = visibleFiscalRows(unitFiltered).filter((item) => (competence === "all" || obligationMonthKey(item) === competence) && (status === "todos" || item.tone === status));
+  const patientTerms = patientQuery.split(/\s+/).map(normalize).filter(Boolean);
+  const filtered = visibleFiscalRows(unitFiltered).filter((item) => {
+    if (competence !== "all" && obligationMonthKey(item) !== competence) return false;
+    if (status !== "todos" && item.tone !== status) return false;
+    if (!patientTerms.length) return true;
+    const patientName = normalize(item.patient);
+    return patientTerms.every((term) => patientName.includes(term));
+  });
   const competenceText = competence === "all" ? "todas as competências" : competenceLabel(competence);
 
   return <div className="space-y-5">
-    <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#dfe5df] bg-white p-5 md:flex-row md:items-center md:p-6"><div><p className="eyebrow">COMPETÊNCIA FISCAL</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Notas fiscais</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">As notas e obrigações exibidas nesta tela vêm da base financeira sincronizada com o Clinicorp.</p></div><div className="flex flex-col gap-2 sm:flex-row"><Select value={competence} onValueChange={setCompetence}><SelectTrigger className="h-10 min-w-52 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todas as competências</SelectItem>{monthKeys.map((key) => <SelectItem key={key} value={key}>{competenceLabel(key)}</SelectItem>)}</SelectContent></Select><Select value={status} onValueChange={setStatus}><SelectTrigger className="h-10 min-w-48 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todas as situações</SelectItem><SelectItem value="waiting">Aguardando / em aberto</SelectItem><SelectItem value="cycle">Ciclo em andamento</SelectItem><SelectItem value="issue">Com pendência</SelectItem><SelectItem value="done">Emitidas</SelectItem></SelectContent></Select></div></section>
+    <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#dfe5df] bg-white p-5 md:p-6 xl:flex-row xl:items-center">
+      <div>
+        <p className="eyebrow">COMPETÊNCIA FISCAL</p>
+        <h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Notas fiscais</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718078]">As notas e obrigações exibidas nesta tela vêm da base financeira sincronizada com o Clinicorp.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <div className="relative w-full sm:w-52">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]" />
+          <Input type="search" aria-label="Buscar paciente pelo nome" placeholder="Buscar paciente" value={patientQuery} onChange={(event) => setPatientQuery(event.target.value)} className="h-10 rounded-xl pl-9" />
+        </div>
+        <Select value={competence} onValueChange={setCompetence}>
+          <SelectTrigger className="h-10 min-w-52 rounded-xl" aria-label="Competência fiscal"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as competências</SelectItem>
+            {monthKeys.map((key) => <SelectItem key={key} value={key}>{competenceLabel(key)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="h-10 min-w-48 rounded-xl" aria-label="Situação da nota"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todas as situações</SelectItem>
+            <SelectItem value="waiting">Aguardando / em aberto</SelectItem>
+            <SelectItem value="cycle">Ciclo em andamento</SelectItem>
+            <SelectItem value="issue">Com pendência</SelectItem>
+            <SelectItem value="done">Emitidas</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </section>
     {!filtered.length && !unitFiltered.length && <div className="rounded-2xl border border-[#efd8ab] bg-[#fff9ec] px-5 py-4 text-sm text-[#805f29]">Esta unidade ainda não possui base fiscal no LYVRA. Use a sincronização do Clinicorp para importar as notas sem descarte.</div>}
     <ObligationsTable title="Obrigações fiscais" description={`${filtered.length} registro(s) em ${competenceText}`} obligations={filtered} />
     <div className="grid gap-4 md:grid-cols-2"><RuleCard title="Clinicorp" label="Fonte oficial" description="Paciente, unidade, contratos, parcelas, pagamentos e dados fiscais são sincronizados diretamente do Clinicorp." /><RuleCard title="LYVRA" label="Camada operacional" description="A NFS-e aparece como emitida após a confirmação da autorização pelo Clinicorp." /></div>

@@ -25,8 +25,9 @@
 
 ## 4. Nota fiscal
 1. Abra **Notas fiscais**.
-2. Consulte a situação fiscal por unidade e competência. Notas em processamento seguem em aberto.
-3. A confirmação vem do Clinicorp após a autorização da NFS-e. O LYVRA atualiza a situação por sincronização.
+2. Digite parte do nome em **Buscar paciente**. Se quiser consultar o histórico, selecione **Todas as competências**.
+3. Confira a situação da nota na unidade selecionada. Notas em processamento seguem em aberto.
+4. O LYVRA atualiza a situação por sincronização após a confirmação da autorização no Clinicorp.
 
 ## 5. Acompanhamento de integração
 1. Abra **Integrações** e/ou o indicador de sincronização do Clinicorp.

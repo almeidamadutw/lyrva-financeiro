@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-04 — Busca por paciente nas Notas fiscais
+
+- `components/lyvra-app.tsx` filtra as notas por partes do nome sem exigir acentos e combina a busca com os filtros de unidade, competência e situação.
+- Validados o campo de busca, nomes parciais, acentos, limpeza da busca, resultado vazio, combinação com os filtros e o build Vinext.
+
 ## 2026-12-03 — Confirmação de emissão da NFS-e
 
 - `components/lyvra-app.tsx` remove a marcação manual e a opção “Prontas para emissão”.
