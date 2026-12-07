@@ -18,7 +18,7 @@ O boleto e seus dados ficam para o atendimento somente quando o responsável sol
 
 ## Conferência do modelo na Meta
 
-Em **Integrações → WhatsApp Business**, use **Conferir modelo do lembrete** no cartão da unidade. A consulta usa a conta Meta vinculada àquela unidade e mostra se o modelo está aprovado, em análise, reprovado, inativo, com conteúdo diferente ou indisponível. A interface requer acesso à área de Integrações. O servidor valida a sessão, o perfil e, para gestoras, o vínculo com a unidade.
+Em **Central de Suporte → Integrações → LYVRA** no CEO Club Hub, use **Conferir modelo do lembrete** no cartão de WhatsApp Business da unidade. A consulta usa a conta Meta vinculada à unidade e mostra a situação do modelo. A Central verifica o acesso do perfil e da unidade.
 
 | Unidade | Modelo aprovado na Meta |
 | --- | --- |
@@ -35,9 +35,17 @@ A aba permanece em simulação com o botão de envio desabilitado. Marcar ou des
 
 As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. A fila de pacientes permanece em simulação.
 
+## Fluxo técnico do piloto
+
+A função `whatsapp-payment-reminders` consulta uma unidade por vez, com sessão ativa e acesso à unidade. A simulação reconfere no Clinicorp o identificador da parcela, o paciente, o vencimento, o valor, a situação em aberto e o contato do responsável. A consulta é agrupada pela data de lançamento no Clinicorp e segue a mesma pausa por unidade que a sincronização financeira. Se a pausa impedir uma consulta, selecione os títulos desse grupo em uma nova execução após a liberação. Resposta ambígua ou divergente deixa o boleto fora da tentativa.
+
+O piloto usa uma seleção explícita de até cinco boletos e exige que o operador confirme que os responsáveis autorizaram o contato pelo WhatsApp. A tentativa é registrada por unidade, parcela e vencimento antes de chamar a Meta. O histórico separa o aceite da entrega. Se a resposta for incerta, o estado fica aguardando confirmação pelo webhook assinado e a tentativa continua reservada para evitar duplicidade.
+
+Para validar a função em ambiente de homologação, aplique as migrações de fila e consulta, publique a função e atualize o webhook depois das migrações. Use `mode: "simulate"` com `unit_code: "sorocaba"` ou `"salto_de_pirapora"`. A simulação retorna o resultado da conferência e o histórico do dia. O piloto fica bloqueado por padrão. A habilitação por unidade, a validação com destinatários autorizados e o agendamento diário ficam para a homologação.
+
 ## Teste interno com imagem
 
-Em **Suporte → Integrações → WhatsApp Business**, abra **Teste interno** no cartão da unidade e confira o final do telefone da outra unidade. O botão **Enviar teste interno** usa o número comercial já vinculado à outra unidade, o modelo aprovado da unidade de origem e a arte da Casal Odonto para o dia do vencimento. O primeiro nome usado no teste é fictício.
+No **CEO Club Hub → Central de Suporte → Integrações → LYVRA**, abra **Teste interno** no cartão de WhatsApp Business da unidade e confira o final do telefone da outra unidade. O botão **Enviar teste interno** usa o número comercial vinculado à outra unidade, o modelo aprovado da unidade de origem e a arte da Casal Odonto para o dia do vencimento. O primeiro nome usado no teste é fictício.
 
 O LYVRA faz o upload privado da imagem à Meta antes de solicitar o envio. Cada clique gera um identificador único. Repetir uma tentativa com a mesma identificação consulta o resultado anterior. Quando a resposta da Meta é inconclusiva, o processamento aguarda um retorno e evita repetição automática.
 

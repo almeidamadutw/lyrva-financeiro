@@ -14,6 +14,8 @@
 4. Confira a prévia: ela lembra que o boleto vence hoje, sem valor, número da parcela, arquivo ou link. O boleto e seus dados ficam para o atendimento somente se o paciente pedir.
 5. Títulos pagos, cancelados ou excluídos não devem receber lembrete. O envio continua bloqueado nesta etapa; marcar ou desmarcar apenas simula a seleção.
 
+O [fluxo técnico do piloto](lembretes-vencimento.md#fluxo-técnico-do-piloto) descreve a reconferência no Clinicorp, as permissões, a seleção e o histórico do disparo.
+
 ## 3. Cobrança e negociação
 1. Após o prazo previsto, abra **Régua de cobrança**.
 2. Use **Todos** para localizar quem aguarda o primeiro contato. Os pacientes com um boleto vencido na unidade ficam na carteira da Duda e aparecem primeiro. Dentro de cada carteira, os casos aparecem pela data de entrada na régua. Para a mesma data, os nomes aparecem de A a Z.

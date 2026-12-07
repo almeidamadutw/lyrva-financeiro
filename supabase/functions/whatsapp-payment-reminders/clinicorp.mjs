@@ -1,0 +1,197 @@
+import { normalizePostDateRows, sourcePostingDay, sourceRowId } from "../clinicorp-financial-sync/source-response.mjs";
+
+const WRAPPERS = ["data", "Data", "items", "Items", "results", "Results"];
+const MAX_RESPONSE_LENGTH = 6_000_000;
+const PAYMENT_FLAGS = ["PaymentReceived", "PaymentConfirmed", "Canceled", "CancelInstallment"];
+const CANCELLED = new Set(["CANCELED", "CANCELLED", "CANCELADO", "CANCELADA", "SUPERSEDED", "VOID", "VOIDED"]);
+const PAID = new Set(["PAID", "RECEIVED", "PAYMENT_RECEIVED", "CONFIRMED", "PAYMENT_CONFIRMED", "SETTLED",
+  "PAGO", "PAGA", "RECEBIDO", "RECEBIDA", "LIQUIDADO", "LIQUIDADA"]);
+const OPEN = new Set(["", "OPEN", "PENDING", "UNPAID", "ACTIVE", "REGISTERED", "ISSUED", "CREATED", "OVERDUE",
+  "ABERTO", "EM_ABERTO", "PENDENTE", "ATIVO", "REGISTRADO", "EMITIDO", "VENCIDO"]);
+
+/** @typedef {{task_id: number, clinicorp_installment_id: string, clinicorp_patient_id: string,
+ * due_date: string, post_date: string | null, expected_amount: number | string,
+ * payer_first_name: string, payer_phone: string}} Candidate */
+/** @typedef {{firstName: string, phone: string} | {reason: string}} Outcome */
+
+function validIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function clinicorpDay(value) {
+  const day = sourcePostingDay(value);
+  return validIsoDate(day) ? day : "";
+}
+
+function identifier(value) {
+  if (typeof value === "string") return value.trim();
+  return typeof value === "number" && Number.isSafeInteger(value) ? String(value) : "";
+}
+
+function amountInCents(value) {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  const parts = /^(\d+)(?:[.,](\d{1,2})0*)?$/.exec(String(value).trim());
+  if (!parts) return null;
+  const amount = Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0"));
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
+function payerPhone(value) {
+  if (typeof value !== "string") return "";
+  const digits = value.replace(/[^0-9]/g, "");
+  if (/^55[1-9][0-9]{9,10}$/.test(digits)) return digits;
+  return /^[1-9][0-9]{9,10}$/.test(digits) ? `55${digits}` : "";
+}
+
+function payerFirstName(value) {
+  if (typeof value !== "string") return "";
+  const firstName = value.trim().split(/\s+/, 1)[0];
+  return /\p{L}/u.test(firstName) ? firstName : "";
+}
+
+function providerRows(payload, day) {
+  const object = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
+  const wrappers = object ? WRAPPERS.filter((key) => Array.isArray(object[key])) : [];
+  if (wrappers.length > 1) throw new Error("Resposta ambígua do Clinicorp.");
+  const raw = Array.isArray(payload) ? payload : wrappers.length ? object[wrappers[0]] : [payload];
+  if (object && (object.has_more || object.hasMore || object.next_cursor || object.nextCursor
+    || object.next_page || object.nextPage || (wrappers.length && [object.total, object.total_count, object.totalCount]
+      .some((total) => Number(total) > raw.length)))) {
+    throw new Error("Resposta incompleta do Clinicorp.");
+  }
+  const rows = normalizePostDateRows(payload, day);
+  const duplicates = new Set();
+  const seen = new Set();
+  for (const row of raw) {
+    const id = sourceRowId(row);
+    // Normalizing collapses repeated IDs. Preserve this check because a duplicate
+    // can contradict the payer or patient even when fiscal fields agree.
+    if (seen.has(id)) duplicates.add(id);
+    seen.add(id);
+  }
+  return { rows: new Map(rows.map((row) => [sourceRowId(row), row])), duplicates };
+}
+
+function verifyRow(candidate, row) {
+  const exactId = identifier(row.id) || identifier(row.ExternalTxId);
+  if (exactId !== identifier(candidate.clinicorp_installment_id)
+    || !exactId
+    || (row.id != null && String(row.id).trim() && !identifier(row.id))
+    || identifier(row.PatientId) !== identifier(candidate.clinicorp_patient_id)
+    || clinicorpDay(row.DueDate) !== candidate.due_date
+    || amountInCents(row.Amount) !== amountInCents(candidate.expected_amount)) {
+    return { reason: "clinicorp_mismatch" };
+  }
+  if (!/\bboleto\b/i.test(row.PaymentForm)) return { reason: "clinicorp_not_boleto" };
+
+  // An absent or blank flag is the Clinicorp representation for false.
+  // Reject values outside that documented convention rather than coercing them.
+  const [received, confirmed, canceled, cancelledInstallment] = PAYMENT_FLAGS.map((field) =>
+    String(row[field] ?? "").trim().toUpperCase());
+  const externalStatus = String(row.ExternalStatus ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  if (canceled === "X" || cancelledInstallment === "X" || CANCELLED.has(externalStatus)) {
+    return { reason: "clinicorp_cancelled" };
+  }
+  if (received === "X" || confirmed === "X" || PAID.has(externalStatus)) {
+    return { reason: "clinicorp_paid" };
+  }
+  if (received || confirmed || canceled || cancelledInstallment || !OPEN.has(externalStatus)) {
+    return { reason: "clinicorp_unverified" };
+  }
+
+  const firstName = payerFirstName(row.PayerName);
+  const phone = payerPhone(row.PayerPhone);
+  if (!firstName || !phone) return { reason: "clinicorp_payer_missing" };
+  if (firstName !== payerFirstName(candidate.payer_first_name) || phone !== candidate.payer_phone) {
+    return { reason: "clinicorp_payer_changed" };
+  }
+  return { firstName, phone };
+}
+
+/**
+ * Read one exact Clinicorp posting day for each group. Production injects a request
+ * adapter that owns the shared, per-unit Clinicorp limit and records provider pauses.
+ * @param {{subscriberId: string, username: string, token: string, candidates: Candidate[], request?: typeof fetch}} options
+ * @returns {Promise<Map<number, Outcome>>}
+ */
+export async function verifyClinicorpCandidates({ subscriberId, username, token, candidates, request = fetch }) {
+  /** @type {Map<number, Outcome>} */
+  const outcomes = new Map();
+  if (!subscriberId?.trim() || !username?.trim() || !token?.trim()) {
+    for (const candidate of candidates) outcomes.set(candidate.task_id, { reason: "clinicorp_unavailable" });
+    return outcomes;
+  }
+  /** @type {Map<string, Candidate[]>} */
+  const groups = new Map();
+  const taskCounts = new Map();
+  const titleCounts = new Map();
+  for (const candidate of candidates) {
+    taskCounts.set(candidate.task_id, (taskCounts.get(candidate.task_id) ?? 0) + 1);
+    const id = identifier(candidate.clinicorp_installment_id);
+    if (id) titleCounts.set(id, (titleCounts.get(id) ?? 0) + 1);
+  }
+  for (const candidate of candidates) {
+    const titleId = identifier(candidate.clinicorp_installment_id);
+    const postingDay = clinicorpDay(candidate.post_date);
+    if (!Number.isSafeInteger(candidate.task_id) || !titleId || !identifier(candidate.clinicorp_patient_id)
+      || !postingDay || !validIsoDate(candidate.due_date) || amountInCents(candidate.expected_amount) === null
+      || !payerFirstName(candidate.payer_first_name) || !/^55[1-9][0-9]{9,10}$/.test(candidate.payer_phone)) {
+      outcomes.set(candidate.task_id, { reason: "invalid_candidate" });
+    } else if (taskCounts.get(candidate.task_id) > 1 || titleCounts.get(titleId) > 1) {
+      outcomes.set(candidate.task_id, { reason: "clinicorp_ambiguous" });
+    } else {
+      const group = groups.get(postingDay) ?? [];
+      group.push(candidate);
+      groups.set(postingDay, group);
+    }
+  }
+
+  let sourceFailure = "";
+  for (const [day, group] of groups) {
+    if (sourceFailure) {
+      for (const candidate of group) outcomes.set(candidate.task_id, { reason: sourceFailure });
+      continue;
+    }
+    const endpoint = new URL("https://api.clinicorp.com/rest/v1/payment/list");
+    endpoint.search = new URLSearchParams({
+      subscriber_id: subscriberId.trim(), from: day, to: day, date_type: "postDate",
+      include_total_amount: "X", get_amount_with_discounts: "X",
+    }).toString();
+    let response;
+    try {
+      response = await request(endpoint, {
+        headers: { accept: "application/json", authorization: `Basic ${btoa(`${username}:${token}`)}`, "cache-control": "no-cache" },
+        redirect: "error",
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch {
+      sourceFailure = "clinicorp_unavailable";
+    }
+    if (response?.status === 429) sourceFailure = "clinicorp_rate_limited";
+    else if (response?.status !== 200) sourceFailure ||= "clinicorp_unavailable";
+
+    if (!sourceFailure && response) {
+      try {
+        if (Number(response.headers.get("content-length")) > MAX_RESPONSE_LENGTH) throw new Error();
+        const body = await response.text();
+        if (body.length > MAX_RESPONSE_LENGTH) throw new Error();
+        const page = providerRows(JSON.parse(body), day);
+        for (const candidate of group) {
+          const id = identifier(candidate.clinicorp_installment_id);
+          const row = page.rows.get(id);
+          const result = page.duplicates.has(id) ? { reason: "clinicorp_ambiguous" }
+            : row ? verifyRow(candidate, row) : { reason: "clinicorp_missing" };
+          outcomes.set(candidate.task_id, result);
+        }
+      } catch {
+        sourceFailure = "clinicorp_unverified";
+      }
+    }
+    if (sourceFailure) {
+      for (const candidate of group) outcomes.set(candidate.task_id, { reason: sourceFailure });
+    }
+  }
+  return outcomes;
+}

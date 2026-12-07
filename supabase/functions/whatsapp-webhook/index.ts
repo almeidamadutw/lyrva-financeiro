@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
         for (const status of statuses) {
           const update = deliveryUpdate(status, receivedAt);
           if (update && unitId && wabaId && phoneNumberId) {
-            const { error } = await admin.rpc("apply_whatsapp_delivery_status", {
+            const statusArgs = {
               p_waba_id: wabaId,
               p_phone_number_id: phoneNumberId,
               p_external_message_id: update.messageId,
@@ -91,8 +91,12 @@ Deno.serve(async (req) => {
               p_occurred_at: update.occurredAt,
               p_callback_id: update.callbackId,
               p_error_code: update.errorCode,
-            });
-            if (error) throw error;
+            };
+            const results = await Promise.all([
+              admin.rpc("apply_whatsapp_delivery_status", statusArgs),
+              admin.rpc("apply_payment_reminder_delivery_status", statusArgs),
+            ]);
+            if (results.some(({ error }) => error)) throw new Error("delivery_status_unavailable");
           }
           events.push({
             ...audit,

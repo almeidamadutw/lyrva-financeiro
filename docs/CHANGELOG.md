@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-07 — Base do piloto de lembretes de pagamento
+
+- A função `whatsapp-payment-reminders` reconfere cada título e responsável no Clinicorp, respeitando o intervalo e as pausas da sincronização por unidade.
+- A fila de disparo reserva uma tentativa por boleto e dia. O webhook registra a mudança de estado pelo identificador da mensagem ou da tentativa. O piloto exige seleção e confirmação da autorização pelo operador.
+- Os testes com provedores simulados e os testes SQL isolados cobrem baixa, contato divergente, permissão por unidade, reserva duplicada e retorno incerto. A entrega desta etapa segue em revisão para homologação.
+
 ## 2026-12-04 — Retirada do suporte local do LYVRA
 
 - Chamados, integrações e gestão de contas passam à Central de Suporte do Hub. Os antigos endereços de suporte, integrações, revisão Meta, ativação e senha encaminham ao Hub. O LYVRA oferece login operacional e mantém o acesso a Diárias conforme as unidades.
