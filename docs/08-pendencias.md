@@ -21,7 +21,7 @@ A aba cobre folha mensal por unidade e profissional, regras versionadas, cálcul
 | Ordem de nomes no uso diário | A ordem alfabética está implementada nas listas de pacientes, acessos e profissionais de Diárias. Na cobrança, vale entre casos com as mesmas prioridades. | Conferir a navegação com os perfis autorizados. |
 | Novos tipos na fila de aprovações | Diárias disponíveis | Integrar outros fluxos conforme suas regras de aprovação entrarem em operação |
 | Regra de lembretes no dia do vencimento | Simulação usa o responsável pelo pagamento do título exato. Regra validada nas duas unidades | Acompanhar baixas e contatos antes da ativação dos avisos. Ver [especificação](lembretes-vencimento.md) |
-| Integração WhatsApp Meta para disparos | Modelos aprovados e testes internos entregues. Fluxo técnico do piloto com reconferência do Clinicorp e histórico de tentativa em revisão | Publicar em homologação, conferir a autorização dos responsáveis e validar um lote controlado. Depois, definir horário e ativar a rotina diária |
+| Integração WhatsApp Meta para disparos | Modelos aprovados e testes internos entregues. Piloto restrito a um boleto, com reconferência do Clinicorp e histórico da tentativa | Validar o primeiro envio autorizado e a confirmação de entrega. Depois, definir o horário e homologar a rotina diária |
 | Conciliação histórica Clinicorp | Processo documentado | Continuar monitorando cobertura e divergências |
 | Emissão fiscal no LYVRA | Acompanhamento da confirmação do Clinicorp | Emissão conduzida no processo fiscal |
 | Rastreio de todas as rotinas e telas em produção | Não homologado nesta revisão | Executar smoke tests por papel/unidade |

@@ -97,7 +97,8 @@ function verifyRow(candidate, row) {
   if (received === "X" || confirmed === "X" || PAID.has(externalStatus)) {
     return { reason: "clinicorp_paid" };
   }
-  if (received || confirmed || canceled || cancelledInstallment || !OPEN.has(externalStatus)) {
+  const hasPaymentDate = [row.ConfirmedDate, row.ReceivedDate].some(value => String(value ?? "").trim() !== "");
+  if (received || confirmed || canceled || cancelledInstallment || hasPaymentDate || !OPEN.has(externalStatus)) {
     return { reason: "clinicorp_unverified" };
   }
 

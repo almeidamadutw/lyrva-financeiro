@@ -29,19 +29,19 @@ Os dois modelos existentes são `pt_BR` e a Meta os classificou como `MARKETING`
 
 A [função de consulta](../supabase/functions/whatsapp-reminder-template-check/index.ts) usa `GET /{WABA_ID}/message_templates` e a credencial criptografada do vínculo atual. Ao receber falha de acesso ou uma resposta inconclusiva, ela sinaliza indisponibilidade. A operação é sob demanda, sem gravar o resultado, alterar modelos, vincular o modelo para disparo ou criar mensagens.
 
-## Limite desta etapa
+## Conferência e envio piloto
 
-A aba permanece em simulação com o botão de envio desabilitado. Marcar ou desmarcar altera somente a seleção desta tela. A integração de baixas do Clinicorp continua independente do WhatsApp.
+A prévia de **Lembretes de boleto** permite revisar a lista. Para o piloto, selecione um boleto que vence hoje em uma unidade e use **Conferir no Clinicorp**. A conferência mostra se o título segue em aberto e se o responsável informado no próprio boleto continua válido.
 
-As chaves legadas `boleto_d1` e `template_boleto_d1` foram preservadas. Os modelos aprovados estão associados às respectivas unidades no LYVRA. A fila de pacientes permanece em simulação.
+O envio só é liberado para o boleto autorizado e com a confirmação do operador de que o responsável aceitou receber o WhatsApp. Depois da tentativa, consulte o histórico no mesmo boleto. **Aceito pela Meta** indica que a solicitação entrou no WhatsApp. **Entregue** ou **Lido** depende do retorno da Meta. A rotina automática fica desativada durante o piloto.
 
 ## Fluxo técnico do piloto
 
 A função `whatsapp-payment-reminders` consulta uma unidade por vez, com sessão ativa e acesso à unidade. A simulação reconfere no Clinicorp o identificador da parcela, o paciente, o vencimento, o valor, a situação em aberto e o contato do responsável. A consulta é agrupada pela data de lançamento no Clinicorp e segue a mesma pausa por unidade que a sincronização financeira. Se a pausa impedir uma consulta, selecione os títulos desse grupo em uma nova execução após a liberação. Resposta ambígua ou divergente deixa o boleto fora da tentativa.
 
-O piloto usa uma seleção explícita de até cinco boletos e exige que o operador confirme que os responsáveis autorizaram o contato pelo WhatsApp. A tentativa é registrada por unidade, parcela e vencimento antes de chamar a Meta. O histórico separa o aceite da entrega. Se a resposta for incerta, o estado fica aguardando confirmação pelo webhook assinado e a tentativa continua reservada para evitar duplicidade.
+O piloto autoriza um boleto de uma unidade vinculada, na data do vencimento e pelo prazo de até 30 minutos. A autorização é invalidada se o telefone do responsável mudar. A tentativa é registrada por unidade, parcela e vencimento antes de chamar a Meta. Se a resposta for incerta, o estado fica aguardando confirmação pelo webhook assinado e a tentativa continua reservada para evitar duplicidade.
 
-Para validar a função em ambiente de homologação, aplique as migrações de fila e consulta, publique a função e atualize o webhook depois das migrações. Use `mode: "simulate"` com `unit_code: "sorocaba"` ou `"salto_de_pirapora"`. A simulação retorna o resultado da conferência e o histórico do dia. O piloto fica bloqueado por padrão. A habilitação por unidade, a validação com destinatários autorizados e o agendamento diário ficam para a homologação.
+Para publicar o piloto, aplique as migrações de fila e consulta antes de publicar a função e atualizar o webhook. A autorização exclusiva fica vazia por padrão em `private.payment_reminder_pilot_permit`. O responsável pelo piloto só autoriza o título confirmado pelo operador e pelo destinatário. O contato vinculado à autorização é comparado novamente no momento da reserva. Use `mode: "simulate"`, `unit_code` e o identificador da tarefa em `task_ids` para conferir e consultar o histórico daquele boleto. A consulta preserva a pausa compartilhada do Clinicorp antes de outra conferência ou do envio.
 
 ## Teste interno com imagem
 

@@ -13,6 +13,7 @@ import { TEMPLATE_BODY } from "@/supabase/functions/whatsapp-reminder-template-c
 type ReminderRow = {
   taskId: number;
   taskStatus: "pending" | "in_progress";
+  unitCode: string;
   unitName: string;
   patientName: string;
   payer: ReminderPayer | null;
@@ -56,7 +57,51 @@ type ReminderPreflight = {
   alreadyApproved: number;
 };
 
+type PilotReport = {
+  day: string;
+  pilotTaskId: number | null;
+  rows: { taskId: number; status: string }[];
+  history: { task_id: number; status: string; payer_phone_last4: string }[];
+};
+
 const MANUAL_REMINDER_EXCEPTION_REASON = "Exceção definida ao desmarcar na lista de lembrete";
+const PILOT_STATUS_MESSAGES: Readonly<Record<string, string>> = {
+  ready_preview: "Boleto em aberto e responsável confirmado no Clinicorp.",
+  not_eligible: "Este boleto está fora dos critérios de envio para hoje.",
+  source_unavailable: "Não foi possível confirmar o boleto no Clinicorp.",
+  invalid_candidate: "Os dados do boleto estão incompletos.",
+  clinicorp_unavailable: "O Clinicorp está indisponível para conferência.",
+  clinicorp_rate_limited: "O Clinicorp está em pausa entre consultas. Aguarde e confira o boleto novamente.",
+  clinicorp_paid: "O Clinicorp já confirmou o pagamento.",
+  clinicorp_cancelled: "O Clinicorp retornou o boleto como cancelado.",
+  clinicorp_not_boleto: "O Clinicorp retornou outra forma de pagamento.",
+  clinicorp_missing: "O boleto não apareceu na consulta ao Clinicorp.",
+  clinicorp_ambiguous: "O Clinicorp devolveu mais de um resultado para o boleto.",
+  clinicorp_mismatch: "O Clinicorp retornou dados diferentes para o boleto.",
+  clinicorp_unverified: "O Clinicorp devolveu dados insuficientes para confirmar o boleto.",
+  clinicorp_payer_missing: "O Clinicorp não confirmou um contato válido para o responsável.",
+  clinicorp_payer_changed: "O contato do responsável diverge dos dados da lista.",
+  payer_changed: "O contato do responsável diverge dos dados da lista.",
+  source_check_expired: "A conferência do Clinicorp expirou. Confira o boleto novamente.",
+  not_reserved: "A tentativa ficou bloqueada. Consulte o status antes de prosseguir.",
+  reservation_unconfirmed: "O LYVRA ainda não confirmou o registro da tentativa. Consulte o status antes de prosseguir.",
+  submitting: "Tentativa registrada. Aguardando resposta do WhatsApp.",
+  unconfirmed: "Aguardando confirmação do WhatsApp. Consulte o status do lembrete.",
+  accepted: "Aceito pela Meta. Aguardando confirmação de entrega.",
+  sent: "O WhatsApp registrou o envio. A entrega ainda aguarda confirmação.",
+  delivered: "Entrega confirmada pelo WhatsApp.",
+  read: "Leitura confirmada pelo WhatsApp.",
+  rejected: "O WhatsApp recusou a tentativa de envio.",
+  failed: "O WhatsApp informou falha na entrega.",
+};
+
+const NO_SUBMISSION_STATUSES = new Set([
+  "not_eligible", "source_unavailable", "invalid_candidate", "clinicorp_unavailable", "clinicorp_rate_limited",
+  "clinicorp_paid", "clinicorp_cancelled", "clinicorp_not_boleto", "clinicorp_missing", "clinicorp_ambiguous",
+  "clinicorp_mismatch", "clinicorp_unverified", "clinicorp_payer_missing", "clinicorp_payer_changed",
+  "payer_changed", "source_check_expired",
+]);
+const CLINICORP_MINIMUM_PAUSE_MS = 30_000;
 
 const money = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -87,6 +132,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const [readinessError, setReadinessError] = useState<string | null>(null);
   const [preflight, setPreflight] = useState<ReminderPreflight | null>(null);
   const requestVersion = useRef(0);
+  const attemptedTasks = useRef(new Set<number>());
 
   const load = useCallback(
     async (silent = false) => {
@@ -173,8 +219,9 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         const units = new Map(((unitResult.data ?? []) as any[]).map((item) => [Number(item.id), item]));
         const payers = new Map(((payerResult.data ?? []) as ReminderPayer[]).map((payer) => [Number(payer.task_id), payer]));
 
-        setRows(
-          tasks.flatMap((task) => {
+        setRows(current => {
+          const previousSelection = new Map(silent ? current.map(row => [row.taskId, row.selected]) : []);
+          return tasks.flatMap((task) => {
             const patient = patients.get(task.patient_id);
             const installment = installments.get(task.installment_id);
             const taskUnit = units.get(task.unit_id);
@@ -186,16 +233,17 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               {
                 taskId: task.id,
                 taskStatus: task.status,
+                unitCode: taskUnit.code,
                 unitName: taskUnit.name,
                 patientName: patient.full_name,
                 payer,
                 dueDate: installment.due_date,
                 amount: Number(installment.expected_amount ?? 0),
-                selected: task.status === "pending" && payer !== null,
+                selected: task.status === "pending" && payer !== null && (previousSelection.get(task.id) ?? true),
               },
             ];
-          }),
-        );
+          });
+        });
 
         setExceptions((exceptionResult.data ?? []) as ReminderException[]);
         setPreflight(preflightResult.error ? null : preflightResult.data);
@@ -263,6 +311,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const sample = selected[0] ?? rows.find((row) => row.payer);
   const sampleName = sample?.payer?.payer_first_name ?? "Responsável";
   const [reminderGreeting, reminderClosing] = TEMPLATE_BODY.replace("{{1}}", () => sampleName).split("\n\n");
+  const pilotSelection = date === dayKey() && selected.length === 1 ? selected[0] : null;
 
   const toggle = (taskId: number, checked: boolean) => {
     setRows((current) => current.map((row) => (
@@ -300,10 +349,9 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               <BellRing className="size-5" />
             </div>
             <div>
-              <p className="eyebrow">ETAPA 1 · SIMULAÇÃO SEM ENVIO</p>
-              <h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">Lembretes de boleto</h2>
+              <h2 className="font-display text-2xl font-semibold text-[#192820]">Lembretes de boleto</h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-[#718078]">
-                Prepare e confira os boletos que vencem na data selecionada. O lembrete é para o próprio dia do vencimento e o envio permanece bloqueado nesta simulação. Marcar e desmarcar não modifica os cadastros.
+                Confira os boletos que vencem na data selecionada. Para consultar o Clinicorp na hora, selecione um boleto que vence hoje.
               </p>
             </div>
           </div>
@@ -322,7 +370,6 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             <h3 className="font-display text-lg font-semibold text-[#192820]">Situação da API do WhatsApp</h3>
             <p className="mt-1 text-sm text-[#718078]">Confira o vínculo e a aprovação do modelo de cada unidade.</p>
           </div>
-          <span className="rounded-full bg-[#fff4df] px-3 py-1 text-xs font-semibold text-[#946614]">Simulação · nenhum envio</span>
         </div>
         {readinessError && <p role="status" className="mt-3 text-sm text-[#a05a48]">{readinessError}</p>}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -350,7 +397,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
       </section>
 
       <section className="surface-card rounded-[24px] p-5 md:p-6">
-        <p className="eyebrow">PRÉVIA DO TEXTO · ENVIO BLOQUEADO</p>
+        <p className="eyebrow">PRÉVIA DO TEXTO</p>
         <h3 className="font-display mt-2 text-lg font-semibold text-[#192820]">Lembrete no dia do vencimento</h3>
         <div className="mt-3 max-w-2xl space-y-3 rounded-2xl border border-[#d8e8dc] bg-[#f2f9f4] p-4 text-sm leading-7 text-[#2c4636]">
           <p>{reminderGreeting}</p>
@@ -392,10 +439,21 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               A simulação mostra o responsável informado no boleto. Só os contatos confirmados podem ser selecionados.
             </p>
           </div>
-          <Button disabled className="rounded-xl">
-            <ShieldOff /> Envio bloqueado · simulação
-          </Button>
+          {selected.length > 1 && (
+            <Button variant="outline" onClick={() => setRows(current => current.map(row => ({ ...row, selected: false })))}>
+              Desmarcar todos
+            </Button>
+          )}
         </div>
+
+        {!loading && pilotSelection && (
+          <ReminderPilot
+            key={`${date}:${pilotSelection.unitCode}:${pilotSelection.taskId}`}
+            row={pilotSelection}
+            date={date}
+            attemptedTasks={attemptedTasks.current}
+          />
+        )}
 
         {loading ? (
           <div className="grid min-h-56 place-items-center">
@@ -448,7 +506,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                         </span>
                       ) : (
                         <span className="inline-flex rounded-full bg-[#f4f5f2] px-2.5 py-1 text-xs font-semibold text-[#66736b]">
-                          Aguardando liberação da API
+                          Pendente de lembrete
                         </span>
                       )}
                     </TableCell>
@@ -491,6 +549,104 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           <div className="p-6 text-sm text-[#7d8982]">Nenhuma exceção cadastrada.</div>
         )}
       </section>
+    </div>
+  );
+}
+
+function ReminderPilot({ row, date, attemptedTasks }: {
+  row: ReminderRow;
+  date: string;
+  attemptedTasks: Set<number>;
+}) {
+  const [report, setReport] = useState<PilotReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sendAfter, setSendAfter] = useState(0);
+  const history = report?.history.find(item => item.task_id === row.taskId);
+  const checkedStatus = report?.rows.find(item => item.taskId === row.taskId)?.status;
+  const attempted = attemptedTasks.has(row.taskId) || Boolean(history);
+  const maySend = !attempted && checkedStatus === "ready_preview" && report?.pilotTaskId === row.taskId;
+  const displayedStatus = history?.status ?? checkedStatus;
+
+  useEffect(() => {
+    if (!sendAfter) return;
+    const timer = window.setTimeout(() => setSendAfter(0), Math.max(sendAfter - Date.now(), 0));
+    return () => window.clearTimeout(timer);
+  }, [sendAfter]);
+
+  const execute = async (mode: "simulate" | "send") => {
+    if (busy || (mode === "send" && (!maySend || !confirmed || sendAfter > Date.now() || attemptedTasks.has(row.taskId)))) return;
+    if (date !== dayKey()) {
+      setError("Selecione a data de hoje para conferir o boleto.");
+      return;
+    }
+
+    if (mode === "send") attemptedTasks.add(row.taskId);
+    if (mode === "simulate" && !attempted) setReport(null);
+    setConfirmed(false);
+    setError(null);
+    setBusy(true);
+    try {
+      const result = await getSupabaseBrowserClient().functions.invoke<PilotReport>("whatsapp-payment-reminders", {
+        body: {
+          mode,
+          unit_code: row.unitCode,
+          task_ids: [row.taskId],
+          ...(mode === "send" ? { opt_in_confirmed: true } : {}),
+        },
+      });
+      const next = result.data;
+      if (result.error || !next || next.day !== date || !Array.isArray(next.rows) || !Array.isArray(next.history)) {
+        throw new Error();
+      }
+      const status = next.rows.find(item => item.taskId === row.taskId)?.status;
+      if (mode === "send" && status && NO_SUBMISSION_STATUSES.has(status) && next.history.length === 0) {
+        attemptedTasks.delete(row.taskId);
+      }
+      if (mode === "simulate" && status === "ready_preview" && next.pilotTaskId === row.taskId) {
+        setSendAfter(Date.now() + CLINICORP_MINIMUM_PAUSE_MS);
+      }
+      setReport(next);
+    } catch {
+      setError(mode === "send" || attempted
+        ? "Não foi possível confirmar o resultado. Use Atualizar status para consultar a tentativa."
+        : "Não foi possível conferir este boleto no Clinicorp. Tente novamente em instantes.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-b border-[#e7ebe7] bg-[#fafbf9] p-5 md:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium text-[#243b2e]">Boleto selecionado de {row.patientName}</p>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void execute("simulate")}>
+          {busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+          {attempted ? "Atualizar status" : "Conferir no Clinicorp"}
+        </Button>
+      </div>
+      {error && <p role="alert" className="text-sm text-[#a05a48]">{error}</p>}
+      <div role="status" className="space-y-1 text-sm text-[#52655a]">
+        {displayedStatus && (
+          <p>{PILOT_STATUS_MESSAGES[displayedStatus] ?? "Aguardando confirmação do lembrete."}</p>
+        )}
+        {history && <p className="text-xs">WhatsApp final {history.payer_phone_last4}</p>}
+        {checkedStatus === "ready_preview" && !attempted && !maySend && <p>Conferência concluída em simulação.</p>}
+      </div>
+      {maySend && row.payer && (
+        <div className="space-y-3 rounded-xl border border-[#d8e8dc] bg-[#f2f9f4] p-4">
+          <label className="flex items-start gap-2 text-sm text-[#243b2e]">
+            <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#00BF63]" checked={confirmed}
+              disabled={busy} onChange={event => setConfirmed(event.target.checked)} />
+            {row.payer.payer_first_name}, responsável pelo pagamento no WhatsApp final {row.payer.payer_phone_last4}, autorizou receber este lembrete.
+          </label>
+          {sendAfter > 0 && <p className="text-xs text-[#52655a]">Aguarde a pausa de 30 segundos para a próxima consulta ao Clinicorp.</p>}
+          <Button size="sm" disabled={!confirmed || busy || sendAfter > 0} onClick={() => void execute("send")}>
+            Enviar lembrete do piloto
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

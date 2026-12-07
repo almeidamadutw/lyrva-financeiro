@@ -1,4 +1,20 @@
--- Durable claim before a patient reminder submission. The worker controls activation.
+-- One short-lived, exact-title permit for the manually authorized pilot. Empty by default.
+create table private.payment_reminder_pilot_permit (
+  singleton boolean primary key default true check (singleton),
+  unit_id bigint not null references public.units (id) on delete cascade,
+  task_id bigint not null references public.financial_tasks (id) on delete cascade,
+  due_date date not null,
+  payer_phone_hash bytea not null check (octet_length(payer_phone_hash) = 32),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  check (due_date = (created_at at time zone 'America/Sao_Paulo')::date),
+  check (expires_at > created_at and expires_at <= created_at + interval '30 minutes')
+);
+
+alter table private.payment_reminder_pilot_permit enable row level security;
+revoke all on private.payment_reminder_pilot_permit from public, anon, authenticated, service_role;
+
+-- Durable claim before a patient reminder submission.
 create table private.payment_reminder_dispatches (
   request_id uuid primary key,
   unit_id bigint not null references public.units (id) on delete restrict,
@@ -105,6 +121,18 @@ as $fn$
     );
 $fn$;
 
+create function private.get_payment_reminder_pilot_task(p_unit_code text, p_day date)
+returns bigint
+language sql stable security definer set search_path = '' set statement_timeout = '8s'
+as $fn$
+  select permit.task_id
+  from private.payment_reminder_pilot_permit permit
+  join lateral private.payment_reminder_dispatch_candidates(p_unit_code, p_day, permit.task_id) c
+    on c.unit_id = permit.unit_id and c.due_date = permit.due_date
+    and sha256(convert_to(c.payer_phone, 'UTF8')) = permit.payer_phone_hash
+  where permit.expires_at > statement_timestamp();
+$fn$;
+
 create function private.reserve_payment_reminder_dispatch(
   p_unit_code text,
   p_day date,
@@ -136,6 +164,10 @@ begin
   select p_request_id, c.unit_id, c.task_id, c.installment_id, c.due_date, p_requested_by, now(),
     creds.waba_id, creds.phone_number_id, right(c.payer_phone, 4)
   from private.payment_reminder_dispatch_candidates(p_unit_code, p_day, p_task_id) c
+  join private.payment_reminder_pilot_permit permit
+    on permit.unit_id = c.unit_id and permit.task_id = c.task_id and permit.due_date = c.due_date
+    and sha256(convert_to(c.payer_phone, 'UTF8')) = permit.payer_phone_hash
+    and permit.expires_at > statement_timestamp()
   join public.profile_units membership on membership.unit_id = c.unit_id and membership.user_id = p_requested_by
   join public.profiles actor on actor.user_id = membership.user_id
     and actor.is_active and actor.role <> 'suporte' and actor.operational_area is distinct from 'support'
@@ -152,6 +184,7 @@ begin
     and nullif(btrim(connection.non_secret_config->>'template_boleto_d1'), '') is not null
     and connection.non_secret_config->>'template_language' = 'pt_BR'
   where c.payer_phone = p_payer_phone and c.payer_first_name = p_payer_first_name
+  for share of permit
   on conflict do nothing;
 
   return found;
@@ -287,6 +320,13 @@ as $fn$
   );
 $fn$;
 
+create function public.get_payment_reminder_pilot_task(p_unit_code text, p_day date)
+returns bigint
+language sql stable security invoker set search_path = ''
+as $fn$
+  select private.get_payment_reminder_pilot_task(p_unit_code, p_day);
+$fn$;
+
 create function public.advance_payment_reminder_dispatch(
   p_request_id uuid, p_status text, p_external_message_id text default null, p_error_code text default null
 )
@@ -320,11 +360,13 @@ $fn$;
 
 revoke all on function
   private.payment_reminder_dispatch_candidates(text, date, bigint),
+  private.get_payment_reminder_pilot_task(text, date),
   private.reserve_payment_reminder_dispatch(text, date, bigint, uuid, uuid, boolean, text, text, text, text),
   private.advance_payment_reminder_dispatch(uuid, text, text, text),
   private.apply_payment_reminder_delivery_status(text, text, text, text, timestamptz, uuid, text),
   private.get_payment_reminder_dispatch_status(text, date),
   public.get_payment_reminder_dispatch_candidates(text, date),
+  public.get_payment_reminder_pilot_task(text, date),
   public.reserve_payment_reminder_dispatch(text, date, bigint, uuid, uuid, boolean, text, text, text, text),
   public.advance_payment_reminder_dispatch(uuid, text, text, text),
   public.apply_payment_reminder_delivery_status(text, text, text, text, timestamptz, uuid, text),
@@ -333,11 +375,13 @@ from public, anon, authenticated;
 
 grant execute on function
   private.payment_reminder_dispatch_candidates(text, date, bigint),
+  private.get_payment_reminder_pilot_task(text, date),
   private.reserve_payment_reminder_dispatch(text, date, bigint, uuid, uuid, boolean, text, text, text, text),
   private.advance_payment_reminder_dispatch(uuid, text, text, text),
   private.apply_payment_reminder_delivery_status(text, text, text, text, timestamptz, uuid, text),
   private.get_payment_reminder_dispatch_status(text, date),
   public.get_payment_reminder_dispatch_candidates(text, date),
+  public.get_payment_reminder_pilot_task(text, date),
   public.reserve_payment_reminder_dispatch(text, date, bigint, uuid, uuid, boolean, text, text, text, text),
   public.advance_payment_reminder_dispatch(uuid, text, text, text),
   public.apply_payment_reminder_delivery_status(text, text, text, text, timestamptz, uuid, text),

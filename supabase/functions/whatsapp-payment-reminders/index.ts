@@ -12,11 +12,23 @@ const CLINICORP_CREDENTIALS = {
   salto_de_pirapora: ["CLINICORP_SALTO_USERNAME", "CLINICORP_SALTO_TOKEN"],
 } as const;
 
-function json(payload: unknown, status = 200) {
-  return Response.json(payload, { status, headers: { "Cache-Control": "no-store" } });
-}
+const ORIGINS = new Set([
+  "https://lyvrafinanceiro.com.br", "https://www.lyvrafinanceiro.com.br", "https://lyvra-financeiro.vercel.app",
+]);
 
 Deno.serve(async request => {
+  const origin = request.headers.get("origin");
+  const trustedOrigin = origin !== null && ORIGINS.has(origin);
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  });
+  if (trustedOrigin) headers.set("Access-Control-Allow-Origin", origin);
+  const json = (payload: unknown, status = 200) => Response.json(payload, { status, headers });
+  if (origin !== null && !trustedOrigin) return json({ error: "forbidden" }, 403);
+  if (request.method === "OPTIONS") return trustedOrigin ? new Response(null, { status: 204, headers }) : json({}, 403);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!bearer) return json({ error: "unauthorized" }, 401);
@@ -50,12 +62,14 @@ Deno.serve(async request => {
     if (!membership.data) return json({ error: "forbidden" }, 403);
 
     const day = reminderDate();
-    const sendEnabled = Deno.env.get("WHATSAPP_PAYMENT_REMINDER_PILOT_UNIT") === input.unit;
     const rpc = async (name: string, args: Record<string, unknown>) => {
       const { data, error } = await admin.rpc(name, args);
       if (error) throw new Error(name);
       return data;
     };
+    const scope = { p_unit_code: input.unit, p_day: day };
+    const permitted = await rpc("get_payment_reminder_pilot_task", scope);
+    const pilotTaskId = Number.isSafeInteger(permitted) && input.taskIds.includes(permitted) ? permitted : null;
 
     const clinicalRequest: typeof fetch = async (address, init) => {
       if (!await rpc("reserve_payment_reminder_source_read", { p_unit_code: input.unit })) {
@@ -78,12 +92,10 @@ Deno.serve(async request => {
       return response;
     };
 
-    const report = await runPaymentReminder(input, sendEnabled, {
+    const report = await runPaymentReminder(input, pilotTaskId, {
       now: Date.now,
       requestId: () => crypto.randomUUID(),
-      list: async () => await rpc("get_payment_reminder_dispatch_candidates", {
-        p_unit_code: input.unit, p_day: day,
-      }) as ReminderCandidate[],
+      list: async () => await rpc("get_payment_reminder_dispatch_candidates", scope) as ReminderCandidate[],
       verify: async candidates => {
         const { data: connection, error } = await admin.from("integration_connections")
           .select("status,non_secret_config").eq("unit_id", unitId).eq("provider", "clinicorp").maybeSingle();
@@ -135,11 +147,14 @@ Deno.serve(async request => {
       }),
     });
 
-    if (report.status === "send_disabled") return json(report, 409);
-    const history = await rpc("get_payment_reminder_dispatch_status", { p_unit_code: input.unit, p_day: day });
+    if (report.status === "send_disabled") return json({ ...report, day, pilotTaskId, history: [] }, 409);
+    const history = await rpc("get_payment_reminder_dispatch_status", scope);
     const tasks = new Set(input.taskIds);
-    const scopedHistory = Array.isArray(history) && tasks.size ? history.filter(row => tasks.has(row.task_id)) : history;
-    return json({ ...report, day, history: scopedHistory });
+    const scopedHistory = Array.isArray(history) ? history.filter(row => tasks.has(row.task_id)).map(row => ({
+      task_id: row.task_id, status: row.status, payer_phone_last4: row.payer_phone_last4,
+      provider_at: row.provider_at, updated_at: row.updated_at,
+    })) : [];
+    return json({ ...report, day, pilotTaskId, history: scopedHistory });
   } catch {
     return json({ error: "reminder_operation_unavailable" }, 502);
   }

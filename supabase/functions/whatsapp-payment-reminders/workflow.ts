@@ -42,7 +42,6 @@ type Dependencies = {
   requestId(): string;
 };
 
-const MAX_PILOT = 5;
 const MAX_SIMULATION_SELECTION = 100;
 const FRESH_RECHECK_MS = 60_000;
 const SP_DATE = new Intl.DateTimeFormat("pt-BR", {
@@ -65,15 +64,15 @@ export function parseReminderRequest(value: unknown): ReminderRequest | null {
   if (!Array.isArray(ids) || ids.length > MAX_SIMULATION_SELECTION ||
     !ids.every(id => Number.isSafeInteger(id) && id > 0) || new Set(ids).size !== ids.length) return null;
   const optInConfirmed = body.opt_in_confirmed === true;
-  if (mode === "send" && (!optInConfirmed || !ids.length || ids.length > MAX_PILOT)) return null;
+  if (mode === "send" && (!optInConfirmed || ids.length !== 1)) return null;
   return { unit, mode, taskIds: ids, optInConfirmed };
 }
 
 export async function runPaymentReminder(
-  input: ReminderRequest, sendEnabled: boolean, dependencies: Dependencies,
+  input: ReminderRequest, pilotTaskId: number | null, dependencies: Dependencies,
 ) {
-  if (input.mode === "send" && (!sendEnabled || !input.optInConfirmed ||
-    !input.taskIds.length || input.taskIds.length > MAX_PILOT)) {
+  if (input.mode === "send" && (!input.optInConfirmed || !pilotTaskId ||
+    input.taskIds.length !== 1 || input.taskIds[0] !== pilotTaskId)) {
     return { mode: input.mode, status: "send_disabled", eligible: 0, rows: [] as { taskId: number; status: string }[] };
   }
 

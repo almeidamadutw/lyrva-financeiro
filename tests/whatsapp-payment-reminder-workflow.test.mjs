@@ -22,14 +22,15 @@ test("lembrete usa a data local e o envio exige títulos escolhidos e autorizaç
     unit, mode: "simulate", taskIds: [], optInConfirmed: false,
   });
   assert.equal(parseReminderRequest({ unit_code: unit, mode: "send", task_ids: [1] }), null);
+  assert.equal(parseReminderRequest({ unit_code: unit, mode: "send", task_ids: [1, 2], opt_in_confirmed: true }), null);
   assert.equal(parseReminderRequest({ unit_code: unit, mode: "send", task_ids: [1, 1], opt_in_confirmed: true }), null);
-  assert.equal(parseReminderRequest({ unit_code: unit, mode: "send", task_ids: [1, 2, 3, 4, 5, 6], opt_in_confirmed: true }), null);
   assert.deepEqual(parseReminderRequest({ unit_code: unit, mode: "send", task_ids: [1], opt_in_confirmed: true }), pilot);
 });
 
-test("piloto desativado bloqueia o fluxo e simulação só lê os boletos", async () => {
-  assert.equal((await runPaymentReminder(pilot, false, {})).status, "send_disabled");
-  const report = await runPaymentReminder({ ...pilot, mode: "simulate", taskIds: [1, 2, 3, 4] }, true, {
+test("envio exige o boleto autorizado e simulação só lê os boletos", async () => {
+  assert.equal((await runPaymentReminder(pilot, null, {})).status, "send_disabled");
+  assert.equal((await runPaymentReminder(pilot, 2, {})).status, "send_disabled");
+  const report = await runPaymentReminder({ ...pilot, mode: "simulate", taskIds: [1, 2, 3, 4] }, null, {
     list: async () => [candidate(1), candidate(2), candidate(3)],
     verify: async () => new Map([
       [1, recipient],
@@ -65,8 +66,8 @@ test("reserva antes da Meta e não repete tentativa incerta", async () => {
     now: () => 0,
     requestId: () => requestId,
   };
-  assert.equal((await runPaymentReminder(pilot, true, deps)).rows[0].status, "unconfirmed");
-  assert.equal((await runPaymentReminder(pilot, true, deps)).rows[0].status, "not_reserved");
+  assert.equal((await runPaymentReminder(pilot, 1, deps)).rows[0].status, "unconfirmed");
+  assert.equal((await runPaymentReminder(pilot, 1, deps)).rows[0].status, "not_reserved");
   assert.deepEqual(calls, ["reserve", "send", "unconfirmed", "reserve"]);
 });
 
@@ -83,9 +84,9 @@ test("verificação antiga ou falha ao reservar impede a tentativa", async () =>
     now: () => 0,
     requestId: () => requestId,
   };
-  assert.equal((await runPaymentReminder(pilot, true, deps)).rows[0].status, "reservation_unconfirmed");
+  assert.equal((await runPaymentReminder(pilot, 1, deps)).rows[0].status, "reservation_unconfirmed");
   let clock = 0;
-  assert.equal((await runPaymentReminder(pilot, true, { ...deps, now: () => (clock += 60_001) })).rows[0].status,
+  assert.equal((await runPaymentReminder(pilot, 1, { ...deps, now: () => (clock += 60_001) })).rows[0].status,
     "source_check_expired");
   assert.equal(sendCalls, 0);
 });

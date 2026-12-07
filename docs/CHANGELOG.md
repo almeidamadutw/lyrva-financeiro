@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-07 — Conferência individual para o piloto do WhatsApp
+
+- **Lembretes de boleto** confere no Clinicorp o boleto de hoje selecionado. A tela mostra a autorização para o boleto exato e distingue aceite, entrega, leitura e tentativa sem confirmação.
+- A autorização de um único boleto tem data, unidade e telefone do responsável vinculados. A reserva impede tentativas duplicadas e recusa o envio quando a autorização vence ou o contato muda.
+- Validados os testes do fluxo, a checagem Deno e a autorização no PostgreSQL isolado.
+
 ## 2026-12-07 — Base do piloto de lembretes de pagamento
 
 - A função `whatsapp-payment-reminders` reconfere cada título e responsável no Clinicorp, respeitando o intervalo e as pausas da sincronização por unidade.
