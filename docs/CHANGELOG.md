@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-07 — Rotina diária de lembretes no vencimento
+
+- A rotina processa boletos abertos às 09h de São Paulo, de acordo com o limite da consulta do Clinicorp. A configuração por unidade define a primeira data e a janela de processamento.
+- A frase **não mandar script** no nome vindo do Clinicorp impede o disparo. A conferência ao vivo revalida título, baixa, nomes e telefone do responsável. O histórico distingue tentativa, aceite, entrega e leitura.
+- Validados os testes direcionados de lembretes e a migração em PostgreSQL isolado, incluindo autorização da unidade, data de início, exclusão, token de uso único e reserva contra duplicidade.
+- A simulação em produção reconferiu um boleto em cada unidade pelo Clinicorp e manteve o histórico de disparos do piloto.
+
 ## 2026-12-07 — Conferência individual para o piloto do WhatsApp
 
 - **Lembretes de boleto** confere no Clinicorp o boleto de hoje selecionado. A tela mostra a autorização para o boleto exato e distingue aceite, entrega, leitura e tentativa sem confirmação.

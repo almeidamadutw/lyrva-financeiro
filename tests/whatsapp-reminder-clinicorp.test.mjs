@@ -15,6 +15,7 @@ const candidate = {
 const row = {
   id: 100,
   PatientId: 200,
+  PatientName: "Paciente fictício",
   PostDate: "2026-07-21T01:00:00Z",
   DueDate: "2026-12-07T14:00:00Z",
   PaymentForm: "Boleto Bancário",
@@ -75,6 +76,20 @@ test("rejects unknown, canceled, paid, non-boleto and mismatched current rows", 
     const result = await verify([candidate], async () => Response.json([{ ...row, ...patch }]));
     assert.deepEqual(result.get(1), { reason }, JSON.stringify(patch));
   }
+});
+
+test("blocks the instruction in either full Clinicorp name before extracting the first name", async () => {
+  for (const names of [
+    { PatientName: "Paciente fictício (não mandar script)" },
+    { PatientName: "Paciente fictício NAO\tMANDAR  SCRIPT" },
+    { PayerName: "Ágata Exemplo (NÃO MANDAR SCRIPT)" },
+  ]) {
+    const reply = await verify([candidate], async () => Response.json([{ ...row, ...names }]));
+    assert.deepEqual(reply.get(1), { reason: "clinicorp_reminder_excluded" });
+  }
+
+  const missing = await verify([candidate], async () => Response.json([{ ...row, PatientName: " " }]));
+  assert.deepEqual(missing.get(1), { reason: "clinicorp_unverified" });
 });
 
 test("does not accept ambiguous duplicates or different external title identifiers", async () => {

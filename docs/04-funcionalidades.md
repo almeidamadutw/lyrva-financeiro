@@ -6,7 +6,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | --- | --- | --- |
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | Jornada financeira | Tarefas operacionais por prazo e responsável | Implementada |
-| Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia e conferência individual para o piloto |
+| Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
 | Régua de cobrança | Separar carteiras, contatos, negociações e promessas | Implementada |
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |

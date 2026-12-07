@@ -51,6 +51,12 @@ function payerFirstName(value) {
   return /\p{L}/u.test(firstName) ? firstName : "";
 }
 
+function hasReminderExclusion(value) {
+  if (typeof value !== "string") return false;
+  const normalized = value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return /(?:^|[^\p{L}\p{N}])nao\s+mandar\s+script(?:$|[^\p{L}\p{N}])/u.test(normalized);
+}
+
 function providerRows(payload, day) {
   const object = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
   const wrappers = object ? WRAPPERS.filter((key) => Array.isArray(object[key])) : [];
@@ -99,6 +105,13 @@ function verifyRow(candidate, row) {
   }
   const hasPaymentDate = [row.ConfirmedDate, row.ReceivedDate].some(value => String(value ?? "").trim() !== "");
   if (received || confirmed || canceled || cancelledInstallment || hasPaymentDate || !OPEN.has(externalStatus)) {
+    return { reason: "clinicorp_unverified" };
+  }
+
+  if (hasReminderExclusion(row.PatientName) || hasReminderExclusion(row.PayerName)) {
+    return { reason: "clinicorp_reminder_excluded" };
+  }
+  if (typeof row.PatientName !== "string" || !row.PatientName.trim()) {
     return { reason: "clinicorp_unverified" };
   }
 
