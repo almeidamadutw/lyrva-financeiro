@@ -8,6 +8,8 @@ O lembrete é preparado para o próprio dia do vencimento do boleto, no fuso `Am
 
 Uma baixa confirmada cancela o lembrete pendente e as próximas tarefas da parcela. Cancelados, quitados e exclusões manuais continuam fora do fluxo elegível. O início da régua de cobrança permanece em D+3 dias úteis.
 
+O recado **não mandar script** no nome do paciente ou do responsável no Clinicorp bloqueia o lembrete. O LYVRA reconhece a frase com ou sem parênteses e ignora diferenças de maiúsculas, acentos e espaços. A regra vale na conferência, na seleção da rotina e na nova consulta ao Clinicorp antes do envio.
+
 O destinatário é o **responsável pelo pagamento do boleto** informado pelo Clinicorp naquele título e naquela unidade. O LYVRA usa `PayerName` e `PayerPhone` do título, inclusive quando o responsável é outra pessoa. Na simulação, a coluna **Responsável pelo pagamento** mostra o primeiro nome e os quatro dígitos finais do telefone. Um contato ausente ou inválido deixa o título fora da seleção. O telefone do cadastro do paciente é preservado.
 
 ## Conteúdo da mensagem
@@ -33,7 +35,15 @@ A [função de consulta](../supabase/functions/whatsapp-reminder-template-check/
 
 A prévia de **Lembretes de boleto** permite revisar a lista. Para o piloto, selecione um boleto que vence hoje em uma unidade e use **Conferir no Clinicorp**. A conferência mostra se o título segue em aberto e se o responsável informado no próprio boleto continua válido.
 
-O envio só é liberado para o boleto autorizado e com a confirmação do operador de que o responsável aceitou receber o WhatsApp. Depois da tentativa, consulte o histórico no mesmo boleto. **Aceito pela Meta** indica que a solicitação entrou no WhatsApp. **Entregue** ou **Lido** depende do retorno da Meta. A rotina automática fica desativada durante o piloto.
+O envio manual do piloto exige autorização para o boleto e a confirmação do operador de que o responsável aceitou receber o WhatsApp. Depois da tentativa, consulte o histórico no mesmo boleto. **Aceito pela Meta** indica que a solicitação entrou no WhatsApp. **Entregue** ou **Lido** depende do retorno da Meta.
+
+## Envio automático
+
+A rotina começa às **09h no horário de São Paulo**, no dia do vencimento. Entre 09h e 18h, o LYVRA processa em grupos conforme o limite de consultas do Clinicorp. Uma pausa da integração pode adiar a conferência para mais tarde no mesmo dia.
+
+A liberação por unidade depende do registro interno da declaração de autorização dos responsáveis. As exclusões manuais e o recado no Clinicorp continuam como bloqueios. A tela de **Lembretes de boleto** mostra o estado da rotina de cada unidade e o resultado de envio de cada boleto. Uma confirmação inconclusiva fica no histórico para verificar a resposta do WhatsApp. A fila reserva o boleto antes do envio e evita repetição no vencimento.
+
+O [procedimento de publicação](07-operacao-testes.md#envio-diário-de-lembretes) descreve a conferência do agendamento, a validação sem disparo e a pausa operacional.
 
 ## Fluxo técnico do piloto
 
@@ -59,4 +69,4 @@ O histórico das alterações está em [CHANGELOG.md](CHANGELOG.md); o estado da
 
 ## Reversão
 
-Manter o envio bloqueado. Se for necessário reverter a regra de data, preparar uma migração inversa a partir das versões anteriores de `sync_installment_payment_reminder` e `get_boleto_reminder_preflight`, restaurar a configuração das duas unidades e reagendar somente tarefas ainda pendentes. Preservar tarefas concluídas, aprovações e histórico. Não alterar pagamentos, parcelas ou cobrança para forçar o reagendamento. Uma reversão apenas da interface não reverte a data já aplicada no banco.
+Para pausar o disparo, desative a unidade ou o cron diário conforme [o procedimento de operação](07-operacao-testes.md#envio-diário-de-lembretes). Uma pausa preserva as confirmações, o histórico e a sincronização financeira. Se for necessário reverter também a data do lembrete, prepare uma migração inversa para as funções `sync_installment_payment_reminder` e `get_boleto_reminder_preflight` e reagende apenas as tarefas ainda pendentes.

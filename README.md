@@ -19,7 +19,7 @@ Sistema financeiro interno da Casal Odonto para acompanhar pacientes, parcelas, 
 - separação obrigatória de Sorocaba e Salto de Pirapora por paciente;
 - geração automática de parcelas a partir do plano financeiro;
 - controle de nota fiscal conforme forma de pagamento e cronograma do plano;
-- lembrete no dia do vencimento do boleto atribuído à Maria Eduarda do financeiro; a aba permanece em simulação sem disparo;
+- lembrete de boleto no dia do vencimento, com conferência no Clinicorp, rotina diária a partir das 09h de São Paulo e histórico de entrega por unidade;
 - régua de cobrança de boleto em aberto iniciada em D+3 dias úteis e atribuída à Daiane;
 - integração Clinicorp separada por unidade para leitura e baixa de pagamentos confirmados;
 - sincronização automática das baixas recentes do Clinicorp a cada 15 minutos;

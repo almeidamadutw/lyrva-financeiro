@@ -12,7 +12,8 @@ import { TEMPLATE_BODY } from "@/supabase/functions/whatsapp-reminder-template-c
 
 type ReminderRow = {
   taskId: number;
-  taskStatus: "pending" | "in_progress";
+  taskStatus: string;
+  dispatchStatus: string | null;
   unitCode: string;
   unitName: string;
   patientName: string;
@@ -57,6 +58,16 @@ type ReminderPreflight = {
   alreadyApproved: number;
 };
 
+type ReminderSchedule = {
+  unit_code: string;
+  enabled: boolean;
+  starts_on: string | null;
+  starts_at: string;
+  ends_at: string;
+};
+
+type DispatchOverview = { task_id: number; status: string };
+
 type PilotReport = {
   day: string;
   pilotTaskId: number | null;
@@ -65,6 +76,18 @@ type PilotReport = {
 };
 
 const MANUAL_REMINDER_EXCEPTION_REASON = "Exceção definida ao desmarcar na lista de lembrete";
+const CLINICORP_REMINDER_EXCLUSION = "clinicorp_reminder_excluded";
+const DISPATCH_STATUS_LABELS: Readonly<Record<string, string>> = {
+  [CLINICORP_REMINDER_EXCLUSION]: "Excluído · Não mandar script",
+  submitting: "Aguardando resposta do WhatsApp",
+  unconfirmed: "Tentativa sem confirmação",
+  accepted: "Aceito pela Meta",
+  sent: "Enviado · aguardando entrega",
+  delivered: "Entregue",
+  read: "Lido",
+  rejected: "Recusado pela Meta",
+  failed: "Falha de entrega",
+};
 const PILOT_STATUS_MESSAGES: Readonly<Record<string, string>> = {
   ready_preview: "Boleto em aberto e responsável confirmado no Clinicorp.",
   not_eligible: "Este boleto está fora dos critérios de envio para hoje.",
@@ -81,6 +104,7 @@ const PILOT_STATUS_MESSAGES: Readonly<Record<string, string>> = {
   clinicorp_unverified: "O Clinicorp devolveu dados insuficientes para confirmar o boleto.",
   clinicorp_payer_missing: "O Clinicorp não confirmou um contato válido para o responsável.",
   clinicorp_payer_changed: "O contato do responsável diverge dos dados da lista.",
+  [CLINICORP_REMINDER_EXCLUSION]: "O Clinicorp marcou este boleto com “Não mandar script”.",
   payer_changed: "O contato do responsável diverge dos dados da lista.",
   source_check_expired: "A conferência do Clinicorp expirou. Confira o boleto novamente.",
   not_reserved: "A tentativa ficou bloqueada. Consulte o status antes de prosseguir.",
@@ -99,7 +123,7 @@ const NO_SUBMISSION_STATUSES = new Set([
   "not_eligible", "source_unavailable", "invalid_candidate", "clinicorp_unavailable", "clinicorp_rate_limited",
   "clinicorp_paid", "clinicorp_cancelled", "clinicorp_not_boleto", "clinicorp_missing", "clinicorp_ambiguous",
   "clinicorp_mismatch", "clinicorp_unverified", "clinicorp_payer_missing", "clinicorp_payer_changed",
-  "payer_changed", "source_check_expired",
+  "payer_changed", "source_check_expired", CLINICORP_REMINDER_EXCLUSION,
 ]);
 const CLINICORP_MINIMUM_PAUSE_MS = 30_000;
 
@@ -123,6 +147,19 @@ function nextDay(iso: string) {
   return date.toISOString().slice(0, 10);
 }
 
+function scheduleLabel(schedule: ReminderSchedule | undefined) {
+  if (!schedule) return "Status da rotina automática indisponível";
+  if (!schedule.enabled) return "Rotina automática desativada";
+  const hours = `${schedule.starts_at.slice(0, 5)} às ${schedule.ends_at.slice(0, 5)}`;
+  return schedule.starts_on && schedule.starts_on > dayKey()
+    ? `Rotina programada para ${dateLabel(schedule.starts_on)}. Janela diária das ${hours}, horário de São Paulo.`
+    : `Rotina automática ativa. Janela diária das ${hours}, horário de São Paulo.`;
+}
+
+function canSelectReminder(row: ReminderRow) {
+  return row.taskStatus === "pending" && row.payer !== null && row.dispatchStatus === null;
+}
+
 export function PaymentReminderReview({ unit }: { unit: string }) {
   const [date, setDate] = useState(dayKey());
   const [rows, setRows] = useState<ReminderRow[]>([]);
@@ -131,6 +168,9 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const [readiness, setReadiness] = useState<WhatsAppReadiness[]>([]);
   const [readinessError, setReadinessError] = useState<string | null>(null);
   const [preflight, setPreflight] = useState<ReminderPreflight | null>(null);
+  const [schedules, setSchedules] = useState<ReminderSchedule[]>([]);
+  const [overviewUnavailable, setOverviewUnavailable] = useState(false);
+  const [pilotHistoryTask, setPilotHistoryTask] = useState<number | null>(null);
   const requestVersion = useRef(0);
   const attemptedTasks = useRef(new Set<number>());
 
@@ -155,7 +195,6 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           .from("financial_tasks")
           .select("id,unit_id,patient_id,installment_id,due_at,status")
           .eq("kind", "payment_reminder")
-          .in("status", ["pending", "in_progress"])
           .gte("due_at", start)
           .lt("due_at", end)
           .order("due_at", { ascending: true });
@@ -166,16 +205,22 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           query = query.eq("unit_id", unitResult.data ? Number((unitResult.data as { id: number }).id) : -1);
         }
 
-        const taskResult = await query;
+        const [taskResult, overviewResult, scheduleResult] = await Promise.all([
+          query,
+          (supabase as any).rpc("get_payment_reminder_dispatch_overview", { p_day: date, p_unit_code: code }),
+          (supabase as any).rpc("get_payment_reminder_daily_schedule"),
+        ]);
         if (taskResult.error) throw taskResult.error;
+        const overview = new Map(((overviewResult.data ?? []) as DispatchOverview[])
+          .map(row => [Number(row.task_id), row.status]));
 
-        const tasks = (taskResult.data ?? []) as unknown as Array<{
+        const tasks = ((taskResult.data ?? []) as unknown as Array<{
           id: number;
           unit_id: number;
           patient_id: number;
           installment_id: number;
-          status: "pending" | "in_progress";
-        }>;
+          status: string;
+        }>).filter(task => task.status === "pending" || task.status === "in_progress" || overview.has(task.id));
 
         const patientIds = [...new Set(tasks.map((item) => item.patient_id).filter(Boolean))];
         const installmentIds = [...new Set(tasks.map((item) => item.installment_id).filter(Boolean))];
@@ -221,32 +266,36 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
 
         setRows(current => {
           const previousSelection = new Map(silent ? current.map(row => [row.taskId, row.selected]) : []);
+          const previousStatuses = new Map(overviewResult.error ? current.map(row => [row.taskId, row.dispatchStatus]) : []);
           return tasks.flatMap((task) => {
             const patient = patients.get(task.patient_id);
             const installment = installments.get(task.installment_id);
             const taskUnit = units.get(task.unit_id);
             const payer = payers.get(task.id) ?? null;
+            const dispatchStatus = overview.get(task.id) ?? previousStatuses.get(task.id) ?? null;
 
-            if (!patient || !installment || !taskUnit || patient.settled_at || patient.reminder_opt_out) return [];
+            if (!patient || !installment || !taskUnit || (!dispatchStatus && (patient.settled_at || patient.reminder_opt_out))) return [];
 
-            return [
-              {
-                taskId: task.id,
-                taskStatus: task.status,
-                unitCode: taskUnit.code,
-                unitName: taskUnit.name,
-                patientName: patient.full_name,
-                payer,
-                dueDate: installment.due_date,
-                amount: Number(installment.expected_amount ?? 0),
-                selected: task.status === "pending" && payer !== null && (previousSelection.get(task.id) ?? true),
-              },
-            ];
+            const row: ReminderRow = {
+              taskId: task.id,
+              taskStatus: task.status,
+              dispatchStatus,
+              unitCode: taskUnit.code,
+              unitName: taskUnit.name,
+              patientName: patient.full_name,
+              payer,
+              dueDate: installment.due_date,
+              amount: Number(installment.expected_amount ?? 0),
+              selected: false,
+            };
+            return [{ ...row, selected: canSelectReminder(row) && (previousSelection.get(task.id) ?? true) }];
           });
         });
 
         setExceptions((exceptionResult.data ?? []) as ReminderException[]);
         setPreflight(preflightResult.error ? null : preflightResult.data);
+        setSchedules(scheduleResult.error ? [] : scheduleResult.data ?? []);
+        setOverviewUnavailable(Boolean(overviewResult.error));
       } catch (error) {
         if (version !== requestVersion.current) return;
         setRows([]);
@@ -305,17 +354,20 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
     return () => { active = false; };
   }, [unit]);
 
-  const selected = rows.filter((row) => row.taskStatus === "pending" && row.selected);
-  const approvedCount = rows.filter((row) => row.taskStatus === "in_progress").length;
+  const selected = rows.filter(row => canSelectReminder(row) && row.selected);
+  const approvedCount = rows.filter(row => row.taskStatus === "in_progress" && row.dispatchStatus === null).length;
   const total = useMemo(() => selected.reduce((sum, row) => sum + row.amount, 0), [selected]);
   const sample = selected[0] ?? rows.find((row) => row.payer);
   const sampleName = sample?.payer?.payer_first_name ?? "Responsável";
   const [reminderGreeting, reminderClosing] = TEMPLATE_BODY.replace("{{1}}", () => sampleName).split("\n\n");
-  const pilotSelection = date === dayKey() && selected.length === 1 ? selected[0] : null;
+  const scheduleByUnit = new Map(schedules.map(schedule => [schedule.unit_code, schedule]));
+  const pilotHistory = rows.find(row => row.taskId === pilotHistoryTask && row.dispatchStatus !== CLINICORP_REMINDER_EXCLUSION);
+  const selectedForPilot = selected.length === 1 ? selected[0] : pilotHistory;
+  const pilotSelection = date === dayKey() ? selectedForPilot : null;
 
   const toggle = (taskId: number, checked: boolean) => {
     setRows((current) => current.map((row) => (
-      row.taskId === taskId && row.taskStatus === "pending" && row.payer ? { ...row, selected: checked } : row
+      row.taskId === taskId && canSelectReminder(row) ? { ...row, selected: checked } : row
     )));
   };
 
@@ -387,6 +439,9 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               <p className="mt-1 text-xs leading-5 text-[#718078]">
                 Modelo {item.templateName}: {item.templateApproved ? "aprovado" : "ainda não confirmado"}
               </p>
+              <p className="mt-2 border-t border-[#e1e7e1] pt-2 text-xs font-medium leading-5 text-[#52655a]">
+                {scheduleLabel(scheduleByUnit.get(item.code))}
+              </p>
             </article>
           ))}
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
@@ -434,10 +489,13 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
       <section className="surface-card overflow-hidden rounded-[24px]">
         <div className="flex flex-col gap-3 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#192820]">Prévia dos vencimentos de {date ? dateLabel(date) : "uma data selecionada"}</h3>
+            <h3 className="font-display text-lg font-semibold text-[#192820]">Vencimentos de {date ? dateLabel(date) : "uma data selecionada"}</h3>
             <p className="mt-1 text-sm text-[#718078]">
-              A simulação mostra o responsável informado no boleto. Só os contatos confirmados podem ser selecionados.
+              Selecione um boleto pendente com contato confirmado para conferir no Clinicorp.
             </p>
+            {overviewUnavailable && (
+              <p role="status" className="mt-1 text-xs text-[#a05a48]">Não foi possível atualizar os status de envio e as exclusões do Clinicorp.</p>
+            )}
           </div>
           {selected.length > 1 && (
             <Button variant="outline" onClick={() => setRows(current => current.map(row => ({ ...row, selected: false })))}>
@@ -452,6 +510,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             row={pilotSelection}
             date={date}
             attemptedTasks={attemptedTasks.current}
+            onAttempt={setPilotHistoryTask}
           />
         )}
 
@@ -474,15 +533,20 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             </TableHeader>
             <TableBody>
               {rows.map((row) => {
+                const selectable = canSelectReminder(row);
                 const approved = row.taskStatus === "in_progress";
+                const dispatchLabel = row.dispatchStatus && (DISPATCH_STATUS_LABELS[row.dispatchStatus] ?? "Tentativa registrada");
+                const delivered = row.dispatchStatus === "delivered" || row.dispatchStatus === "read";
+                const attention = row.dispatchStatus === CLINICORP_REMINDER_EXCLUSION ||
+                  row.dispatchStatus === "failed" || row.dispatchStatus === "rejected" || row.dispatchStatus === "unconfirmed";
                 return (
                   <TableRow key={row.taskId}>
                     <TableCell className="pl-6">
                       <input
-                        aria-label={row.payer ? `Simular lembrete para ${row.payer.payer_first_name}` : "Contato do responsável não confirmado"}
+                        aria-label={selectable ? `Simular lembrete para ${row.payer?.payer_first_name}` : dispatchLabel || "Lembrete fora da seleção"}
                         type="checkbox"
-                        checked={!approved && row.selected}
-                        disabled={approved || !row.payer}
+                        checked={selectable && row.selected}
+                        disabled={!selectable}
                         onChange={(event) => toggle(row.taskId, event.target.checked)}
                         className="size-4 accent-[#00BF63] disabled:cursor-not-allowed disabled:opacity-40"
                       />
@@ -500,7 +564,11 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                       ) : <span className="text-[#a05a48]">Contato não confirmado</span>}
                     </TableCell>
                     <TableCell>
-                      {approved ? (
+                      {dispatchLabel ? (
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${delivered ? "bg-[#e7f7ee] text-[#26734f]" : attention ? "bg-[#fff1d8] text-[#946614]" : "bg-[#f4f5f2] text-[#66736b]"}`}>
+                          {dispatchLabel}
+                        </span>
+                      ) : approved ? (
                         <span className="inline-flex rounded-full bg-[#e7f7ee] px-2.5 py-1 text-xs font-semibold text-[#26734f]">
                           Aprovado · aguardando envio
                         </span>
@@ -553,10 +621,11 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   );
 }
 
-function ReminderPilot({ row, date, attemptedTasks }: {
+function ReminderPilot({ row, date, attemptedTasks, onAttempt }: {
   row: ReminderRow;
   date: string;
   attemptedTasks: Set<number>;
+  onAttempt(taskId: number): void;
 }) {
   const [report, setReport] = useState<PilotReport | null>(null);
   const [busy, setBusy] = useState(false);
@@ -565,9 +634,9 @@ function ReminderPilot({ row, date, attemptedTasks }: {
   const [sendAfter, setSendAfter] = useState(0);
   const history = report?.history.find(item => item.task_id === row.taskId);
   const checkedStatus = report?.rows.find(item => item.taskId === row.taskId)?.status;
-  const attempted = attemptedTasks.has(row.taskId) || Boolean(history);
+  const attempted = attemptedTasks.has(row.taskId) || Boolean(history ?? row.dispatchStatus);
   const maySend = !attempted && checkedStatus === "ready_preview" && report?.pilotTaskId === row.taskId;
-  const displayedStatus = history?.status ?? checkedStatus;
+  const displayedStatus = history?.status ?? row.dispatchStatus ?? checkedStatus;
 
   useEffect(() => {
     if (!sendAfter) return;
@@ -582,7 +651,10 @@ function ReminderPilot({ row, date, attemptedTasks }: {
       return;
     }
 
-    if (mode === "send") attemptedTasks.add(row.taskId);
+    if (mode === "send") {
+      attemptedTasks.add(row.taskId);
+      onAttempt(row.taskId);
+    }
     if (mode === "simulate" && !attempted) setReport(null);
     setConfirmed(false);
     setError(null);

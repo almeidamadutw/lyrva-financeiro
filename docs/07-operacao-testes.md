@@ -52,6 +52,14 @@ A regressão de escopo verifica os acessos; ela não substitui a conciliação f
 - Rode `node --test tests/whatsapp-reminder-template.test.mjs` com Node.js 22.13 ou posterior. Para verificar o escopo do RPC em PostgreSQL isolado, execute `node tests/run-whatsapp-reminder-template-credentials.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes acima.
 - Confira o [modelo já aprovado em cada unidade](lembretes-vencimento.md#conferência-do-modelo-na-meta) com uma conta autorizada em **Integrações**. Nos **Lembretes de boleto**, confira a prévia do texto e a indicação de imagem. Confira também a recusa sem sessão e o bloqueio de uma unidade sem vínculo com a gestora. O envio permanece em simulação.
 
+## Envio diário de lembretes
+
+1. Rode os testes dos lembretes, incluindo `tests/run-payment-reminder-daily-scheduler.mjs` com o mesmo `LYVRA_PGLITE_MODULE` usado nos testes de PostgreSQL isolado. Verifique o bloqueio quando a frase **não mandar script** está em qualquer nome vindo do Clinicorp, a expiração do token, a reserva concorrente e a janela no fuso de São Paulo.
+2. Aplique primeiro `payment_reminder_daily_dispatch`, depois `schedule_daily_payment_reminders`. Aplique a função `whatsapp-payment-reminders-daily` e a revisão de `whatsapp-payment-reminders` que compartilha a conferência. A tarefa `lyvra_payment_reminders_daily` e as unidades começam desativadas.
+3. Execute `private.enqueue_payment_reminder_daily_request(unidade, 'simulate')` com acesso de manutenção. Consulte a resposta agregada da requisição em `net._http_response` pelo ID retornado. Confira que o histórico de disparos e o número de tentativas seguem iguais. A simulação respeita a pausa do Clinicorp. Um grupo adiado por pausa pode ser consultado depois que a unidade liberar nova leitura.
+4. Registre a autorização de cada unidade em `private.payment_reminder_daily_authorizations` e vincule à configuração em `private.payment_reminder_daily_units`. Use `starts_on` para a primeira data que terá a janela completa a partir das 09h em São Paulo. Ative a tarefa `lyvra_payment_reminders_daily` e confira a programação em **Lembretes de boleto**. Após o primeiro ciclo, consulte as tentativas e a confirmação de entrega registrada pela Meta.
+5. Para pausar a operação, desative a unidade em `private.payment_reminder_daily_units` ou desative `lyvra_payment_reminders_daily` no `pg_cron`. Preserve as reservas, o histórico e o cron do Clinicorp.
+
 ## Homologação de envio interno do WhatsApp
 
 - Aplique as migrações `whatsapp_reminder_internal_tests` e `apply_whatsapp_delivery_status`. Implante `whatsapp-webhook` e `whatsapp-reminder-internal-test`. O retorno da Meta precisa do segredo de aplicativo `META_APP_SECRET` e da assinatura `X-Hub-Signature-256`. A verificação GET existente do webhook continua disponível.

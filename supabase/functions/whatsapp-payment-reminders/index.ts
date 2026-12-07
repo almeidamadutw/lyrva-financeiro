@@ -1,16 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.113.0";
-import { verifyClinicorpCandidates } from "./clinicorp.mjs";
 import { parseReminderRequest, reminderDate, runPaymentReminder, type ReminderCandidate } from "./workflow.ts";
-import { retryAfterSeconds } from "../clinicorp-financial-sync/source-rate.mjs";
-import { uploadReminderImage } from "../whatsapp-reminder-internal-test/media.ts";
-import {
-  confirmApprovedTemplate, openReminderToken, submitReminder, type ReminderCredentials,
-} from "../whatsapp-reminder-internal-test/provider.ts";
-
-const CLINICORP_CREDENTIALS = {
-  sorocaba: ["CLINICORP_SOROCABA_USERNAME", "CLINICORP_SOROCABA_TOKEN"],
-  salto_de_pirapora: ["CLINICORP_SALTO_USERNAME", "CLINICORP_SALTO_TOKEN"],
-} as const;
+import { liveReminderBackends, reminderRpc } from "./live-backends.ts";
 
 const ORIGINS = new Set([
   "https://lyvrafinanceiro.com.br", "https://www.lyvrafinanceiro.com.br", "https://lyvra-financeiro.vercel.app",
@@ -62,89 +52,23 @@ Deno.serve(async request => {
     if (!membership.data) return json({ error: "forbidden" }, 403);
 
     const day = reminderDate();
-    const rpc = async (name: string, args: Record<string, unknown>) => {
-      const { data, error } = await admin.rpc(name, args);
-      if (error) throw new Error(name);
-      return data;
-    };
+    const rpc = reminderRpc(admin);
     const scope = { p_unit_code: input.unit, p_day: day };
     const permitted = await rpc("get_payment_reminder_pilot_task", scope);
-    const pilotTaskId = Number.isSafeInteger(permitted) && input.taskIds.includes(permitted) ? permitted : null;
-
-    const clinicalRequest: typeof fetch = async (address, init) => {
-      if (!await rpc("reserve_payment_reminder_source_read", { p_unit_code: input.unit })) {
-        return new Response(null, { status: 429 });
-      }
-      let response: Response;
-      try {
-        response = await fetch(address, init);
-      } catch (cause) {
-        await rpc("record_payment_reminder_source_result", {
-          p_unit_code: input.unit, p_status: 0, p_retry_after_seconds: null,
-        });
-        throw cause;
-      }
-      const recorded = await rpc("record_payment_reminder_source_result", {
-        p_unit_code: input.unit, p_status: response.status,
-        p_retry_after_seconds: retryAfterSeconds(response.headers.get("retry-after")),
-      });
-      if (recorded !== true) throw new Error("source_read_unconfirmed");
-      return response;
-    };
+    const pilotTaskId = typeof permitted === "number" && Number.isSafeInteger(permitted) && input.taskIds.includes(permitted)
+      ? permitted : null;
 
     const report = await runPaymentReminder(input, pilotTaskId, {
+      ...liveReminderBackends(admin, rpc, input.unit, unitId),
       now: Date.now,
       requestId: () => crypto.randomUUID(),
       list: async () => await rpc("get_payment_reminder_dispatch_candidates", scope) as ReminderCandidate[],
-      verify: async candidates => {
-        const { data: connection, error } = await admin.from("integration_connections")
-          .select("status,non_secret_config").eq("unit_id", unitId).eq("provider", "clinicorp").maybeSingle();
-        const subscriberId = connection?.non_secret_config?.subscriber_id;
-        const [usernameVar, tokenVar] = CLINICORP_CREDENTIALS[input.unit];
-        const username = Deno.env.get(usernameVar)?.trim();
-        const token = Deno.env.get(tokenVar)?.trim();
-        if (error || connection?.status !== "connected" || typeof subscriberId !== "string" ||
-          !subscriberId.trim() || !username || !token) {
-          return new Map(candidates.map(candidate => [candidate.task_id, { reason: "source_unavailable" }]));
-        }
-        return await verifyClinicorpCandidates({
-          subscriberId: subscriberId.trim(), username, token, candidates, request: clinicalRequest,
-        });
-      },
-      prepareChannel: async () => {
-        const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
-        if (!encryptionKey || !Deno.env.get("META_APP_SECRET")) throw new Error("channel_unavailable");
-        const credentials = await rpc("get_whatsapp_reminder_template_credentials", {
-          p_unit_code: input.unit,
-        }) as ReminderCredentials | null;
-        if (!credentials || !/^\d{6,30}$/.test(credentials.waba_id) ||
-          !/^\d{6,30}$/.test(credentials.phone_number_id) || !credentials.template_name ||
-          !credentials.template_language) throw new Error("channel_unavailable");
-        const token = await openReminderToken(encryptionKey, credentials);
-        if (!await confirmApprovedTemplate(credentials, token)) throw new Error("template_not_approved");
-        const { data: image } = await admin.storage.from("whatsapp-reminder-media").download("lembrete-vencimento.png");
-        if (!image) throw new Error("media_unavailable");
-        const mediaId = await uploadReminderImage(image, credentials.phone_number_id, token);
-        return {
-          wabaId: credentials.waba_id, phoneNumberId: credentials.phone_number_id,
-          send: async (recipient, requestId) => {
-            const result = await submitReminder(credentials, token, recipient.phone, requestId, mediaId, recipient.firstName);
-            return result.status === "failed" ? { ...result, status: "rejected" } : {
-              ...result, status: result.status,
-            };
-          },
-        };
-      },
       reserve: async (candidate, recipient, requestId, channel) => await rpc("reserve_payment_reminder_dispatch", {
         p_unit_code: input.unit, p_day: day, p_task_id: candidate.task_id, p_request_id: requestId,
         p_requested_by: actorId, p_waba_id: channel.wabaId, p_phone_number_id: channel.phoneNumberId,
         p_payer_phone: recipient.phone, p_payer_first_name: recipient.firstName,
         p_opt_in_confirmed: input.optInConfirmed,
       }) === true,
-      save: async (requestId, attempt) => await rpc("advance_payment_reminder_dispatch", {
-        p_request_id: requestId, p_status: attempt.status, p_external_message_id: attempt.messageId ?? null,
-        p_error_code: attempt.errorCode ?? null,
-      }),
     });
 
     if (report.status === "send_disabled") return json({ ...report, day, pilotTaskId, history: [] }, 409);
