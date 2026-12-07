@@ -37,8 +37,8 @@ export async function confirmApprovedTemplate(credentials: ReminderCredentials, 
     classifyTemplate(payload.data, credentials.template_name, credentials.template_language) === "approved";
 }
 
-export function reminderTestPayload(
-  credentials: ReminderCredentials, recipient: string, requestId: string, mediaId: string,
+export function reminderPayload(
+  credentials: ReminderCredentials, recipient: string, requestId: string, mediaId: string, firstName: string,
 ) {
   return {
     messaging_product: "whatsapp", recipient_type: "individual", to: recipient,
@@ -47,22 +47,28 @@ export function reminderTestPayload(
       name: credentials.template_name, language: { code: credentials.template_language },
       components: [
         { type: "header", parameters: [{ type: "image", image: { id: mediaId } }] },
-        { type: "body", parameters: [{ type: "text", text: "Equipe" }] },
+        { type: "body", parameters: [{ type: "text", text: firstName }] },
       ],
     },
   };
 }
 
+export function reminderTestPayload(
+  credentials: ReminderCredentials, recipient: string, requestId: string, mediaId: string,
+) {
+  return reminderPayload(credentials, recipient, requestId, mediaId, "Equipe");
+}
+
 type Submission = { status: "accepted" | "failed" | "unconfirmed"; messageId?: string; errorCode?: string };
 
-export async function submitReminderTest(
-  credentials: ReminderCredentials, token: string, recipient: string, requestId: string, mediaId: string,
+export async function submitReminder(
+  credentials: ReminderCredentials, token: string, recipient: string, requestId: string, mediaId: string, firstName: string,
   request: typeof fetch = fetch,
 ): Promise<Submission> {
   try {
     const response = await request(`${GRAPH}/${credentials.phone_number_id}/messages`, {
       method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(reminderTestPayload(credentials, recipient, requestId, mediaId)),
+      body: JSON.stringify(reminderPayload(credentials, recipient, requestId, mediaId, firstName)),
       redirect: "error", signal: AbortSignal.timeout(10000),
     });
     const payload = await response.json().catch(() => null);
@@ -78,6 +84,13 @@ export async function submitReminderTest(
     // A timeout can occur after acceptance. Do not retry the provider request.
   }
   return { status: "unconfirmed", errorCode: "submission_unconfirmed" };
+}
+
+export function submitReminderTest(
+  credentials: ReminderCredentials, token: string, recipient: string, requestId: string, mediaId: string,
+  request: typeof fetch = fetch,
+): Promise<Submission> {
+  return submitReminder(credentials, token, recipient, requestId, mediaId, "Equipe", request);
 }
 
 export function internalRecipient(phone: unknown, sender: unknown) {

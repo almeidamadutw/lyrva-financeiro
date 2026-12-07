@@ -6,7 +6,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | --- | --- | --- |
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | Jornada financeira | Tarefas operacionais por prazo e responsável | Implementada |
-| Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia implementada; simulação com envio bloqueado |
+| Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia e conferência individual para o piloto |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
 | Régua de cobrança | Separar carteiras, contatos, negociações e promessas | Implementada |
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
@@ -18,7 +18,7 @@ Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem 
 
 ### Lembretes de boleto
 
-A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. Marcar ou desmarcar na simulação não grava exclusões nem envia mensagens. O botão permanece bloqueado nesta etapa.
+A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. Com um boleto de hoje selecionado, **Conferir no Clinicorp** consulta a situação e o contato do responsável pelo pagamento. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
 
 O valor continua disponível para conferência interna na tabela. A mensagem ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Veja [a regra e os limites](lembretes-vencimento.md).
 
