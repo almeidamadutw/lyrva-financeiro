@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { normalizeUsername, canManage, corsHeaders, json, hashKey } from "../_shared/access.ts";
 
 import { centralSupportEnabled } from "../_shared/hub-support.ts";
+import { mayUseLyvraSession } from "../_shared/lyvra-hub-access.ts";
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -15,6 +16,7 @@ Deno.serve(async (request) => {
     if (!token) return json({ ok: false, message: "Entre novamente no sistema." }, 401);
     const { data: { user }, error: userError } = await client.auth.getUser(token);
     if (userError || !user) return json({ ok: false, message: "Sessão inválida." }, 401);
+    if (!await mayUseLyvraSession(token)) return json({ ok: false, message: "Entre pelo CEO Club Hub." }, 401);
     // getUser verifies the JWT; a session lookup also rejects revoked sessions.
     const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
     const { data: activeSession, error: sessionError } = await admin.rpc("access_session_active", { p_session_id: claims.session_id, p_user_id: user.id });

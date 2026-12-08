@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.113.0";
 import { checkTemplate } from "./operation.ts";
 import { centralSupportEnabled } from "../_shared/hub-support.ts";
+import { mayUseLyvraSession } from "../_shared/lyvra-hub-access.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -33,6 +34,7 @@ Deno.serve(async request => {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
   const { data: auth, error: authError } = await admin.auth.getUser(bearer);
   if (authError || !auth.user) return respond(origin, {}, 401);
+  if (!await mayUseLyvraSession(bearer)) return respond(origin, {}, 401);
 
   const { data: profile } = await admin.from("profiles").select("role,is_active").eq("user_id", auth.user.id).maybeSingle();
   if (!profile?.is_active || !["suporte", "ceo", "gestora"].includes(profile.role)) return respond(origin, {}, 403);

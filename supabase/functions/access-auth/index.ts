@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { normalizeUsername, corsHeaders, json, hashKey } from "../_shared/access.ts";
+import { hubOnlyAccess } from "../_shared/lyvra-hub-access.ts";
 
-async function findAuthUserByUsername(admin: ReturnType<typeof createClient>, username: string) {
+async function findAuthUserByUsername(admin: Pick<ReturnType<typeof createClient>, "auth">, username: string) {
   for (let page = 1; page <= 5; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
     if (error) return { user: null, error };
@@ -18,6 +19,9 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ ok: false, message: "Método não permitido." }, 405);
   try {
+    const hubOnly = await hubOnlyAccess();
+    if (hubOnly === null) return json({ ok: false, message: "Serviço temporariamente indisponível." }, 503);
+    if (hubOnly) return json({ ok: false, message: "Entre pelo CEO Club Hub." }, 403);
     const body = await request.json();
     const username = normalizeUsername(body.username);
     const action = body.action;

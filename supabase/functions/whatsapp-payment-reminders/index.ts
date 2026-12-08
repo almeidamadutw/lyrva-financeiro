@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.113.0";
 import { parseReminderRequest, reminderDate, runPaymentReminder, type ReminderCandidate } from "./workflow.ts";
 import { liveReminderBackends, reminderRpc } from "./live-backends.ts";
+import { mayUseLyvraSession } from "../_shared/lyvra-hub-access.ts";
 
 const ORIGINS = new Set([
   "https://lyvrafinanceiro.com.br", "https://www.lyvrafinanceiro.com.br", "https://lyvra-financeiro.vercel.app",
@@ -30,6 +31,7 @@ Deno.serve(async request => {
   try {
     const { data: auth, error: authError } = await admin.auth.getUser(bearer);
     if (authError || !auth.user) return json({ error: "unauthorized" }, 401);
+    if (!await mayUseLyvraSession(bearer)) return json({ error: "unauthorized" }, 401);
     const actorId = auth.user.id;
     const raw = await request.text();
     if (raw.length > 8192) return json({ error: "invalid_request" }, 413);

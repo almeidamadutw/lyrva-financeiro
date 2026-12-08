@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { centralSupportEnabled } from "../_shared/hub-support.ts";
+import { mayUseLyvraSession } from "../_shared/lyvra-hub-access.ts";
 
 type Body = { action: "send" | "management_test"; to?: string; access_token?: string };
 
@@ -35,6 +36,7 @@ Deno.serve(async (req) => {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
   const { data: authData, error: authError } = await admin.auth.getUser(token);
   if (authError || !authData.user) return json({ ok: false, message: "Sessão inválida." }, 401);
+  if (!await mayUseLyvraSession(token)) return json({ ok: false, message: "Entre pelo CEO Club Hub." }, 401);
 
   const { data: profile, error: profileError } = await admin
     .from("profiles")

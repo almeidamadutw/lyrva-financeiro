@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mayUseLyvraSession } from "../_shared/lyvra-hub-access.ts";
 
 type UnitCode = "sorocaba" | "salto_de_pirapora";
 type RangeInput = { from: string; to: string };
@@ -114,6 +115,7 @@ Deno.serve(async (req) => {
 
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ ok: false, message: "Sessão inválida." }, 401);
+    if (!await mayUseLyvraSession(token)) return reply({ ok: false, message: "Entre pelo CEO Club Hub." }, 401);
     userId = authData.user.id;
 
     const { data: profile, error: profileError } = await admin
