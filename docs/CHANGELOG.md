@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-08 — Disparo de lembretes no vencimento
+
+- O banco aceita o token de envio que o agendador gera para cada unidade. A identificação de um boleto específico fica reservada aos testes de conferência. [Migração](../supabase/migrations/20261208180155_allow_untargeted_daily_reminder_token.sql).
+- A primeira execução das duas unidades ficou programada para 09/12 às 09h, no horário de São Paulo. O bloqueio **não mandar script** segue aplicado ao nome do paciente e do responsável no Clinicorp. A validação cobriu as duas unidades em uma fila HTTP simulada e os testes de exclusão e conferência.
+
 ## 2026-12-08 — Entrada do LYVRA pelo Hub para homologação
 
 - As rotas de entrada do Hub abrem o painel com o perfil e as unidades já autorizados no LYVRA. A migração mantém o login local disponível enquanto os vínculos operacionais são aprovados e testados.

@@ -34,7 +34,13 @@ try {
     create table private.payment_reminder_daily_checks (unit_id bigint, task_id bigint, due_date date, outcome text, reason text);
 
     create function private.payment_reminder_daily_available(text, date) returns boolean language sql
-    as 'select exists (select 1 from private.payment_reminder_daily_units where unit_id = 1 and enabled)';
+    as 'select exists (
+      select 1
+      from private.payment_reminder_daily_units config
+      join public.units unit on unit.id = config.unit_id
+      where unit.code = $1 and unit.is_active and config.enabled
+        and config.authorization_id is not null and $2 >= config.starts_on
+    )';
     create function private.payment_reminder_daily_excluded(text) returns boolean language sql
     as 'select coalesce($1, '''') like ''%não mandar script%''';
     create function private.has_unit_access(bigint) returns boolean language sql as 'select $1 = 1';
@@ -60,6 +66,9 @@ try {
   await db.exec(await readFile(new URL(
     "../supabase/migrations/20261207184642_schedule_daily_payment_reminders.sql", import.meta.url,
   ), "utf8"));
+  await db.exec(await readFile(new URL(
+    "../supabase/migrations/20261208180155_allow_untargeted_daily_reminder_token.sql", import.meta.url,
+  ), "utf8"));
   const [cron] = await query("select active from cron.job");
   assert.equal(cron.active, false);
 
@@ -72,8 +81,8 @@ try {
   assert.deepEqual(request.body, { mode: "simulate", task_id: 42, unit_code: "sorocaba" });
   assert.deepEqual(await query("select octet_length(token_hash) as bytes from private.payment_reminder_daily_tokens"), [{ bytes: 32 }]);
 
-  const consume = async (unit, mode, taskId) => (await query(
-    "select public.consume_payment_reminder_daily_token($1, $2, $3, $4) as ok", [token, unit, mode, taskId],
+  const consume = async (unit, mode, taskId, tokenToConsume = token) => (await query(
+    "select public.consume_payment_reminder_daily_token($1, $2, $3, $4) as ok", [tokenToConsume, unit, mode, taskId],
   ))[0].ok;
   await db.exec("set role authenticated");
   await assert.rejects(consume("sorocaba", "simulate", 42), error => error.code === "42501");
@@ -97,7 +106,33 @@ try {
     [expiringRequest.headers.Authorization.slice("Bearer ".length)],
   ), [{ ok: false }]);
 
-  console.log("Agendamento desligado por padrão, escopo, expiração, consumo único e acesso testados.");
+  const units = ["sorocaba", "salto_de_pirapora"];
+  const enqueue = async (unit, taskId = null) => (await query(
+    "select private.enqueue_payment_reminder_daily_request($1, 'send', $2) as id", [unit, taskId],
+  ))[0].id;
+  const requestCount = async () => (await query("select count(*)::int as total from net.requests"))[0].total;
+  const before = await requestCount();
+
+  await db.exec(`update private.payment_reminder_daily_units set enabled = true, authorization_id = 10,
+    starts_on = (now() at time zone 'America/Sao_Paulo')::date + 1`);
+  for (const unit of units) assert.equal(await enqueue(unit), null);
+  assert.equal(await requestCount(), before);
+
+  // Exercise the first eligible run using only the database's mock HTTP queue.
+  await db.exec(`update private.payment_reminder_daily_units
+    set starts_on = (now() at time zone 'America/Sao_Paulo')::date`);
+  for (const unit of units) {
+    assert.equal(await enqueue(unit, 42), null);
+    const id = await enqueue(unit);
+    const [queued] = await query("select headers, body from net.requests where id = $1", [id]);
+    assert.deepEqual(queued.body, { mode: "send", unit_code: unit });
+    const queuedToken = queued.headers.Authorization.slice("Bearer ".length);
+    assert.equal(await consume(unit, "simulate", null, queuedToken), false);
+    assert.equal(await consume(unit, "send", null, queuedToken), true);
+    assert.equal(await consume(unit, "send", null, queuedToken), false);
+  }
+  assert.equal(await requestCount(), before + units.length);
+  console.log("Agendamento, janela, autorização, consumo único e fila HTTP simulada testados.");
 } finally {
   await db.close();
 }
