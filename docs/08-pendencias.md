@@ -17,7 +17,7 @@ A aba cobre folha mensal por unidade e profissional, regras versionadas, cálcul
 
 | Item | Estado | Próxima ação |
 | --- | --- | --- |
-| Migração final do suporte do LYVRA para o Hub | API e controles implementados | Homologar conexão na Meta, sincronização no Clinicorp e entrada de contas comuns pelo Hub. Ativar os controles de migração depois das verificações. |
+| Entrada operacional do LYVRA pelo Hub | Rotas de entrada e painel, ponte nativa e migração de homologação implementadas | Vincular os perfis ativos mediante aprovação, validar uma sessão de produção e proteger os serviços dependentes antes de desligar o login local. |
 | Ordem de nomes no uso diário | A ordem alfabética está implementada nas listas de pacientes, acessos e profissionais de Diárias. Na cobrança, vale entre casos com as mesmas prioridades. | Conferir a navegação com os perfis autorizados. |
 | Novos tipos na fila de aprovações | Diárias disponíveis | Integrar outros fluxos conforme suas regras de aprovação entrarem em operação |
 | Regra de lembretes no dia do vencimento | Simulação usa o responsável pelo pagamento do título exato. Regra validada nas duas unidades | Acompanhar baixas e contatos antes da ativação dos avisos. Ver [especificação](lembretes-vencimento.md) |

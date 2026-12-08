@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getLyvraUserId, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 
 type PaidBoleto = Database["public"]["Functions"]["get_fiscal_paid_boleto_queue"]["Returns"][number];
@@ -111,13 +111,13 @@ function RegisterDeliveryDialog({ row, onClose, onRegistered }: { row: PaidBolet
     try {
       const supabase = getSupabaseBrowserClient();
       if (!proof.current) {
-        const { data, error: userError } = await supabase.auth.getUser();
-        if (userError || !data.user) {
+        const userId = await getLyvraUserId();
+        if (!userId) {
           setError("Entre novamente para registrar o envio.");
           return;
         }
         proof.current = {
-          path: `${data.user.id}/${row.installment_id}/${crypto.randomUUID()}.${allowedProofTypes[file.type]}`,
+          path: `${userId}/${row.installment_id}/${crypto.randomUUID()}.${allowedProofTypes[file.type]}`,
           uploaded: false,
         };
         setProofLocked(true);

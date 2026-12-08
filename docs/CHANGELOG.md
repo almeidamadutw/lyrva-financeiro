@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-08 — Entrada do LYVRA pelo Hub para homologação
+
+- As rotas de entrada do Hub abrem o painel com o perfil e as unidades já autorizados no LYVRA. A migração mantém o login local disponível enquanto os vínculos operacionais são aprovados e testados.
+- Os testes locais passaram para build Next e Vinext, código Deno da ponte, redirecionamentos, PKCE com provedor simulado, revogação e isolamento das permissões em PostgreSQL. A verificação estática preexistente de ordenação de renegociados continua pendente.
+
 ## 2026-12-07 — Rotina diária de lembretes no vencimento
 
 - A rotina processa boletos abertos às 09h de São Paulo, de acordo com o limite da consulta do Clinicorp. A configuração por unidade define a primeira data e a janela de processamento.

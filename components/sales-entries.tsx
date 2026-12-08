@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getLyvraAccessToken } from "@/lib/supabase/client";
 
 type Sale = {
   id: string;
@@ -33,13 +33,13 @@ const day = (value: string) => dateFormat.format(new Date(`${value}T12:00:00Z`))
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format();
 
 async function request<T>(body: Record<string, unknown>, signal?: AbortSignal) {
-  const { data, error } = await getSupabaseBrowserClient().auth.getSession();
-  if (error || !data.session) throw new Error("Entre novamente para consultar os recebimentos.");
+  const accessToken = await getLyvraAccessToken();
+  if (!accessToken) throw new Error("Entre novamente para consultar os recebimentos.");
   let response: Response;
   try {
     response = await fetch(gateway, {
       method: "POST",
-      headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal,
       cache: "no-store",

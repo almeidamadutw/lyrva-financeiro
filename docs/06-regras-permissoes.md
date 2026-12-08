@@ -46,6 +46,10 @@ Consulte [as permissões, os critérios e a trilha de auditoria](entrada-de-vend
 
 ## Central de Suporte do CEO Club Hub
 
+O acesso operacional pelo Hub troca um código de uso único por uma sessão do LYVRA, preservando o UUID nativo usado na auditoria. O LYVRA confere o perfil ativo e a correspondência de papel e unidades antes de abrir o painel. A sessão local permanece vinculada ao acesso do Hub, com renovação curta e revogação local. O navegador recebe somente o token de acesso temporário para consultas autorizadas ao Supabase.
+
+Durante a homologação, as contas legadas continuam disponíveis. O corte exige vínculos aprovados para os perfis ativos, teste com uma sessão real e a mesma verificação de sessão nos serviços que utilizam o token do LYVRA fora do PostgREST.
+
 O servidor da Central valida a sessão ativa do suporte. O LYVRA verifica uma credencial dedicada da Central e aplica o escopo de unidades a cada ação. A referência do operador identifica a conta do Hub. O teste interno exige as duas unidades porque o envio usa o contato comercial da outra unidade. O destinatário, o conteúdo e o arquivo são definidos no servidor. Os papéis operacionais do financeiro continuam próprios do LYVRA.
 
 Convite e recuperação de contas operacionais pelo Hub exigem um chamado aprovado em execução para o mesmo usuário e as unidades solicitadas. A ação e o resultado são registrados no chamado. Os códigos continuam restritos à caixa responsável pela unidade. O usuário conclui a ativação ou troca de senha na área de acesso do Hub.

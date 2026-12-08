@@ -89,3 +89,9 @@ Use dados fictícios de duas unidades. Na Régua, abra cada aba e baixe o PDF co
 5. Depois da publicação da Central, publique o LYVRA. Confira os redirecionamentos de `/suporte`, `/acessos`, `/integracoes`, `/ativar-acesso`, `/nova-senha` e `/meta-whatsapp-review`. Atualize os links dos modelos de convite e de recuperação no Supabase Auth. Publique as Edge Functions legadas atualizadas com `LYVRA_CENTRAL_SUPPORT_ENABLED=true` para impedir o uso técnico direto dos controles migrados.
 
 A rotina automática de importação e o webhook continuam sob os respectivos projetos Supabase. A conexão e os envios da Meta são homologados separadamente do build e da leitura de status.
+
+## Abertura do painel pelo CEO Club Hub
+
+`/hub/entrar` encaminha à autenticação central com PKCE. A função `lyvra-hub-native` valida a autorização do Hub e abre a sessão nativa. `/hub/callback` retorna ao painel. A conferência de sessão ocorre nas rotas privadas antes de fornecer ao navegador o token temporário usado pelo Supabase.
+
+O modo de homologação instala a migração com `private.lyvra_hub_cutover.required = false`. Confira o redirecionamento, a sessão real em um perfil autorizado e suas unidades, a revogação e os fluxos de notas fiscais, recebimentos e cobrança. O corte do login local fica pendente enquanto houver contas operacionais sem vínculo aprovado ou serviços dependentes que ainda aceitem sessões legadas. A homologação do acesso independe da rotina de lembretes.

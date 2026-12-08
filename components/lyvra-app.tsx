@@ -96,7 +96,7 @@ import { ClinicorpSyncStatus } from "@/components/clinicorp-sync-status";
 import { FinancialNotifications } from "@/components/financial-notifications";
 import { DueTaskAlert } from "@/components/due-task-alert";
 import { PaymentReminderReview } from "@/components/payment-reminder-review";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClient, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const CollectionAnalyticsView = dynamic(
@@ -340,7 +340,7 @@ function LoginScreen({ onLogin }: { onLogin: (username: string, password: string
   );
 }
 
-export function LyvraApp() {
+export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [professionalPayAccess, setProfessionalPayAccess] = useState<{ userId: string; units: ProfessionalPayUnit[] }>();
@@ -530,8 +530,23 @@ export function LyvraApp() {
 
   useEffect(() => {
     let active = true;
-    const supabase = getSupabaseBrowserClient();
+    configureHubAccess(hubManaged);
+    if (hubManaged) {
+      void getHubBrowserSession().then(async session => {
+        const account = session && await loadProfile(session.subject);
+        if (!active) return;
+        if (!account) {
+          window.location.replace("/hub/indisponivel");
+          return;
+        }
+        setCurrentUser(account);
+        setView(defaultViewFor(account));
+        setAuthReady(true);
+      }).catch(() => { if (active) window.location.replace("/hub/indisponivel"); });
+      return () => { active = false; };
+    }
 
+    const supabase = getLegacySupabaseBrowserClient();
     const initialize = async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
@@ -562,7 +577,7 @@ export function LyvraApp() {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [hubManaged, loadProfile]);
 
   useEffect(() => {
     if (!currentUser || currentUser.operationalArea === "support" || view !== "dashboard") return;
@@ -619,7 +634,7 @@ export function LyvraApp() {
   const unitFilter = <UnitSelect value={unit} onChange={setUnit} />;
 
   const login = async (username: string, password: string) => {
-    const supabase = getSupabaseBrowserClient();
+    const supabase = getLegacySupabaseBrowserClient();
     let session;
     try {
       const result = await accessAuth({ action: "login", username, password });
@@ -641,7 +656,13 @@ export function LyvraApp() {
   };
 
   const logout = async () => {
-    await getSupabaseBrowserClient().auth.signOut();
+    if (hubManaged) {
+      await fetch("/api/hub/logout", { method: "POST", cache: "no-store" }).catch(() => {});
+      configureHubAccess(false);
+      window.location.replace("https://cc-one-hub.vercel.app/espaco/");
+      return;
+    }
+    await getLegacySupabaseBrowserClient().auth.signOut();
     setCurrentUser(null);
     setProfessionalPayAccess(undefined);
     setPatients([]);
@@ -653,7 +674,8 @@ export function LyvraApp() {
     return <main className="login-shell grid place-items-center"><LoaderCircle className="size-7 animate-spin text-[#00BF63]" /><span className="sr-only">Carregando LYVRA</span></main>;
   }
 
-  if (!currentUser) return <LoginScreen onLogin={login} />;
+  if (!currentUser && !hubManaged) return <LoginScreen onLogin={login} />;
+  if (!currentUser) return <main className="login-shell grid place-items-center"><a href="/hub/indisponivel">Reabrir pelo Hub</a></main>;
 
   if (supportOnly) return <main className="login-shell grid place-items-center"><a href={hubSupportUrl("tickets")} target="_top">Abrir CEO Club Hub</a></main>;
 
@@ -708,7 +730,7 @@ export function LyvraApp() {
           <div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.045] p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-1">
             <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00BF63] text-xs font-bold text-[#10221f]">{userInitials}</div>
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-medium text-white">{currentUser.name}</p><p className="truncate text-xs text-white/42">{areaLabels[currentUser.operationalArea]}</p></div>
-            <Button onClick={logout} variant="ghost" size="icon-sm" className="rounded-lg text-white/35 hover:bg-white/10 hover:text-white" aria-label="Sair do LYVRA"><LogOut /></Button>
+            <Button onClick={logout} variant="ghost" size="icon-sm" className="rounded-lg text-white/35 hover:bg-white/10 hover:text-white" aria-label={hubManaged ? "Voltar ao CEO Club Hub" : "Sair do LYVRA"}><LogOut /></Button>
           </div>
         </SidebarFooter>
       </Sidebar>
