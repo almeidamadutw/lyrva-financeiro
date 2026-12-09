@@ -94,4 +94,8 @@ A rotina automática de importação e o webhook continuam sob os respectivos pr
 
 `/hub/entrar` encaminha à autenticação central com PKCE. A função `lyvra-hub-native` valida a autorização do Hub e abre a sessão nativa. `/hub/callback` retorna ao painel. A conferência de sessão ocorre nas rotas privadas antes de fornecer ao navegador o token temporário usado pelo Supabase.
 
+Na área de trabalho, o Hub abre o painel do LYVRA dentro da própria página. O início incorporado envia o desafio PKCE ao Hub e usa cookies de fluxo e sessão particionados, reservados a essa modalidade. O painel permite incorporação apenas pela origem HTTPS de produção do Hub. O retorno para a área de trabalho e as ações de suporte usam essa mesma origem.
+
+Aplique a [migração de provisionamento](../supabase/migrations/20261209145021_lyvra_hub_finish_profiles_after_auth_metadata.sql) antes de testar o primeiro acesso a partir do Hub. Ela confirma o vínculo administrativo depois de o Supabase Auth gravar os metadados da conta. Valide a abertura pelo Hub em um navegador com suporte a cookies particionados, o acesso às unidades aprovadas, o retorno à área de trabalho e a revogação da sessão.
+
 O modo de homologação instala a migração com `private.lyvra_hub_cutover.required = false`. Confira o redirecionamento, a sessão real em um perfil autorizado e suas unidades, a revogação e os fluxos de notas fiscais, recebimentos e cobrança. O corte do login local fica pendente enquanto houver contas operacionais sem vínculo aprovado ou serviços dependentes que ainda aceitem sessões legadas. A homologação do acesso independe da rotina de lembretes.

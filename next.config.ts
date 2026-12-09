@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
+import { hubFrameAncestors } from "./lib/hub-support";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async headers() {
+    return ["/painel", "/hub/indisponivel"].map(source => ({
+      source,
+      headers: [{ key: "Content-Security-Policy", value: hubFrameAncestors }],
+    }));
+  },
 };
 
 export default nextConfig;

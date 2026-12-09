@@ -1,4 +1,6 @@
-const origin = "https://cc-one-hub.vercel.app";
+export const hubOrigin = "https://cc-one-hub.vercel.app";
+export const hubWorkspace = hubOrigin + "/espaco/";
+export const hubFrameAncestors = "frame-ancestors " + hubOrigin;
 const paths = {
   tickets: "/suporte/?aba=chamados&sistema=lyrva",
   newTicket: "/suporte/?novo=1&sistema=lyrva",
@@ -11,7 +13,13 @@ const paths = {
 type Destination = keyof typeof paths;
 
 export function hubSupportUrl(destination: Destination) {
-  return origin + paths[destination];
+  return hubOrigin + paths[destination];
+}
+
+export function notifyHub(action: "ready" | "workspace" | "support" | "tickets" | "unavailable") {
+  if (typeof window === "undefined" || window.parent === window) return false;
+  window.parent.postMessage({ type: "ceo-club-hub:" + action }, hubOrigin);
+  return true;
 }
 
 const formerPaths: Record<string, Destination> = {

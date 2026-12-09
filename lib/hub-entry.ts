@@ -4,12 +4,14 @@ import { cookies } from "next/headers";
 
 import { projectUrl, publishableKey } from "@/lib/supabase/config";
 import { opaque, record, sessionCookie } from "../supabase/functions/_shared/lyvra-hub-protocol";
+import { hubOrigin } from "./hub-support";
 
-const origin = "https://cc-one-hub.vercel.app";
-export const hubWorkspace = origin + "/espaco/";
+export const embeddedFlowCookie = "__Host-lyvra-hub-embedded-flow";
+export const embeddedSessionCookie = "__Host-lyvra-hub-embedded-session";
+export { hubWorkspace } from "./hub-support";
 
 export function hubAuthorize() {
-  return new URL("/api/hub", origin);
+  return new URL("/api/hub", hubOrigin);
 }
 
 export async function hubOnly() {
@@ -25,9 +27,17 @@ export async function hubOnly() {
   }
 }
 
+export async function readHubSession() {
+  const cookieStore = await cookies();
+  for (const name of [embeddedSessionCookie, sessionCookie]) {
+    const token = cookieStore.get(name)?.value;
+    if (token && opaque.test(token)) return { name, token };
+  }
+  return null;
+}
+
 export async function storedHubSession() {
-  const token = (await cookies()).get(sessionCookie)?.value;
-  return token && opaque.test(token) ? token : null;
+  return (await readHubSession())?.token ?? null;
 }
 
 export async function callHubBridge(body: object) {
@@ -44,5 +54,16 @@ export async function callHubBridge(body: object) {
 }
 
 export const hubCookieOptions = { httpOnly: true, sameSite: "lax", secure: true, path: "/" } as const;
+
+export function setEmbeddedCookie(
+  response: Response,
+  name: typeof embeddedFlowCookie | typeof embeddedSessionCookie,
+  value: string,
+  maxAge: number,
+) {
+  // The Vinext cookie serializer does not preserve the Partitioned attribute.
+  response.headers.append("Set-Cookie",
+    `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None; Partitioned`);
+}
 
 export const hubPrivateHeaders = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };

@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-09 — Painel do LYVRA na área de trabalho do Hub
+
+- As [rotas de entrada e retorno](../app/hub) abrem o painel dentro do CEO Club Hub com PKCE e cookies particionados. O [provisionamento](../supabase/migrations/20261209145021_lyvra_hub_finish_profiles_after_auth_metadata.sql) confirma o vínculo após o Supabase Auth gravar os metadados administrativos.
+- Validados builds Next.js e Vinext, cabeçalhos do Next.js local, testes de rotas com troca simulada e provisionamento em PostgreSQL isolado. O teste preexistente de ordenação de renegociados continua falhando.
+
 ## 2026-12-08 — Disparo de lembretes no vencimento
 
 - O banco aceita o token de envio que o agendador gera para cada unidade. A identificação de um boleto específico fica reservada aos testes de conferência. [Migração](../supabase/migrations/20261208180155_allow_untargeted_daily_reminder_token.sql).

@@ -1,7 +1,7 @@
 "use client";
 
 import { accessAuth } from "@/lib/access-auth";
-import { hubSupportUrl } from "@/lib/hub-support";
+import { hubSupportUrl, hubWorkspace, notifyHub } from "@/lib/hub-support";
 import { comparePersonNames } from "@/lib/person-name-order";
 import { SalesEntries } from "@/components/sales-entries";
 import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
@@ -542,6 +542,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         setCurrentUser(account);
         setView(defaultViewFor(account));
         setAuthReady(true);
+        notifyHub("ready");
       }).catch(() => { if (active) window.location.replace("/hub/indisponivel"); });
       return () => { active = false; };
     }
@@ -628,7 +629,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const supportAccount = currentUser ? isSupportUser(currentUser) : false;
   const supportOnly = supportAccount && professionalPayAccess?.userId === currentUser?.id && !professionalPayAccess?.units.length;
   useEffect(() => {
-    if (supportOnly) window.open(hubSupportUrl("tickets"), "_top");
+    if (supportOnly && !notifyHub("tickets")) window.location.replace(hubSupportUrl("tickets"));
   }, [supportOnly]);
 
   const unitFilter = <UnitSelect value={unit} onChange={setUnit} />;
@@ -659,7 +660,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     if (hubManaged) {
       await fetch("/api/hub/logout", { method: "POST", cache: "no-store" }).catch(() => {});
       configureHubAccess(false);
-      window.location.replace("https://cc-one-hub.vercel.app/espaco/");
+      if (!notifyHub("workspace")) window.location.replace(hubWorkspace);
       return;
     }
     await getLegacySupabaseBrowserClient().auth.signOut();
@@ -677,7 +678,11 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   if (!currentUser && !hubManaged) return <LoginScreen onLogin={login} />;
   if (!currentUser) return <main className="login-shell grid place-items-center"><a href="/hub/indisponivel">Reabrir pelo Hub</a></main>;
 
-  if (supportOnly) return <main className="login-shell grid place-items-center"><a href={hubSupportUrl("tickets")} target="_top">Abrir CEO Club Hub</a></main>;
+  if (supportOnly) return (
+    <main className="login-shell grid place-items-center">
+      <a href={hubSupportUrl("tickets")} onClick={event => { if (notifyHub("tickets")) event.preventDefault(); }}>Abrir CEO Club Hub</a>
+    </main>
+  );
 
   const allowedViews = allowedViewsFor(currentUser);
   const professionalPayUnits = professionalPayAccess?.userId === currentUser.id ? professionalPayAccess.units : [];
@@ -726,7 +731,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter className="p-3">
-          <a href={hubSupportUrl("newTicket")} target="_top" className="px-1 text-xs text-white/75 hover:text-white group-data-[collapsible=icon]:hidden">Falar com suporte</a>
+          <a href={hubSupportUrl("newTicket")} onClick={event => { if (notifyHub("support")) event.preventDefault(); }} className="px-1 text-xs text-white/75 hover:text-white group-data-[collapsible=icon]:hidden">Falar com suporte</a>
           <div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.045] p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-1">
             <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00BF63] text-xs font-bold text-[#10221f]">{userInitials}</div>
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-medium text-white">{currentUser.name}</p><p className="truncate text-xs text-white/42">{areaLabels[currentUser.operationalArea]}</p></div>
