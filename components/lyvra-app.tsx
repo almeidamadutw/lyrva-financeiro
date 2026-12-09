@@ -3,7 +3,6 @@
 import { accessAuth } from "@/lib/access-auth";
 import { hubSupportUrl, hubWorkspace, notifyHub } from "@/lib/hub-support";
 import { comparePersonNames } from "@/lib/person-name-order";
-import { SalesEntries } from "@/components/sales-entries";
 import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -90,14 +89,17 @@ import {
 } from "@/components/ui/table";
 import { Toaster } from "@/components/ui/sonner";
 import { LYVRA_ICON_DATA_URL } from "@/lib/lyvra-icon-data";
-import { CollectionsJourney } from "@/components/collections-journey";
-import { FinancialJourney } from "@/components/financial-journey";
 import { ClinicorpSyncStatus } from "@/components/clinicorp-sync-status";
 import { FinancialNotifications } from "@/components/financial-notifications";
 import { DueTaskAlert } from "@/components/due-task-alert";
-import { PaymentReminderReview } from "@/components/payment-reminder-review";
 import { configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClient, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
+
+const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
+const SalesEntries = dynamic(() => import("@/components/sales-entries").then((module) => module.SalesEntries), { loading: loadingView });
+const CollectionsJourney = dynamic(() => import("@/components/collections-journey").then((module) => module.CollectionsJourney), { loading: loadingView });
+const FinancialJourney = dynamic(() => import("@/components/financial-journey").then((module) => module.FinancialJourney), { loading: loadingView });
+const PaymentReminderReview = dynamic(() => import("@/components/payment-reminder-review").then((module) => module.PaymentReminderReview), { loading: loadingView });
 
 const CollectionAnalyticsView = dynamic(
   () => import("@/components/collection-analytics").then((module) => module.CollectionAnalyticsView),
@@ -355,30 +357,21 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
 
   const loadProfile = useCallback(async (userId: string): Promise<UserAccount | null> => {
     const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("user_id", userId)
-      .single();
-
-    if (error || !data?.is_active) return null;
-
-    const { data: collectionUnits, error: collectionUnitsError } = await supabase
-      .from("units")
-      .select("id")
-      .eq("collection_assignee_user_id", userId)
-      .eq("is_active", true)
-      .limit(1);
-
-    if (collectionUnitsError) return null;
+    const [profile, collectionAssignment] = await Promise.all([
+      supabase.from("profiles").select("*").eq("user_id", userId).single(),
+      supabase.from("units").select("id").eq("collection_assignee_user_id", userId).eq("is_active", true).limit(1),
+    ]);
+    const data = profile.data;
+    if (profile.error || !data?.is_active || collectionAssignment.error) return null;
+    const canManageCollections = Boolean(collectionAssignment.data?.length);
 
     return {
       id: data.user_id,
       name: data.full_name,
       email: data.email,
       role: data.role as Role,
-      operationalArea: (((data as unknown as { operational_area?: OperationalArea }).operational_area) ?? (data.role === "suporte" ? "support" : ["gestora", "ceo"].includes(data.role) ? "management" : Boolean(collectionUnits?.length) ? "collections" : "none")),
-      canManageCollections: Boolean(collectionUnits?.length),
+      operationalArea: (((data as unknown as { operational_area?: OperationalArea }).operational_area) ?? (data.role === "suporte" ? "support" : ["gestora", "ceo"].includes(data.role) ? "management" : canManageCollections ? "collections" : "none")),
+      canManageCollections,
     };
   }, []);
 

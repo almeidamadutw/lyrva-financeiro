@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-09 — Carregamento do painel do LYVRA
+
+- O [painel](../components/lyvra-app.tsx) consulta o perfil e a atribuição de cobrança em paralelo e baixa quatro telas quando são exibidas. No build Next.js, o JavaScript inicial de `/painel` passou de 755.760 para 634.344 bytes.
+- Validados os builds Next.js e Vinext e os testes de sessão no Hub e fora dele. A suíte continua com a falha preexistente de ordenação de renegociados.
+
 ## 2026-12-09 — Painel do LYVRA na área de trabalho do Hub
 
 - As [rotas de entrada e retorno](../app/hub) abrem o painel dentro do CEO Club Hub com PKCE e cookies particionados. O [provisionamento](../supabase/migrations/20261209145021_lyvra_hub_finish_profiles_after_auth_metadata.sql) confirma o vínculo após o Supabase Auth gravar os metadados administrativos.

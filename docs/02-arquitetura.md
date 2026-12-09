@@ -30,6 +30,7 @@ tests/                          # testes automáticos
 ```
 
 ## Separação de responsabilidades
+- O painel consulta o perfil ativo e a atribuição da régua de cobrança em paralelo, após obter a sessão. **Entrada de Vendas**, **Jornada financeira**, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
 - A fila de notas fiscais e os contadores do painel são carregados ao abrir **Visão geral** ou **Notas fiscais**. A atualização periódica acompanha a tela visível e agrupa os eventos de foco enquanto há uma leitura em andamento.
 - Frontend apresenta tarefas/estados; não deve ser fonte autoritativa de baixa.
 - Backend/banco controla elegibilidade, identidade do título, pagamentos e acesso.
