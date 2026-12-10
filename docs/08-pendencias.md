@@ -2,12 +2,13 @@
 
 ## Diárias / Pagamentos de Profissionais
 
-A aba cobre folha mensal por unidade e profissional, regras versionadas, cálculo de entregas e procedimentos por item, conferência manual das assinaturas, bloqueio de duplicidade, registro do pagamento por dia e histórico.
+A aba cobre folha mensal por unidade e profissional, assinatura de presença no tablet, regras versionadas, cálculo de entregas e procedimentos por item, conferência financeira, bloqueio de duplicidade, registro do pagamento por dia e histórico.
 
 | Item | Estado |
 | --- | --- |
 | Desempenho da régua e da conciliação | Manutenção automática ajustada para tarefas e casos de cobrança | Medir a fila por unidade após o autovacuum e investigar a conciliação e o filtro de vencimento com planos de execução. |
 | Relatórios PDF da folha e do resumo por profissional | Implementados. Uso descrito em [Telas e funcionalidades](04-funcionalidades.md#baixar-relatórios-financeiros) |
+| Assinatura de presença no tablet | Implementada no código. A conferência no tablet da clínica faz parte da [homologação](07-operacao-testes.md#assinatura-de-presença-no-tablet). |
 | Cadastro da tabela aprovada por unidade e vigência | A configurar no ambiente da clínica |
 | Agenda ou cadastro de profissionais do Clinicorp como referência | Evolução futura |
 | Anexar folha digitalizada ou comprovante | Evolução futura. A interface guarda referência textual do comprovante |

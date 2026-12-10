@@ -36,6 +36,7 @@ export type ProfessionalAttendance = {
   service_kind: ProfessionalServiceKind
   professional_signed: boolean
   finance_signed: boolean
+  tablet_signed_at: string | null
   notes: string | null
   rule_id: number | null
   amount_cents: number | null
@@ -58,7 +59,7 @@ type ProfessionalAttendanceHistory = {
   attendance_id: number
   actor_name: string
   occurred_at: string
-  snapshot: ProfessionalAttendance & { approval_event?: "approved" }
+  snapshot: ProfessionalAttendance & { approval_event?: "approved"; signature_event?: "tablet_signed" }
 }
 export type PendingProfessionalPayApproval = {
   id: number
@@ -2010,6 +2011,14 @@ export type Database = {
       save_professional_attendance: {
         Args: { p_unit_id: number; p_action: "pending" | "validate" | "pay" | "reopen" | "cancel"; p_input: Json }
         Returns: number
+      }
+      record_professional_attendance_signature: {
+        Args: { p_unit_id: number; p_professional_id: number; p_work_date: string; p_signature_data_url: string }
+        Returns: ProfessionalAttendance
+      }
+      get_professional_attendance_signature: {
+        Args: { p_unit_id: number; p_attendance_id: number }
+        Returns: string | null
       }
       get_clinicorp_case_verification: {
         Args: { p_case_id: number }

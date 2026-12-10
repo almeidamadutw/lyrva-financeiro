@@ -48,7 +48,9 @@ Tela da direção e das gestoras para revisar os lançamentos que exigem decisã
 
 ### Diárias
 
-A tela mostra os dias da competência por profissional e unidade. Permite cadastrar regras, salvar pendências, validar o comparecimento com as duas assinaturas, registrar o pagamento já efetuado e consultar o histórico do dia. O resumo mostra **A pagar na unidade** e **A pagar para o profissional** em cartões separados. O valor pago ao profissional aparece abaixo do filtro individual.
+A tela mostra os dias da competência por profissional e unidade. Permite cadastrar regras, registrar o comparecimento, conferir o valor, registrar o pagamento já efetuado e consultar o histórico do dia. O resumo mostra **A pagar na unidade** e **A pagar para o profissional** em cartões separados. O valor pago ao profissional aparece abaixo do filtro individual.
+
+**Assinar diária** permite ao profissional assinar com o dedo ou a caneta no tablet. O LYVRA atualiza a folha com **Presença confirmada** e deixa o lançamento pendente de conferência pelo financeiro. Abra **Ver dia** e clique em **Ver assinatura** para consultar a imagem. Uma pendência que ainda precisa do visto do profissional mostra **Aguardando assinatura**. A conferência pela folha física também está disponível.
 
 O cadastro é feito uma vez por unidade e continua disponível nas próximas competências. **Arquivar profissional** retira o cadastro da lista ativa. **Arquivados** permite abrir as folhas anteriores, concluir lançamentos existentes e reativar o cadastro quando necessário. Os totais da unidade incluem os lançamentos dos profissionais arquivados.
 

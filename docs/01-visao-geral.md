@@ -13,7 +13,7 @@ Acompanhar obrigações financeiras das unidades Sorocaba e Salto de Pirapora, i
 - O LYVRA organiza obrigações e apresenta dados locais reconciliados com o Clinicorp.
 - A sincronização do Clinicorp não deve ser confundida com envio de mensagens e nem com emissão automática de nota fiscal.
 - O sistema distingue **valor conhecido e confirmado** de **valor sob conferência**.
-- Regras recentes ainda não implementadas devem permanecer em [pendências](08-pendencias.md), inclusive a proposta do módulo de diárias de profissionais.
+- As próximas evoluções e as etapas de homologação de Diárias estão em [pendências](08-pendencias.md).
 
 ## Fonte de verdade
 Código da UI em `components/`, lógica de domínio em `lib/`, worker/Edge Functions em `supabase/functions/`, migrações em `supabase/migrations/`, testes em `tests/`.
