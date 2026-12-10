@@ -13,6 +13,7 @@ Implantação de 15/10/2026. A conferência inicial do histórico está em andam
 - Ausência na fonte precisa de duas consultas independentes, separadas por pelo menos dois minutos. Ausência não equivale a pagamento.
 - O Clinicorp continua sendo consultado somente para leitura. Nenhum envio de mensagem foi introduzido.
 - Cada unidade tem intervalo persistente de 30 segundos entre consultas. Respostas 429 pausam a unidade inteira, com espera progressiva e respeito ao `Retry-After`; falhas de rede e servidor também recebem espera. Conteúdo já salvo pode continuar sendo aplicado durante a pausa, sem novas consultas.
+- Em Sorocaba e Salto de Pirapora, os lembretes de vencimento têm preferência sobre novas consultas financeiras a partir de um minuto antes da abertura da rotina das 09h, no horário de São Paulo. A sincronização segue nas outras unidades e retoma as consultas da unidade assim que não houver lote de lembretes pronto ou em conferência. O processamento de conteúdo já baixado continua disponível. Veja [envio automático de lembretes](lembretes-vencimento.md#envio-automático).
 - Pedidos de conferência ao abrir um caso recebem prioridade mesmo após uma consulta anterior bem-sucedida. Os dias atuais voltam à prioridade após 15 minutos; a reserva para histórico e a pausa da API continuam valendo.
 
 ## Valores e identidade
