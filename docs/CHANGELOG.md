@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-10 — Contato do cadastro do paciente nos lembretes
+
+- A [revisão semanal](../supabase/migrations/20261210140545_clinicorp_patient_reminder_contacts.sql) confirma o celular na ficha do Clinicorp para pacientes com boletos em aberto e prioriza vencimentos próximos. A [seleção de destinatários](../supabase/migrations/20261210140628_use_clinicorp_patient_reminder_contact.sql) usa esse contato após validar o pagador. Títulos com outro pagador ou identidade inconclusiva aparecem no filtro **Conferir pagador**.
+- Testados a consulta e a fila em isolamento, o uso do contato confirmado mesmo quando o boleto traz outro telefone, a exceção **não mandar script**, a revisão de pagador diferente e o bloqueio de duplicidade. Os envios continuaram pausados durante a atualização.
+
 ## 2026-12-10 — Prioridade dos lembretes às 09h
 
 - A [migração](../supabase/migrations/20261210130659_prioritize_daily_payment_reminders.sql) dá preferência aos lembretes de Sorocaba e Salto de Pirapora nas consultas ao Clinicorp. O agendador espera a liberação do intervalo da unidade antes de reservar o lote. A sincronização pode continuar a aplicar dados já baixados.

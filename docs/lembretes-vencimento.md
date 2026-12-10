@@ -10,11 +10,13 @@ Uma baixa confirmada cancela o lembrete pendente e as próximas tarefas da parce
 
 O recado **não mandar script** no nome do paciente ou do responsável no Clinicorp bloqueia o lembrete. O LYVRA reconhece a frase com ou sem parênteses e ignora diferenças de maiúsculas, acentos e espaços. A regra vale na conferência, na seleção da rotina e na nova consulta ao Clinicorp antes do envio.
 
-O destinatário é o **responsável pelo pagamento do boleto** informado pelo Clinicorp naquele título e naquela unidade. O LYVRA usa `PayerName` e `PayerPhone` do título, inclusive quando o responsável é outra pessoa. Na simulação, a coluna **Responsável pelo pagamento** mostra o primeiro nome e os quatro dígitos finais do telefone. Um contato ausente ou inválido deixa o título fora da seleção. O telefone do cadastro do paciente é preservado.
+O WhatsApp vem da **ficha do paciente no Clinicorp**, pelo vínculo exato de identificação e unidade. O boleto identifica quem paga e permite conferir se o paciente é o próprio pagador. Se for outra pessoa ou a identidade ficar inconclusiva, o título aparece no filtro **Conferir pagador** e fica fora dos envios. A coluna **Contato para lembrete** mostra o primeiro nome do paciente e os quatro últimos dígitos do celular confirmado. Um contato ausente, inválido ou desatualizado deixa o título fora da seleção.
+
+A revisão semanal consulta os cadastros vinculados a boletos em aberto nas duas unidades. Ela usa lotes pequenos, começa pelos vencimentos próximos e compartilha o intervalo de consultas do Clinicorp. A revisão atualiza o contato confirmado por unidade e o telefone geral no LYVRA quando só há um vínculo ativo para o paciente. A revisão funciona apenas com consultas de cadastro e não cria mensagens.
 
 ## Conteúdo da mensagem
 
-A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do responsável pelo pagamento. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
+A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do paciente confirmado como pagador. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
 
 O boleto e seus dados ficam para o atendimento somente quando o responsável solicitar. Isso não cria resposta automática a mensagens nesta etapa. Os valores exibidos na tabela servem apenas à conferência interna da equipe.
 
@@ -49,7 +51,7 @@ O [procedimento de publicação](07-operacao-testes.md#envio-diário-de-lembrete
 
 ## Fluxo técnico do piloto
 
-A função `whatsapp-payment-reminders` consulta uma unidade por vez, com sessão ativa e acesso à unidade. A simulação reconfere no Clinicorp o identificador da parcela, o paciente, o vencimento, o valor, a situação em aberto e o contato do responsável. A consulta é agrupada pela data de lançamento no Clinicorp e segue a mesma pausa por unidade que a sincronização financeira. Se a pausa impedir uma consulta, selecione os títulos desse grupo em uma nova execução após a liberação. Resposta ambígua ou divergente deixa o boleto fora da tentativa.
+A função `whatsapp-payment-reminders` consulta uma unidade por vez, com sessão ativa e acesso à unidade. A simulação reconfere no Clinicorp o identificador da parcela, o paciente, o vencimento, o valor, a situação em aberto e a identidade do pagador. A reserva compara o contato confirmado na ficha com o contato selecionado na prévia. A consulta do boleto é agrupada pela data de lançamento no Clinicorp e segue a mesma pausa por unidade que a sincronização financeira. Resposta ambígua ou divergente deixa o boleto fora da tentativa.
 
 O piloto autoriza um boleto de uma unidade vinculada, na data do vencimento e pelo prazo de até 30 minutos. A autorização é invalidada se o telefone do responsável mudar. A tentativa é registrada por unidade, parcela e vencimento antes de chamar a Meta. Se a resposta for incerta, o estado fica aguardando confirmação pelo webhook assinado e a tentativa continua reservada para evitar duplicidade.
 

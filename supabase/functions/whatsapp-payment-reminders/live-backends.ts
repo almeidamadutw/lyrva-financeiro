@@ -5,7 +5,7 @@ import {
   confirmApprovedTemplate, openReminderToken, submitReminder, type ReminderCredentials,
 } from "../whatsapp-reminder-internal-test/provider.ts";
 import { verifyClinicorpCandidates } from "./clinicorp.mjs";
-import type { ReminderCandidate, ReminderUnit } from "./workflow.ts";
+import { reminderDate, type ReminderCandidate, type ReminderUnit } from "./workflow.ts";
 
 const CLINICORP_CREDENTIALS = {
   sorocaba: ["CLINICORP_SOROCABA_USERNAME", "CLINICORP_SOROCABA_TOKEN"],
@@ -47,18 +47,28 @@ function pacedClinicorpRequest(rpc: ReminderRpc, unit: ReminderUnit): typeof fet
 export function liveReminderBackends(admin: SupabaseClient, rpc: ReminderRpc, unit: ReminderUnit, unitId: number) {
   return {
     verify: async (candidates: ReminderCandidate[]) => {
-      const { data: connection, error } = await admin.from("integration_connections")
-        .select("status,non_secret_config").eq("unit_id", unitId).eq("provider", "clinicorp").maybeSingle();
+      if (!candidates.length) return new Map();
+      const [{ data: connection, error }, documents] = await Promise.all([
+        admin.from("integration_connections").select("status,non_secret_config")
+          .eq("unit_id", unitId).eq("provider", "clinicorp").maybeSingle(),
+        rpc("get_payment_reminder_patient_documents", {
+          p_unit_code: unit,
+          p_day: reminderDate(),
+          p_task_ids: candidates.map(candidate => candidate.task_id),
+        }),
+      ]);
       const subscriberId = connection?.non_secret_config?.subscriber_id;
       const [usernameVar, tokenVar] = CLINICORP_CREDENTIALS[unit];
       const username = Deno.env.get(usernameVar)?.trim();
       const token = Deno.env.get(tokenVar)?.trim();
-      if (error || connection?.status !== "connected" || typeof subscriberId !== "string" ||
+      if (error || !Array.isArray(documents) || connection?.status !== "connected" || typeof subscriberId !== "string" ||
         !subscriberId.trim() || !username || !token) {
         return new Map(candidates.map(candidate => [candidate.task_id, { reason: "source_unavailable" }]));
       }
+      const patientDocuments = new Map<number, string | null>(documents.map(row => [Number(row.task_id), row.patient_document]));
       return await verifyClinicorpCandidates({
-        subscriberId: subscriberId.trim(), username, token, candidates, request: pacedClinicorpRequest(rpc, unit),
+        subscriberId: subscriberId.trim(), username, token, candidates, patientDocuments,
+        request: pacedClinicorpRequest(rpc, unit),
       });
     },
     prepareChannel: async () => {

@@ -38,17 +38,21 @@ function amountInCents(value) {
   return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 
-function payerPhone(value) {
-  if (typeof value !== "string") return "";
-  const digits = value.replace(/[^0-9]/g, "");
-  if (/^55[1-9][0-9]{9,10}$/.test(digits)) return digits;
-  return /^[1-9][0-9]{9,10}$/.test(digits) ? `55${digits}` : "";
-}
-
-function payerFirstName(value) {
+function recipientFirstName(value) {
   if (typeof value !== "string") return "";
   const firstName = value.trim().split(/\s+/, 1)[0];
   return /\p{L}/u.test(firstName) ? firstName : "";
+}
+
+function normalizedName(value) {
+  return typeof value === "string"
+    ? value.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "")
+    : "";
+}
+
+function documentDigits(value) {
+  const digits = identifier(value).replace(/\D/g, "");
+  return /^(?:\d{11}|\d{14})$/.test(digits) ? digits : "";
 }
 
 function hasReminderExclusion(value) {
@@ -80,7 +84,7 @@ function providerRows(payload, day) {
   return { rows: new Map(rows.map((row) => [sourceRowId(row), row])), duplicates };
 }
 
-function verifyRow(candidate, row) {
+function verifyRow(candidate, row, patientDocument) {
   const exactId = identifier(row.id) || identifier(row.ExternalTxId);
   if (exactId !== identifier(candidate.clinicorp_installment_id)
     || !exactId
@@ -115,22 +119,25 @@ function verifyRow(candidate, row) {
     return { reason: "clinicorp_unverified" };
   }
 
-  const firstName = payerFirstName(row.PayerName);
-  const phone = payerPhone(row.PayerPhone);
-  if (!firstName || !phone) return { reason: "clinicorp_payer_missing" };
-  if (firstName !== payerFirstName(candidate.payer_first_name) || phone !== candidate.payer_phone) {
-    return { reason: "clinicorp_payer_changed" };
-  }
-  return { firstName, phone };
+  const payerDocument = documentDigits(row.PayerDocumentNumber) || documentDigits(row.PayerCPF);
+  const patientName = normalizedName(row.PatientName);
+  const samePatient = patientDocument && payerDocument
+    ? patientDocument === payerDocument
+    : Boolean(patientName) && patientName === normalizedName(row.PayerName);
+  if (!samePatient) return { reason: "clinicorp_payer_identity_review" };
+
+  // This contact comes from the verified patient directory. The financial lookup
+  // only reconfirms the title and who is responsible for it.
+  return { firstName: candidate.payer_first_name, phone: candidate.payer_phone };
 }
 
 /**
  * Read one exact Clinicorp posting day for each group. Production injects a request
  * adapter that owns the shared, per-unit Clinicorp limit and records provider pauses.
- * @param {{subscriberId: string, username: string, token: string, candidates: Candidate[], request?: typeof fetch}} options
+ * @param {{subscriberId: string, username: string, token: string, candidates: Candidate[], patientDocuments: Map<number, string | null>, request?: typeof fetch}} options
  * @returns {Promise<Map<number, Outcome>>}
  */
-export async function verifyClinicorpCandidates({ subscriberId, username, token, candidates, request = fetch }) {
+export async function verifyClinicorpCandidates({ subscriberId, username, token, candidates, patientDocuments, request = fetch }) {
   /** @type {Map<number, Outcome>} */
   const outcomes = new Map();
   if (!subscriberId?.trim() || !username?.trim() || !token?.trim()) {
@@ -151,8 +158,10 @@ export async function verifyClinicorpCandidates({ subscriberId, username, token,
     const postingDay = clinicorpDay(candidate.post_date);
     if (!Number.isSafeInteger(candidate.task_id) || !titleId || !identifier(candidate.clinicorp_patient_id)
       || !postingDay || !validIsoDate(candidate.due_date) || amountInCents(candidate.expected_amount) === null
-      || !payerFirstName(candidate.payer_first_name) || !/^55[1-9][0-9]{9,10}$/.test(candidate.payer_phone)) {
+      || !recipientFirstName(candidate.payer_first_name) || !/^55[1-9][0-9]{9,10}$/.test(candidate.payer_phone)) {
       outcomes.set(candidate.task_id, { reason: "invalid_candidate" });
+    } else if (!patientDocuments.has(candidate.task_id)) {
+      outcomes.set(candidate.task_id, { reason: "not_eligible" });
     } else if (taskCounts.get(candidate.task_id) > 1 || titleCounts.get(titleId) > 1) {
       outcomes.set(candidate.task_id, { reason: "clinicorp_ambiguous" });
     } else {
@@ -196,7 +205,7 @@ export async function verifyClinicorpCandidates({ subscriberId, username, token,
           const id = identifier(candidate.clinicorp_installment_id);
           const row = page.rows.get(id);
           const result = page.duplicates.has(id) ? { reason: "clinicorp_ambiguous" }
-            : row ? verifyRow(candidate, row) : { reason: "clinicorp_missing" };
+            : row ? verifyRow(candidate, row, documentDigits(patientDocuments.get(candidate.task_id))) : { reason: "clinicorp_missing" };
           outcomes.set(candidate.task_id, result);
         }
       } catch {
