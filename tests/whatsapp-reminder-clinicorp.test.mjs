@@ -10,25 +10,28 @@ const candidate = {
   post_date: "2026-07-21T02:45:00Z",
   expected_amount: 49.15,
   payer_first_name: "Ágata",
-  payer_phone: "5511900000000",
+  payer_phone: "5511900005165",
 };
 const row = {
   id: 100,
   PatientId: 200,
-  PatientName: "Paciente fictício",
+  PatientName: "Ágata Exemplo",
   PostDate: "2026-07-21T01:00:00Z",
   DueDate: "2026-12-07T14:00:00Z",
   PaymentForm: "Boleto Bancário",
   Amount: "49,150",
   PayerName: "  Ágata  Exemplo ",
-  PayerPhone: "(11) 90000-0000",
+  PayerPhone: "(11) 90000-1580",
 };
 
-function verify(candidates, request) {
-  return verifyClinicorpCandidates({ subscriberId: "teste", username: "usuario", token: "token-ficticio", candidates, request });
+function verify(candidates, request, documents = new Map(candidates.map(item => [item.task_id, null]))) {
+  return verifyClinicorpCandidates({
+    subscriberId: "teste", username: "usuario", token: "token-ficticio", candidates,
+    patientDocuments: documents, request,
+  });
 }
 
-test("uses one read-only request per Sao Paulo posting day and exact title payer", async () => {
+test("verifies the exact title once per posting day and uses the confirmed patient profile phone", async () => {
   const other = { ...candidate, task_id: 2, clinicorp_installment_id: "101", clinicorp_patient_id: "201" };
   const calls = [];
   const response = await verify([candidate, other], async (url, init) => {
@@ -46,7 +49,9 @@ test("uses one read-only request per Sao Paulo posting day and exact title payer
   assert.equal(init.method ?? "GET", "GET");
   assert.equal(init.redirect, "error");
   assert.equal(init.headers["cache-control"], "no-cache");
-  assert.deepEqual([...response.values()], Array(2).fill({ firstName: "Ágata", phone: "5511900000000" }));
+  assert.deepEqual([...response.values()], Array(2).fill({ firstName: "Ágata", phone: "5511900005165" }));
+  const missingTitlePhone = await verify([candidate], async () => Response.json([{ ...row, PayerPhone: undefined }]));
+  assert.deepEqual(missingTitlePhone.get(1), { firstName: "Ágata", phone: "5511900005165" });
 });
 
 test("rejects unknown, canceled, paid, non-boleto and mismatched current rows", async () => {
@@ -67,15 +72,25 @@ test("rejects unknown, canceled, paid, non-boleto and mismatched current rows", 
     [{ DueDate: "2026-12-08" }, "clinicorp_mismatch"],
     [{ Amount: "49,16" }, "clinicorp_mismatch"],
     [{ Amount: "49,151" }, "clinicorp_mismatch"],
-    [{ PayerPhone: "(11) 90000-0009" }, "clinicorp_payer_changed"],
-    [{ PayerName: "Outra Pessoa" }, "clinicorp_payer_changed"],
-    [{ PayerPhone: undefined, Phone: "(11) 90000-0000" }, "clinicorp_payer_missing"],
-    [{ PayerName: undefined, PatientName: "Ágata Exemplo" }, "clinicorp_payer_missing"],
+    [{ PayerName: "Outra Pessoa" }, "clinicorp_payer_identity_review"],
+    [{ PayerName: undefined, PatientName: "Ágata Exemplo" }, "clinicorp_payer_identity_review"],
   ];
   for (const [patch, reason] of examples) {
     const result = await verify([candidate], async () => Response.json([{ ...row, ...patch }]));
     assert.deepEqual(result.get(1), { reason }, JSON.stringify(patch));
   }
+});
+
+test("holds a same-name third-party payer when the title document differs", async () => {
+  const documents = new Map([[1, "01122233345"]]);
+  const otherPayer = await verify([candidate], async () => Response.json([{ ...row, PayerDocumentNumber: "011.222.333-00" }]), documents);
+  assert.deepEqual(otherPayer.get(1), { reason: "clinicorp_payer_identity_review" });
+
+  const samePayer = await verify([candidate], async () => Response.json([{ ...row, PayerDocumentNumber: "011.222.333-45" }]), documents);
+  assert.deepEqual(samePayer.get(1), { firstName: "Ágata", phone: "5511900005165" });
+
+  const removed = await verify([candidate], async () => assert.fail("Unauthenticated candidate must not be checked"), new Map());
+  assert.deepEqual(removed.get(1), { reason: "not_eligible" });
 });
 
 test("blocks the instruction in either full Clinicorp name before extracting the first name", async () => {

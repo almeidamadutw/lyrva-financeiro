@@ -62,6 +62,13 @@ A regressão de escopo verifica os acessos; ela não substitui a conciliação f
 
 A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_daily_payment_reminders.sql) organiza o acesso compartilhado ao Clinicorp. Execute `tests/run-payment-reminder-source-priority.mjs` com `LYVRA_PGLITE_MODULE` para verificar as duas unidades, a janela de São Paulo, o bloqueio de “não mandar script”, a pausa de consultas e a retomada da sincronização. Para uma publicação sem envio naquele dia, programe `starts_on` para o próximo dia de operação e valide apenas em `simulate`. Compare o histórico de tentativas antes e depois da conferência.
 
+### Revisão semanal dos contatos
+
+1. Aplique a [fila de atualização](../supabase/migrations/20261210140545_clinicorp_patient_reminder_contacts.sql) e publique `clinicorp-reminder-contacts`. A função usa a chave interna do agendador do LYVRA e os acessos do Clinicorp de cada unidade para consultar `/patient/get` por ID.
+2. Aplique a [seleção pelo cadastro](../supabase/migrations/20261210140628_use_clinicorp_patient_reminder_contact.sql) e publique `whatsapp-payment-reminders` e `whatsapp-payment-reminders-daily` juntos, fora de uma execução de envio. O backend consulta o CPF somente para conferir a identidade do pagador. A tela recebe somente o primeiro nome e o final do telefone confirmados.
+3. Ative `lyvra_clinicorp_reminder_contacts_queue` e `lyvra_clinicorp_reminder_contacts`. A fila reinscreve os cadastros conforme envelhece a última conferência. As consultas de rotina ocorrem entre 18h10 e 8h, no horário de São Paulo, com intervalos por unidade e prioridade para vencimentos próximos. A função administrativa `private.queue_clinicorp_reminder_contacts()` prepara a primeira fila. `private.dispatch_clinicorp_reminder_contacts(patient_unit_id)` permite verificação de um vínculo exato e faz apenas leitura do Clinicorp.
+4. Rode `tests/run-clinicorp-reminder-contact-jobs.mjs` e `tests/run-payment-reminder-patient-contact.mjs` com o mesmo `LYVRA_PGLITE_MODULE`. Verifique os totais conferidos e a idade dos contatos por unidade em `private.clinicorp_patient_reminder_contacts`, os pendentes em `private.clinicorp_patient_reminder_contact_jobs` e o histórico de disparos. Teste um pagador diferente no filtro **Conferir pagador** e confirme que o sistema o mantém em revisão.
+
 ## Homologação de envio interno do WhatsApp
 
 - Aplique as migrações `whatsapp_reminder_internal_tests` e `apply_whatsapp_delivery_status`. Implante `whatsapp-webhook` e `whatsapp-reminder-internal-test`. O retorno da Meta precisa do segredo de aplicativo `META_APP_SECRET` e da assinatura `X-Hub-Signature-256`. A verificação GET existente do webhook continua disponível.

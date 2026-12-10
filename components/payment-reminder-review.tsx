@@ -77,8 +77,10 @@ type PilotReport = {
 
 const MANUAL_REMINDER_EXCEPTION_REASON = "Exceção definida ao desmarcar na lista de lembrete";
 const CLINICORP_REMINDER_EXCLUSION = "clinicorp_reminder_excluded";
+const CLINICORP_PAYER_REVIEW = "clinicorp_payer_identity_review";
 const DISPATCH_STATUS_LABELS: Readonly<Record<string, string>> = {
   [CLINICORP_REMINDER_EXCLUSION]: "Excluído · Não mandar script",
+  [CLINICORP_PAYER_REVIEW]: "Conferir pagador antes de enviar",
   submitting: "Aguardando resposta do WhatsApp",
   unconfirmed: "Tentativa sem confirmação",
   accepted: "Aceito pela Meta",
@@ -104,6 +106,7 @@ const PILOT_STATUS_MESSAGES: Readonly<Record<string, string>> = {
   clinicorp_unverified: "O Clinicorp devolveu dados insuficientes para confirmar o boleto.",
   clinicorp_payer_missing: "O Clinicorp não confirmou um contato válido para o responsável.",
   clinicorp_payer_changed: "O contato do responsável diverge dos dados da lista.",
+  [CLINICORP_PAYER_REVIEW]: "Confira o pagador do boleto no Clinicorp antes de enviar o lembrete.",
   [CLINICORP_REMINDER_EXCLUSION]: "O Clinicorp marcou este boleto com “Não mandar script”.",
   payer_changed: "O contato do responsável diverge dos dados da lista.",
   source_check_expired: "A conferência do Clinicorp expirou. Confira o boleto novamente.",
@@ -123,7 +126,7 @@ const NO_SUBMISSION_STATUSES = new Set([
   "not_eligible", "source_unavailable", "invalid_candidate", "clinicorp_unavailable", "clinicorp_rate_limited",
   "clinicorp_paid", "clinicorp_cancelled", "clinicorp_not_boleto", "clinicorp_missing", "clinicorp_ambiguous",
   "clinicorp_mismatch", "clinicorp_unverified", "clinicorp_payer_missing", "clinicorp_payer_changed",
-  "payer_changed", "source_check_expired", CLINICORP_REMINDER_EXCLUSION,
+  "payer_changed", "source_check_expired", CLINICORP_REMINDER_EXCLUSION, CLINICORP_PAYER_REVIEW,
 ]);
 const CLINICORP_MINIMUM_PAUSE_MS = 30_000;
 
@@ -170,6 +173,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
   const [preflight, setPreflight] = useState<ReminderPreflight | null>(null);
   const [schedules, setSchedules] = useState<ReminderSchedule[]>([]);
   const [overviewUnavailable, setOverviewUnavailable] = useState(false);
+  const [onlyPayerReview, setOnlyPayerReview] = useState(false);
   const [pilotHistoryTask, setPilotHistoryTask] = useState<number | null>(null);
   const requestVersion = useRef(0);
   const attemptedTasks = useRef(new Set<number>());
@@ -354,14 +358,16 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
     return () => { active = false; };
   }, [unit]);
 
-  const selected = rows.filter(row => canSelectReminder(row) && row.selected);
+  const payerReview = rows.filter(row => row.dispatchStatus === CLINICORP_PAYER_REVIEW);
+  const visibleRows = onlyPayerReview ? payerReview : rows;
+  const selected = visibleRows.filter(row => canSelectReminder(row) && row.selected);
   const approvedCount = rows.filter(row => row.taskStatus === "in_progress" && row.dispatchStatus === null).length;
   const total = useMemo(() => selected.reduce((sum, row) => sum + row.amount, 0), [selected]);
   const sample = selected[0] ?? rows.find((row) => row.payer);
-  const sampleName = sample?.payer?.payer_first_name ?? "Responsável";
+  const sampleName = sample?.payer?.payer_first_name ?? "Paciente";
   const [reminderGreeting, reminderClosing] = TEMPLATE_BODY.replace("{{1}}", () => sampleName).split("\n\n");
   const scheduleByUnit = new Map(schedules.map(schedule => [schedule.unit_code, schedule]));
-  const pilotHistory = rows.find(row => row.taskId === pilotHistoryTask && row.dispatchStatus !== CLINICORP_REMINDER_EXCLUSION);
+  const pilotHistory = visibleRows.find(row => row.taskId === pilotHistoryTask && row.dispatchStatus !== CLINICORP_REMINDER_EXCLUSION);
   const selectedForPilot = selected.length === 1 ? selected[0] : pilotHistory;
   const pilotSelection = date === dayKey() ? selectedForPilot : null;
 
@@ -447,7 +453,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#718078]">
-          O lembrete é para o responsável pelo pagamento. Valor, parcela e boleto ficam para o atendimento quando ele solicitar.
+          O lembrete usa o celular da ficha do paciente no Clinicorp. Boletos com outro pagador ficam em conferência.
         </p>
       </section>
 
@@ -464,14 +470,14 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <h3 className="font-display text-lg font-semibold text-[#192820]">Pré-conferência automática</h3>
         <p className="mt-1 text-sm leading-6 text-[#718078]">
-          O banco confere o vencimento, se o boleto está aberto no Clinicorp e se há contato válido do responsável pelo pagamento.
+          O banco confere o vencimento, se o boleto está em aberto e se o contato da ficha do paciente foi confirmado no Clinicorp.
         </p>
         {preflight?.available ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl bg-[#edf8f1] p-4"><p className="text-xs text-[#477257]">Aptos tecnicamente para prévia</p><p className="mt-1 text-2xl font-semibold text-[#1d4930]">{preflight.eligiblePreview}</p></div>
-            <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem contato válido do responsável</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.missingPhone}</p></div>
+            <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem celular confirmado na ficha</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.missingPhone}</p></div>
             <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem confirmação recente da fonte</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.sourceUnverified}</p></div>
-            <div className="rounded-2xl bg-[#f5f6f3] p-4"><p className="text-xs text-[#69796e]">Bloqueados por exceção ou quitação</p><p className="mt-1 text-2xl font-semibold text-[#53665a]">{preflight.excluded}</p></div>
+            <div className="rounded-2xl bg-[#f5f6f3] p-4"><p className="text-xs text-[#69796e]">Exceções ou casos em conferência</p><p className="mt-1 text-2xl font-semibold text-[#53665a]">{preflight.excluded}</p></div>
           </div>
         ) : (
           <p className="mt-3 text-sm text-[#88734f]">{preflight?.reason ?? "Aguardando conferência do banco..."}</p>
@@ -497,11 +503,16 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               <p role="status" className="mt-1 text-xs text-[#a05a48]">Não foi possível atualizar os status de envio e as exclusões do Clinicorp.</p>
             )}
           </div>
-          {selected.length > 1 && (
-            <Button variant="outline" onClick={() => setRows(current => current.map(row => ({ ...row, selected: false })))}>
-              Desmarcar todos
+          <div className="flex flex-wrap gap-2">
+            <Button variant={onlyPayerReview ? "secondary" : "outline"} aria-pressed={onlyPayerReview} onClick={() => setOnlyPayerReview(active => !active)}>
+              Conferir pagador ({payerReview.length})
             </Button>
-          )}
+            {selected.length > 1 && (
+              <Button variant="outline" onClick={() => setRows(current => current.map(row => ({ ...row, selected: false })))}>
+                Desmarcar todos
+              </Button>
+            )}
+          </div>
         </div>
 
         {!loading && pilotSelection && (
@@ -518,7 +529,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           <div className="grid min-h-56 place-items-center">
             <LoaderCircle className="animate-spin" />
           </div>
-        ) : rows.length ? (
+        ) : visibleRows.length ? (
           <Table>
             <TableHeader>
               <TableRow className="bg-[#fafbf8]">
@@ -527,17 +538,17 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                 <TableHead>Unidade</TableHead>
                 <TableHead>Vencimento</TableHead>
                 <TableHead>Valor</TableHead>
-                <TableHead>Responsável pelo pagamento</TableHead>
+                <TableHead>Contato para lembrete</TableHead>
                 <TableHead>Situação</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => {
+              {visibleRows.map((row) => {
                 const selectable = canSelectReminder(row);
                 const approved = row.taskStatus === "in_progress";
                 const dispatchLabel = row.dispatchStatus && (DISPATCH_STATUS_LABELS[row.dispatchStatus] ?? "Tentativa registrada");
                 const delivered = row.dispatchStatus === "delivered" || row.dispatchStatus === "read";
-                const attention = row.dispatchStatus === CLINICORP_REMINDER_EXCLUSION ||
+                const attention = row.dispatchStatus === CLINICORP_REMINDER_EXCLUSION || row.dispatchStatus === CLINICORP_PAYER_REVIEW ||
                   row.dispatchStatus === "failed" || row.dispatchStatus === "rejected" || row.dispatchStatus === "unconfirmed";
                 return (
                   <TableRow key={row.taskId}>
@@ -561,7 +572,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                           <p className="font-medium">{row.payer.payer_first_name}</p>
                           <p className="text-xs text-[#718078]">WhatsApp final {row.payer.payer_phone_last4}</p>
                         </div>
-                      ) : <span className="text-[#a05a48]">Contato não confirmado</span>}
+                      ) : <span className="text-[#a05a48]">{row.dispatchStatus === CLINICORP_PAYER_REVIEW ? "Em conferência" : "Contato não confirmado"}</span>}
                     </TableCell>
                     <TableCell>
                       {dispatchLabel ? (
@@ -584,7 +595,9 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             </TableBody>
           </Table>
         ) : (
-          <div className="grid min-h-44 place-items-center text-sm text-[#7d8982]">Nenhum lembrete nesta data.</div>
+          <div className="grid min-h-44 place-items-center text-sm text-[#7d8982]">
+            {onlyPayerReview ? "Nenhum pagador para conferir nesta data." : "Nenhum lembrete nesta data."}
+          </div>
         )}
       </section>
 
