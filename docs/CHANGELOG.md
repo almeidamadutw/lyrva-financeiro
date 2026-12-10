@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-10 — Prioridade dos lembretes às 09h
+
+- A [migração](../supabase/migrations/20261210130659_prioritize_daily_payment_reminders.sql) dá preferência aos lembretes de Sorocaba e Salto de Pirapora nas consultas ao Clinicorp. O agendador espera a liberação do intervalo da unidade antes de reservar o lote. A sincronização pode continuar a aplicar dados já baixados.
+- A regressão em PostgreSQL isolado conferiu a janela de São Paulo, a reserva por unidade, a sincronização durante o intervalo da fila e o bloqueio “não mandar script” no nome do paciente e do responsável. A retomada automática foi programada para 11/12 às 09h.
+- A simulação em produção confirmou um boleto por unidade no Clinicorp. O histórico permaneceu com as mesmas tentativas em ambas as unidades.
+
 ## 2026-12-09 — Carregamento do painel do LYVRA
 
 - O [painel](../components/lyvra-app.tsx) consulta o perfil e a atribuição de cobrança em paralelo e baixa quatro telas quando são exibidas. No build Next.js, o JavaScript inicial de `/painel` passou de 755.760 para 634.344 bytes.

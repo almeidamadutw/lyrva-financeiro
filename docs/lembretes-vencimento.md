@@ -41,6 +41,8 @@ O envio manual do piloto exige autorização para o boleto e a confirmação do 
 
 A rotina começa às **09h no horário de São Paulo**, no dia do vencimento. Entre 09h e 18h, o LYVRA processa em grupos conforme o limite de consultas do Clinicorp. Uma pausa da integração pode adiar a conferência para mais tarde no mesmo dia.
 
+A partir das **08h59**, Sorocaba e Salto de Pirapora dão preferência aos lembretes nas novas consultas ao Clinicorp da unidade. A fila pode usar o primeiro acesso disponível às 09h. A sincronização financeira continua aplicando lotes já baixados e volta a consultar o Clinicorp quando a unidade não tem lote de lembretes pronto ou em conferência. Enquanto uma consulta está em andamento ou a unidade está em pausa, o agendador espera o próximo ciclo antes de reservar um lote de lembretes.
+
 A liberação por unidade depende do registro interno da declaração de autorização dos responsáveis. As exclusões manuais e o recado no Clinicorp continuam como bloqueios. A tela de **Lembretes de boleto** mostra o estado da rotina de cada unidade e o resultado de envio de cada boleto. Uma confirmação inconclusiva fica no histórico para verificar a resposta do WhatsApp. A fila reserva o boleto antes do envio e evita repetição no vencimento.
 
 O [procedimento de publicação](07-operacao-testes.md#envio-diário-de-lembretes) descreve a conferência do agendamento, a validação sem disparo e a pausa operacional.

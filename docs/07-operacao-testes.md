@@ -60,6 +60,8 @@ A regressão de escopo verifica os acessos; ela não substitui a conciliação f
 4. Registre a autorização de cada unidade em `private.payment_reminder_daily_authorizations` e vincule à configuração em `private.payment_reminder_daily_units`. Use `starts_on` para a primeira data que terá a janela completa a partir das 09h em São Paulo. Ative a tarefa `lyvra_payment_reminders_daily` e confira a programação em **Lembretes de boleto**. Após o primeiro ciclo, consulte as tentativas e a confirmação de entrega registrada pela Meta.
 5. Para pausar a operação, desative a unidade em `private.payment_reminder_daily_units` ou desative `lyvra_payment_reminders_daily` no `pg_cron`. Preserve as reservas, o histórico e o cron do Clinicorp.
 
+A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_daily_payment_reminders.sql) organiza o acesso compartilhado ao Clinicorp. Execute `tests/run-payment-reminder-source-priority.mjs` com `LYVRA_PGLITE_MODULE` para verificar as duas unidades, a janela de São Paulo, o bloqueio de “não mandar script”, a pausa de consultas e a retomada da sincronização. Para uma publicação sem envio naquele dia, programe `starts_on` para o próximo dia de operação e valide apenas em `simulate`. Compare o histórico de tentativas antes e depois da conferência.
+
 ## Homologação de envio interno do WhatsApp
 
 - Aplique as migrações `whatsapp_reminder_internal_tests` e `apply_whatsapp_delivery_status`. Implante `whatsapp-webhook` e `whatsapp-reminder-internal-test`. O retorno da Meta precisa do segredo de aplicativo `META_APP_SECRET` e da assinatura `X-Hub-Signature-256`. A verificação GET existente do webhook continua disponível.
