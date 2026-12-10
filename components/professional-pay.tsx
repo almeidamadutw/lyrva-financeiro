@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { LoaderCircle, Plus } from "lucide-react";
+import { LoaderCircle, PenLine, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { AttendancePriceCalculator, FixedPriceFields, normalizePayItemName } from "@/components/professional-pay-calculator";
+import { ProfessionalPaySignature } from "@/components/professional-pay-signature";
 import { FinanceReportButton } from "@/components/finance-report-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,20 @@ const historyDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Pa
 const dateLabel = (date: string) => date.split("-").reverse().join("/");
 const editableAmount = (cents: number | null | undefined) => cents == null ? "" : (cents / 100).toFixed(2).replace(".", ",");
 const awaitsApproval = (row: ProfessionalAttendance) => row.status === "validated" && !row.approved_at;
+
+function attendanceStatusLabel(row: ProfessionalAttendance) {
+  if (awaitsApproval(row)) return "Aguardando aprovação";
+  if (row.status === "pending") {
+    if (row.tablet_signed_at) return "Presença confirmada";
+    if (!row.professional_signed) return "Aguardando assinatura";
+  }
+  return attendanceLabels[row.status];
+}
+
+function attendanceSignatureLabel(row: ProfessionalAttendance) {
+  const signatures = Number(row.professional_signed) + Number(row.finance_signed) + " de 2";
+  return row.tablet_signed_at && row.status !== "cancelled" ? signatures + " · Tablet" : signatures;
+}
 
 function failMessage(error: unknown) {
   if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message;
@@ -94,9 +109,9 @@ async function readRule(unitId: number, professionalId: number, workDate?: strin
 
 function Status({ row }: { row?: ProfessionalAttendance }) {
   if (!row) return <span className="text-muted-foreground">Em branco</span>;
-  const awaiting = awaitsApproval(row);
-  return <Badge variant="outline" className={statusClasses[awaiting ? "pending" : row.status]}>
-    {awaiting ? "Aguardando aprovação" : attendanceLabels[row.status]}
+  const variant = awaitsApproval(row) ? "pending" : row.status === "pending" && row.tablet_signed_at ? "paid" : row.status;
+  return <Badge variant="outline" className={statusClasses[variant]}>
+    {attendanceStatusLabel(row)}
   </Badge>;
 }
 
@@ -142,6 +157,7 @@ function MonthlyAttendance({ unit, month, showAll, setShowAll }: {
   const [ruleDialog, setRuleDialog] = useState<"new" | "edit" | null>(null);
   const [archiveDialog, setArchiveDialog] = useState(false);
   const [openDate, setOpenDate] = useState<string | null>(null);
+  const [signingDate, setSigningDate] = useState<string | null>(null);
   const openProfessional = (id: number) => {
     setProfessionalId(id);
     setShowAll(false);
@@ -207,8 +223,8 @@ function MonthlyAttendance({ unit, month, showAll, setShowAll }: {
         rows: payMonthDays(month).map(date => {
           const row = rowsByDate.get(date);
           return [dateLabel(date), row ? serviceLabels[row.service_kind] : "—",
-            row ? `${Number(row.professional_signed) + Number(row.finance_signed)} de 2` : "—",
-            row ? awaitsApproval(row) ? "Aguardando aprovação" : attendanceLabels[row.status] : "Em branco",
+            row ? attendanceSignatureLabel(row) : "—",
+            row ? attendanceStatusLabel(row) : "Em branco",
             row?.amount_cents != null ? formatPayAmount(row.amount_cents) : "—"];
         }),
         filename: `LYVRA-ponto-${unit.id}-${professional.id}-${month}.pdf`,
@@ -258,6 +274,8 @@ function MonthlyAttendance({ unit, month, showAll, setShowAll }: {
             </div>
           ) : <p className="text-sm text-muted-foreground">{showArchived ? "Nenhum profissional arquivado nesta unidade." : "Nenhum profissional ativo nesta unidade."}</p>}
           <div className="flex flex-wrap gap-2">
+            {!showArchived && visibleProfiles.length > 0 && month === today.slice(0, 7)
+              && <Button variant="outline" onClick={() => setSigningDate(payToday())}><PenLine /> Assinar diária</Button>}
             <FinanceReportButton report={attendanceReport} />
             {(hasArchived || showArchived) && <Button variant="outline" onClick={() => {
               setShowArchived(!showArchived);
@@ -318,7 +336,7 @@ function MonthlyAttendance({ unit, month, showAll, setShowAll }: {
                     {formatAttendanceDay(date)}
                     {row?.service_kind === "fixed_day" && <span className="block text-xs text-muted-foreground">{row.priced_items[0]?.name ?? "Serviço a confirmar"}</span>}
                   </TableCell>
-                  <TableCell>{row ? Number(row.professional_signed) + Number(row.finance_signed) + " de 2" : "—"}</TableCell>
+                  <TableCell>{row ? attendanceSignatureLabel(row) : "—"}</TableCell>
                   <TableCell><Status row={row} /></TableCell>
                   <TableCell className="text-right tabular-nums">{row?.amount_cents ? formatPayAmount(row.amount_cents) : "—"}</TableCell>
                   <TableCell className="pr-5 text-right">
@@ -343,7 +361,86 @@ function MonthlyAttendance({ unit, month, showAll, setShowAll }: {
       {professional && openDate && <AttendanceDialog unit={unit} profile={professional} date={openDate}
         row={rowsByDate.get(openDate)} onClose={() => { setOpenDate(null); refresh(); }}
         onSaved={() => { setOpenDate(null); refresh(); }} />}
+      {signingDate && <AttendanceSignatureDialog unit={unit} date={signingDate} profiles={visibleProfiles}
+        initialProfessionalId={professional?.id} rows={data.rows}
+        onClose={() => setSigningDate(null)} onSaved={() => { setSigningDate(null); refresh(); }} />}
     </>
+  );
+}
+
+function AttendanceSignatureDialog({ unit, date, profiles, rows, initialProfessionalId, onClose, onSaved }: {
+  unit: ProfessionalPayUnit; date: string; profiles: Profile[]; rows: ProfessionalAttendance[];
+  initialProfessionalId?: number; onClose: () => void; onSaved: () => void;
+}) {
+  const [professionalId, setProfessionalId] = useState(initialProfessionalId);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const profile = profiles.find((item) => item.id === professionalId);
+  const row = rows.find((item) => item.professional_id === professionalId && item.work_date === date);
+  const signed = Boolean(row?.tablet_signed_at);
+  const closed = Boolean(row && row.status !== "pending");
+
+  async function sign(signatureDataUrl: string) {
+    if (!profile || signed || closed || busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      const { error: saveError } = await getSupabaseBrowserClient().rpc("record_professional_attendance_signature", {
+        p_unit_id: unit.id,
+        p_professional_id: profile.id,
+        p_work_date: date,
+        p_signature_data_url: signatureDataUrl,
+      });
+      if (saveError) throw saveError;
+      setConfirmed(true);
+    } catch (saveError) {
+      setError(failMessage(saveError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const close = confirmed ? onSaved : onClose;
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !busy) close(); }}>
+      <DialogContent className="h-dvh max-h-dvh max-w-none content-start overflow-y-auto rounded-none sm:max-w-none" showCloseButton={!busy && !confirmed}>
+        <div className="mx-auto w-full max-w-2xl space-y-5 py-5 sm:py-10">
+          <DialogHeader>
+            <DialogTitle>{confirmed ? "Presença confirmada" : "Assinar diária"}</DialogTitle>
+            <DialogDescription>{dateLabel(date)} · {unit.name}</DialogDescription>
+          </DialogHeader>
+          {confirmed ? (
+            <>
+              <p className="text-sm" role="status">A assinatura de {profile?.name} foi registrada na folha de hoje.</p>
+              <Button type="button" onClick={close}>Concluir</Button>
+            </>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="professional-pay-signing-profile">Profissional</Label>
+                <select id="professional-pay-signing-profile" className={selectClass} value={professionalId ?? ""} disabled={busy}
+                  onChange={(event) => {
+                    setProfessionalId(event.target.value ? Number(event.target.value) : undefined);
+                    setError("");
+                  }}>
+                  <option value="">Selecione o profissional</option>
+                  {profiles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </div>
+              {profile && (closed || signed) && <p role="status" className="text-sm text-muted-foreground">
+                {row?.status === "cancelled" ? "O lançamento de hoje está cancelado."
+                  : signed ? "A presença de hoje já foi confirmada no tablet."
+                    : "O lançamento de hoje já foi conferido."}
+              </p>}
+              {profile && !signed && !closed && <ProfessionalPaySignature key={profile.id} professionalName={profile.name}
+                dateLabel={dateLabel(date)} unitLabel={unit.name} isSubmitting={busy} onSubmit={sign} onCancel={onClose} />}
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -522,7 +619,7 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
   const [history, setHistory] = useState<History[]>([]);
   const [historyError, setHistoryError] = useState(false);
   const [planning, setPlanning] = useState(row?.service_kind === "planning");
-  const [professionalSigned, setProfessionalSigned] = useState(row?.professional_signed ?? false);
+  const [paperSigned, setPaperSigned] = useState(row?.professional_signed ?? false);
   const [financeSigned, setFinanceSigned] = useState(row?.finance_signed ?? false);
   const [notes, setNotes] = useState(row?.notes ?? "");
   const [amount, setAmount] = useState(editableAmount(row?.proposed_amount_cents));
@@ -535,6 +632,7 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
   const [action, setAction] = useState<"pay" | "reopen" | "cancel" | null>(null);
   const attendanceId = row?.id;
   const professionalId = profile.id;
+  const professionalSigned = Boolean(row?.tablet_signed_at) || paperSigned;
 
   useEffect(() => {
     let active = true;
@@ -632,6 +730,7 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
           {!editable && <span>{serviceLabels[row.service_kind]}</span>}
           {row.amount_cents && <strong className="tabular-nums">{formatPayAmount(row.amount_cents)}</strong>}
         </div>}
+        {row?.tablet_signed_at && <AttendanceSignatureEvidence unitId={unit.id} row={row} />}
         {row?.paid_on && <p className="text-sm">Pagamento em {dateLabel(row.paid_on)}{row.payment_reference && " · " + row.payment_reference}</p>}
         {!editable && row?.notes && <p className="text-sm">{row.notes}</p>}
         {!editable && Boolean(row?.priced_items?.length) && <ul className="space-y-1 text-sm text-muted-foreground">
@@ -651,10 +750,14 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
             <input type="checkbox" checked={planning} onChange={(event) => setPlanning(event.target.checked)} /> Dia de planejamento
           </label>}
           <fieldset className="space-y-2 rounded-xl border p-3">
-            <legend className="px-1 text-sm font-medium">Assinaturas na folha física</legend>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={professionalSigned} onChange={(event) => setProfessionalSigned(event.target.checked)} /> Assinatura do profissional conferida
-            </label>
+            <legend className="px-1 text-sm font-medium">Assinaturas e conferência</legend>
+            {row?.tablet_signed_at ? (
+              <p className="text-sm">Assinatura do profissional registrada no tablet</p>
+            ) : (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={paperSigned} onChange={(event) => setPaperSigned(event.target.checked)} /> Assinatura do profissional conferida na folha física
+              </label>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={financeSigned} onChange={(event) => setFinanceSigned(event.target.checked)} /> Visto do financeiro conferido
             </label>
@@ -689,7 +792,7 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" disabled={busy || outdatedItems || invalidManualAmount} onClick={() => void save("pending")}>Salvar pendência</Button>
             <Button type="submit" disabled={!canValidate}>
-              {busy ? "Salvando…" : "Validar comparecimento"}
+              {busy ? "Salvando…" : row?.tablet_signed_at ? "Enviar para aprovação" : "Validar comparecimento"}
             </Button>
           </div>
         </form>}
@@ -720,7 +823,9 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
           <summary className="cursor-pointer font-medium">Histórico deste dia</summary>
           <ol className="mt-2 space-y-2">
             {history.map((entry) => <li key={entry.id} className="text-muted-foreground">
-              {historyDate.format(new Date(entry.occurred_at))} · {entry.actor_name} · {entry.snapshot.approval_event === "approved" ? "Diária aprovada" : entry.snapshot.status === "validated" ? "Comparecimento validado" : attendanceLabels[entry.snapshot.status]}
+              {historyDate.format(new Date(entry.occurred_at))} · {entry.actor_name} · {entry.snapshot.signature_event === "tablet_signed"
+                ? "Presença confirmada no tablet" : entry.snapshot.approval_event === "approved"
+                  ? "Diária aprovada" : entry.snapshot.status === "validated" ? "Comparecimento validado" : attendanceLabels[entry.snapshot.status]}
               {entry.snapshot.amount_cents && " · " + formatPayAmount(entry.snapshot.amount_cents)}
               {entry.snapshot.change_reason && <p>{entry.snapshot.change_reason}</p>}
             </li>)}
@@ -728,5 +833,51 @@ function AttendanceDialog({ unit, profile, date, row, onClose, onSaved }: {
         </details>}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AttendanceSignatureEvidence({ unitId, row }: { unitId: number; row: ProfessionalAttendance }) {
+  const [image, setImage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function loadSignature() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await getSupabaseBrowserClient().rpc("get_professional_attendance_signature", {
+        p_unit_id: unitId,
+        p_attendance_id: row.id,
+      });
+      if (result.error || !result.data || !result.data.startsWith("data:image/png;base64,")) {
+        setError("Não foi possível carregar a assinatura.");
+      } else {
+        setImage(result.data);
+      }
+    } catch {
+      setError("Não foi possível carregar a assinatura.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!row.tablet_signed_at) return null;
+  return (
+    <div className="space-y-2 rounded-xl border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p>Assinada no tablet em {historyDate.format(new Date(row.tablet_signed_at))}</p>
+        <Button type="button" size="sm" variant="outline" disabled={busy}
+          onClick={() => { if (image) setImage(null); else void loadSignature(); }}>
+          {image ? "Ocultar assinatura" : busy ? "Carregando…" : "Ver assinatura"}
+        </Button>
+      </div>
+      {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+      {image && (
+        // The private drawing is a PNG returned by the authorized RPC, served as an inline data URL.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image} alt="Assinatura manuscrita do profissional" width={640} height={256} className="h-auto w-full rounded-lg border bg-white" />
+      )}
+    </div>
   );
 }

@@ -42,11 +42,13 @@ O [fluxo técnico do piloto](lembretes-vencimento.md#fluxo-técnico-do-piloto) d
 
 1. Abra **Diárias** no menu lateral e escolha a unidade e o mês de trabalho. Se a liberação acabou de ser feita, recarregue a página.
 2. Cadastre o profissional uma vez na unidade e informe a forma de remuneração e a data inicial da regra. Nas competências seguintes, selecione o cadastro já salvo. Para um reajuste, abra **Regra de remuneração** e salve a nova vigência.
-3. Com a folha física em mãos, selecione o profissional e clique em **Lançar** na linha do dia. Confirme a assinatura do profissional e o visto do financeiro.
+3. Na competência atual, selecione a unidade e clique em **Assinar diária**. Escolha o profissional e confira a data e a unidade antes de passar o tablet. O profissional assina com o dedo ou a caneta, depois toca em **Confirmar presença**. A folha mostra o comparecimento na hora. O financeiro pode abrir **Ver dia** e clicar em **Ver assinatura** para consultar a imagem.
 4. Para entrega ou procedimento, clique em **Calcular valores** abaixo do valor do dia. Selecione a entrega tabelada ou informe o procedimento. Quando houver histórico para aquele procedimento, confira o valor sugerido e ajuste se necessário. Informe a quantidade e clique em **Incluir** para cada item. Confira o total e use **Adicionar à diária**.
-5. Descreva os procedimentos ou entregas conferidos no campo abaixo do valor. Use **Salvar pendência** para um dia que ainda precisa de conferência. Com os dois vistos, confira o valor e clique em **Validar comparecimento** para enviar a diária à fila de aprovações.
+5. Descreva os procedimentos ou entregas conferidos no campo abaixo do valor. Use **Salvar pendência** para um dia que ainda precisa de conferência. Confira o valor e registre o visto do financeiro. Com a assinatura do profissional já registrada e o visto do financeiro, clique em **Validar comparecimento** para enviar a diária à fila de aprovações.
 6. Revise **A pagar para o profissional** e **A pagar na unidade** na competência. Os totais indicam a parcela que aguarda aprovação. Depois da aprovação e do pagamento efetivo, abra o dia e use **Registrar pagamento** com a data e a referência do comprovante, quando houver.
 7. Para corrigir um dia validado, use **Reabrir dia** e informe o motivo. Use **Cancelar lançamento** para retirar um registro indevido. O histórico do dia mostra quem fez cada ação.
+
+Para usar a folha física, selecione o profissional, clique em **Lançar** na linha da data e confirme a assinatura do profissional e o visto do financeiro no formulário.
 
 Para cadastrar ou alterar a tabela de entregas, abra **Regra de remuneração**, escolha **Por entrega**, informe a vigência e use **Incluir valor padrão**.
 

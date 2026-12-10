@@ -77,10 +77,16 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 
 ## Publicação de Diárias
 
-1. Execute o build e os testes da aplicação. Valide `tests/professional-pay.sql` após aplicar as migrações de diárias até a migração de arquivamento do cadastro em um banco isolado. Os lançamentos de teste são sintéticos e a transação usa rollback.
+1. Execute o build e os testes da aplicação. Valide `tests/professional-pay.sql` após aplicar as migrações de Diárias em um banco isolado. Os lançamentos de teste são sintéticos e a transação usa rollback.
 2. Aplique a migração aditiva antes de publicar a interface. Para liberar Diárias a uma conta de Lembretes, Cobrança, Notas fiscais ou Suporte, registre em `private.professional_pay_operators` as unidades ativas já atribuídas à conta. Confira o acesso pelo RPC `get_professional_pay_units` no contexto dessa conta.
 3. Cadastre os profissionais e as regras aprovadas nas unidades em que trabalham, com as vigências correspondentes. Os valores são dados operacionais e ficam no ambiente da clínica.
 4. Para reverter a publicação da interface, restaure a versão anterior e mantenha as tabelas e o histórico já registrado.
+
+### Assinatura de presença no tablet
+
+1. Em banco isolado, rode `node tests/run-professional-attendance-signature.mjs` com `LYVRA_PGLITE_MODULE` configurado como nos testes de lembretes. Confira o registro da assinatura, a repetição sem trocar a evidência e o acesso por unidade. Use os cenários da folha para verificar conferência, aprovação, baixa e cancelamento. Aplique a [migração da assinatura](../supabase/migrations/20261210171736_professional_attendance_tablet_signature.sql) antes da publicação da interface.
+2. Com um cadastro de teste em unidade autorizada, abra **Diárias** e assine pelo tablet com o dedo. Limpe o campo, assine novamente e confirme. Confira **Presença confirmada** na folha e a imagem em **Ver dia**. Confira também a captura com caneta, quando disponível, e a recusa de envio com o campo vazio.
+3. Troque de unidade e confirme que os dias e assinaturas correspondem ao cadastro selecionado. Com outra conta de teste, confira que a imagem é restrita à unidade autorizada. Revise o valor e confirme o visto do financeiro antes de enviar a diária para **Aprovações**.
 
 ## Controle de Entrada de Vendas
 Consulte [o fluxo e a integração](entrada-de-vendas.md) para conferir os testes e os requisitos da publicação.

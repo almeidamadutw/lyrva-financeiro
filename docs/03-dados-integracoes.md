@@ -13,7 +13,9 @@ Os valores padrão de entrega e de serviço do dia ficam na versão da regra em 
 
 As diárias validadas sem `approved_at` entram na consulta paginada `get_pending_professional_pay_approvals`. A RPC `approve_professional_attendance` confere o perfil, a unidade e a revisão do lançamento, grava `approved_at` e `approved_by` e adiciona a decisão ao histórico na mesma transação. A regra de transição da folha exige aprovação para novos registros de pagamento.
 
-A folha física é a fonte da conferência. O cadastro e a agenda do Clinicorp ficam fora desse fluxo nesta versão. Os lançamentos de profissionais são registrados nas tabelas próprias da folha.
+`record_professional_attendance_signature` registra a assinatura desenhada em PNG e o operador da sessão em `private.professional_attendance_signatures`. Na mesma transação, atualiza `tablet_signed_at` em `professional_attendance`, registra a ação `tablet_signed` no histórico e cria o lançamento como pendente quando necessário. A listagem carrega somente o horário da assinatura. A imagem é obtida sob demanda pelo RPC `get_professional_attendance_signature`, que verifica o acesso à unidade.
+
+A assinatura no tablet e a folha física são fontes de conferência usadas na folha própria do LYVRA. O cadastro e a agenda do Clinicorp ficam fora desse fluxo nesta versão.
 
 ## Clinicorp
 - Integração separada por unidade; não cruzar Sorocaba e Salto por nome ou data.

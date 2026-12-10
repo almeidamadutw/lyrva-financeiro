@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-10 — Assinatura de presença em Diárias
+
+- **Assinar diária** confirma o comparecimento do profissional no próprio dia por meio de uma assinatura desenhada no tablet. O lançamento fica pendente para a conferência do financeiro. A imagem fica disponível em **Ver dia** às contas com acesso à unidade. [Tela de Diárias](../components/professional-pay.tsx) e [captura da assinatura](../components/professional-pay-signature.tsx).
+- A [migração](../supabase/migrations/20261210171736_professional_attendance_tablet_signature.sql) registra o horário, o operador e a evidência. Em nova tentativa, a primeira assinatura fica vinculada ao lançamento.
+- Validados os builds Next.js e Vinext e os testes de Diárias em PostgreSQL isolado. O teste em tablet emulado no Chromium confirmou desenho por toque, limpeza, nova tentativa após falha, exibição da assinatura e envio para aprovação depois do visto financeiro. O teste geral preexistente sobre a ordenação de renegociados continua falhando.
+
 ## 2026-12-10 — Contato do cadastro do paciente nos lembretes
 
 - A [revisão semanal](../supabase/migrations/20261210140545_clinicorp_patient_reminder_contacts.sql) confirma o celular na ficha do Clinicorp para pacientes com boletos em aberto e prioriza vencimentos próximos. A [seleção de destinatários](../supabase/migrations/20261210140628_use_clinicorp_patient_reminder_contact.sql) usa esse contato após validar o pagador. Títulos com outro pagador ou identidade inconclusiva aparecem no filtro **Conferir pagador**.
