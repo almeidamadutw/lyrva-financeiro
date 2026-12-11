@@ -69,6 +69,12 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 3. Ative `lyvra_clinicorp_reminder_contacts_queue` e `lyvra_clinicorp_reminder_contacts`. A fila reinscreve os cadastros conforme envelhece a última conferência. As consultas de rotina ocorrem entre 18h10 e 8h, no horário de São Paulo, com intervalos por unidade e prioridade para vencimentos próximos. A função administrativa `private.queue_clinicorp_reminder_contacts()` prepara a primeira fila. `private.dispatch_clinicorp_reminder_contacts(patient_unit_id)` permite verificação de um vínculo exato e faz apenas leitura do Clinicorp.
 4. Rode `tests/run-clinicorp-reminder-contact-jobs.mjs` e `tests/run-payment-reminder-patient-contact.mjs` com o mesmo `LYVRA_PGLITE_MODULE`. Verifique os totais conferidos e a idade dos contatos por unidade em `private.clinicorp_patient_reminder_contacts`, os pendentes em `private.clinicorp_patient_reminder_contact_jobs` e o histórico de disparos. Teste um pagador diferente no filtro **Conferir pagador** e confirme que o sistema o mantém em revisão.
 
+### Telefone do boleto na rotina diária
+
+1. Rode o teste em PostgreSQL isolado `tests/run-payment-reminder-boleto-fallback.mjs` e os testes `tests/whatsapp-reminder-clinicorp.test.mjs` e `tests/whatsapp-payment-reminder-daily.test.mjs`. Confira a reserva única, a falha de entrega, o outro pagador, o telefone igual e o telefone alterado na consulta ao vivo.
+2. Aplique a [migração de telefone alternativo](../supabase/migrations/20261211153136_allow_verified_boleto_reminder_fallback.sql) e publique as funções `whatsapp-payment-reminders-daily` e `whatsapp-payment-reminders`. A migração começa com a alternativa desativada por unidade. Confira a captura da origem do telefone e a autenticação das funções antes da ativação.
+3. Ative `boleto_fallback_enabled` nas unidades autorizadas. Confira as contagens e o histórico com o modo `simulate`, que preserva o número de tentativas. Para pausar só a alternativa, desative esse campo.
+
 ## Homologação de envio interno do WhatsApp
 
 - Aplique as migrações `whatsapp_reminder_internal_tests` e `apply_whatsapp_delivery_status`. Implante `whatsapp-webhook` e `whatsapp-reminder-internal-test`. O retorno da Meta precisa do segredo de aplicativo `META_APP_SECRET` e da assinatura `X-Hub-Signature-256`. A verificação GET existente do webhook continua disponível.

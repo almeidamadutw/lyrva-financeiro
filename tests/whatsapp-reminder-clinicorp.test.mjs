@@ -23,6 +23,8 @@ const row = {
   PayerName: "  Ágata  Exemplo ",
   PayerPhone: "(11) 90000-1580",
 };
+const boletoCandidate = { ...candidate, payer_phone_source: "clinicorp_boleto" };
+const patientCpf = "00000000191";
 
 function verify(candidates, request, documents = new Map(candidates.map(item => [item.task_id, null]))) {
   return verifyClinicorpCandidates({
@@ -91,6 +93,57 @@ test("holds a same-name third-party payer when the title document differs", asyn
 
   const removed = await verify([candidate], async () => assert.fail("Unauthenticated candidate must not be checked"), new Map());
   assert.deepEqual(removed.get(1), { reason: "not_eligible" });
+});
+
+test("attests the boleto phone only when the live phone and the payer document match", async () => {
+  for (const [patientDocument, payer] of [
+    [patientCpf, { PayerCPF: "000.000.001-91", PayerPhone: "(11) 90000-5165" }],
+    [patientCpf, { PayerDocumentNumber: patientCpf, PayerCPF: patientCpf, PayerPhone: 11900005165 }],
+    ["99.999.999/0001-91", { PayerDocumentNumber: "99999999000191", PayerPhone: "+55 (11) 90000-5165" }],
+  ]) {
+    const response = await verify([boletoCandidate], async () => Response.json([{ ...row, ...payer }]),
+      new Map([[1, patientDocument]]));
+    assert.deepEqual(response.get(1), { firstName: "Ágata", phone: candidate.payer_phone, phoneSource: "clinicorp_boleto" });
+  }
+});
+
+test("rejects the alternate number when the boleto phone is missing, invalid or has changed", async () => {
+  for (const [PayerPhone, reason] of [
+    [row.PayerPhone, "clinicorp_payer_changed"],
+    [null, "clinicorp_payer_missing"],
+    ["WhatsApp: (11) 90000-5165", "clinicorp_payer_missing"],
+    ["+11 (90000) 5165", "clinicorp_payer_missing"],
+  ]) {
+    const response = await verify([boletoCandidate], async () => Response.json([{ ...row, PayerCPF: patientCpf, PayerPhone }]),
+      new Map([[1, patientCpf]]));
+    assert.deepEqual(response.get(1), { reason });
+  }
+});
+
+test("requires a valid unambiguous same-payer document for boleto phone even when the names match", async () => {
+  for (const [patientDocument, payer] of [
+    [null, { PayerCPF: patientCpf }],
+    [patientCpf, {}],
+    [patientCpf, { PayerDocumentNumber: "00000000272" }],
+    [patientCpf, { PayerDocumentNumber: patientCpf, PayerCPF: "00000000272" }],
+    ["00000000190", { PayerDocumentNumber: "00000000190" }],
+    ["00000000000", { PayerDocumentNumber: "00000000000" }],
+    [patientCpf, { PayerCPF: "CPF: 000.000.001-91" }],
+  ]) {
+    const response = await verify([boletoCandidate],
+      async () => Response.json([{ ...row, PayerPhone: candidate.payer_phone, ...payer }]), new Map([[1, patientDocument]]));
+    assert.deepEqual(response.get(1), { reason: "clinicorp_payer_identity_review" });
+  }
+});
+
+test("preserves the patient-directory check and rejects unrecognized contact sources", async () => {
+  const profileCandidate = { ...candidate, payer_phone_source: "clinicorp_patient" };
+  const profile = await verify([profileCandidate], async () => Response.json([row]));
+  assert.deepEqual(profile.get(1), { firstName: "Ágata", phone: candidate.payer_phone });
+
+  const unknownSource = { ...candidate, payer_phone_source: "unrecognized" };
+  const unknown = await verify([unknownSource], async () => assert.fail("An unknown source must not be checked"));
+  assert.deepEqual(unknown.get(1), { reason: "invalid_candidate" });
 });
 
 test("blocks the instruction in either full Clinicorp name before extracting the first name", async () => {

@@ -18,7 +18,7 @@ Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem 
 
 ### Lembretes de boleto
 
-A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. **Conferir no Clinicorp** consulta a situação e a identidade do pagador. O celular vem da ficha do paciente no Clinicorp e os casos com outro pagador ficam no filtro **Conferir pagador**. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
+A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. **Conferir no Clinicorp** consulta a situação e a identidade do pagador. A rotina diária prioriza o celular da ficha e pode usar o [telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) após confirmar o pagador. Outro pagador fica no filtro **Conferir pagador**. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
 
 O valor continua disponível para conferência interna na tabela. A mensagem ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Veja [a regra e os limites](lembretes-vencimento.md).
 

@@ -13,6 +13,12 @@ const CLINICORP_CREDENTIALS = {
 } as const;
 
 export type ReminderRpc = (name: string, args: Record<string, unknown>) => Promise<unknown>;
+type RecipientVerification = {
+  task_id: number;
+  patient_document: string | null;
+  payer_phone_source?: "clinicorp_patient" | "clinicorp_boleto";
+  payer_phone?: string;
+};
 
 export function reminderRpc(admin: SupabaseClient): ReminderRpc {
   return async (name, args) => {
@@ -44,14 +50,16 @@ function pacedClinicorpRequest(rpc: ReminderRpc, unit: ReminderUnit): typeof fet
   };
 }
 
-export function liveReminderBackends(admin: SupabaseClient, rpc: ReminderRpc, unit: ReminderUnit, unitId: number) {
+export function liveReminderBackends(
+  admin: SupabaseClient, rpc: ReminderRpc, unit: ReminderUnit, unitId: number, mode: "pilot" | "daily",
+) {
   return {
     verify: async (candidates: ReminderCandidate[]) => {
       if (!candidates.length) return new Map();
       const [{ data: connection, error }, documents] = await Promise.all([
         admin.from("integration_connections").select("status,non_secret_config")
           .eq("unit_id", unitId).eq("provider", "clinicorp").maybeSingle(),
-        rpc("get_payment_reminder_patient_documents", {
+        rpc(mode === "daily" ? "get_payment_reminder_recipient_verification" : "get_payment_reminder_patient_documents", {
           p_unit_code: unit,
           p_day: reminderDate(),
           p_task_ids: candidates.map(candidate => candidate.task_id),
@@ -65,9 +73,26 @@ export function liveReminderBackends(admin: SupabaseClient, rpc: ReminderRpc, un
         !subscriberId.trim() || !username || !token) {
         return new Map(candidates.map(candidate => [candidate.task_id, { reason: "source_unavailable" }]));
       }
-      const patientDocuments = new Map<number, string | null>(documents.map(row => [Number(row.task_id), row.patient_document]));
+      const rowsByTask = new Map<number, RecipientVerification>(
+        documents.map(row => [Number(row.task_id), row]),
+      );
+      const patientDocuments = new Map<number, string | null>();
+      const verifiedCandidates = candidates.map(candidate => {
+        const row = rowsByTask.get(candidate.task_id);
+        if (!row) return candidate;
+        if (mode === "pilot") {
+          patientDocuments.set(candidate.task_id, row.patient_document);
+          return candidate;
+        }
+        if (row.payer_phone !== candidate.payer_phone
+          || (row.payer_phone_source !== "clinicorp_patient" && row.payer_phone_source !== "clinicorp_boleto")) {
+          return candidate;
+        }
+        patientDocuments.set(candidate.task_id, row.patient_document);
+        return { ...candidate, payer_phone_source: row.payer_phone_source };
+      });
       return await verifyClinicorpCandidates({
-        subscriberId: subscriberId.trim(), username, token, candidates, patientDocuments,
+        subscriberId: subscriberId.trim(), username, token, candidates: verifiedCandidates, patientDocuments,
         request: pacedClinicorpRequest(rpc, unit),
       });
     },

@@ -7,7 +7,7 @@ export type DailyReminderRequest = {
   taskId: number | null;
 };
 
-type Recipient = { firstName: string; phone: string };
+type Recipient = { firstName: string; phone: string; phoneSource?: "clinicorp_boleto" };
 type Verified = Recipient | { reason: string };
 type Attempt = { status: "accepted" | "rejected" | "unconfirmed"; messageId?: string; errorCode?: string };
 type Channel = { wabaId: string; phoneNumberId: string; send(recipient: Recipient, requestId: string): Promise<Attempt> };

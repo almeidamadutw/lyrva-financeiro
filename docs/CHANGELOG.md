@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-11 — Telefone do boleto após falha de entrega
+
+- A [rotina diária](lembretes-vencimento.md#telefone-do-boleto) pode fazer uma tentativa adicional após a falha de entrega `131026`, com um número diferente confirmado no boleto do mesmo pagador. A conferência ao vivo valida o boleto em aberto, o telefone e o documento. A tentativa anterior fica no histórico.
+- Passaram 27 testes direcionados de consulta, envio, contatos e webhook, as checagens Deno das duas funções e os builds Next.js e Vinext. As regressões em PostgreSQL da agenda, prioridade, revisão de contatos e processamento de webhook também passaram.
+- A [migração](../supabase/migrations/20261211153136_allow_verified_boleto_reminder_fallback.sql) passou em PostgreSQL isolado com testes de reserva, exceção e isolamento por unidade. As funções publicadas responderam no modo de simulação em Sorocaba e Salto de Pirapora antes da ativação da alternativa nas duas unidades.
+
 ## 2026-12-10 — Assinatura de presença em Diárias
 
 - **Assinar diária** confirma o comparecimento do profissional no próprio dia por meio de uma assinatura desenhada no tablet. O lançamento fica pendente para a conferência do financeiro. A imagem fica disponível em **Ver dia** às contas com acesso à unidade. [Tela de Diárias](../components/professional-pay.tsx) e [captura da assinatura](../components/professional-pay-signature.tsx).
