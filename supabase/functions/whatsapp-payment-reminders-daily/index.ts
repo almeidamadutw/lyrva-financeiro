@@ -62,7 +62,7 @@ Deno.serve(async request => {
     const runId = crypto.randomUUID();
     const run = { ...scope, p_run_id: runId };
     const report = await runDailyReminders(input, day, {
-      ...liveReminderBackends(admin, rpc, input.unit, unit.id),
+      ...liveReminderBackends(admin, rpc, input.unit, unit.id, "daily"),
       list: async () => {
         const candidates = input.mode === "simulate"
           ? await rpc("get_payment_reminder_daily_preview", { ...scope, p_task_id: input.taskId })
@@ -74,6 +74,7 @@ Deno.serve(async request => {
         ...run, p_task_id: candidate.task_id, p_request_id: requestId,
         p_waba_id: channel.wabaId, p_phone_number_id: channel.phoneNumberId,
         p_payer_phone: recipient.phone, p_payer_first_name: recipient.firstName,
+        p_payer_phone_source: recipient.phoneSource ?? "clinicorp_patient",
       }) === true,
       recordCheck: async (taskId, outcome, reason) => await rpc("record_payment_reminder_daily_check", {
         ...run, p_task_id: taskId, p_outcome: outcome, p_reason: reason,

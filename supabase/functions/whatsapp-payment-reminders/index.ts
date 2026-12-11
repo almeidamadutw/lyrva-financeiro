@@ -59,7 +59,7 @@ Deno.serve(async request => {
       ? permitted : null;
 
     const report = await runPaymentReminder(input, pilotTaskId, {
-      ...liveReminderBackends(admin, rpc, input.unit, unitId),
+      ...liveReminderBackends(admin, rpc, input.unit, unitId, "pilot"),
       now: Date.now,
       requestId: () => crypto.randomUUID(),
       list: async () => await rpc("get_payment_reminder_dispatch_candidates", scope) as ReminderCandidate[],
@@ -74,7 +74,8 @@ Deno.serve(async request => {
     if (report.status === "send_disabled") return json({ ...report, day, pilotTaskId, history: [] }, 409);
     const history = await rpc("get_payment_reminder_dispatch_status", scope);
     const tasks = new Set(input.taskIds);
-    const scopedHistory = Array.isArray(history) ? history.filter(row => tasks.has(row.task_id)).map(row => ({
+    const scopedHistory = Array.isArray(history) ? history.filter(row => tasks.has(row.task_id))
+      .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).map(row => ({
       task_id: row.task_id, status: row.status, payer_phone_last4: row.payer_phone_last4,
       provider_at: row.provider_at, updated_at: row.updated_at,
     })) : [];

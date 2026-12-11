@@ -10,7 +10,13 @@ Uma baixa confirmada cancela o lembrete pendente e as próximas tarefas da parce
 
 O recado **não mandar script** no nome do paciente ou do responsável no Clinicorp bloqueia o lembrete. O LYVRA reconhece a frase com ou sem parênteses e ignora diferenças de maiúsculas, acentos e espaços. A regra vale na conferência, na seleção da rotina e na nova consulta ao Clinicorp antes do envio.
 
-O WhatsApp vem da **ficha do paciente no Clinicorp**, pelo vínculo exato de identificação e unidade. O boleto identifica quem paga e permite conferir se o paciente é o próprio pagador. Se for outra pessoa ou a identidade ficar inconclusiva, o título aparece no filtro **Conferir pagador** e fica fora dos envios. A coluna **Contato para lembrete** mostra o primeiro nome do paciente e os quatro últimos dígitos do celular confirmado. Um contato ausente, inválido ou desatualizado deixa o título fora da seleção.
+O LYVRA prioriza o celular da **ficha do paciente no Clinicorp**, pelo vínculo exato de identificação e unidade. A coluna **Contato para lembrete** mostra o primeiro nome e o final do telefone. Boletos com outro pagador ou identidade inconclusiva aparecem em **Conferir pagador** e ficam fora dos envios.
+
+### Telefone do boleto
+
+Na rotina diária, o telefone do boleto pode ser usado em uma única nova tentativa após o WhatsApp devolver a falha de entrega `131026` para o celular da ficha. O telefone do boleto precisa ser válido e diferente do número da primeira tentativa.
+
+A rotina confere ao vivo o boleto em aberto, o telefone e o CPF ou CNPJ do pagador no Clinicorp. O documento deve coincidir com o do paciente. A regra **não mandar script** e as demais exclusões continuam valendo. Enquanto a entrega estiver incerta ou aguardando confirmação, o LYVRA aguarda o retorno do WhatsApp. A tentativa original e a alternativa ficam no histórico.
 
 A revisão semanal consulta os cadastros vinculados a boletos em aberto nas duas unidades. Ela usa lotes pequenos, começa pelos vencimentos próximos e compartilha o intervalo de consultas do Clinicorp. A revisão atualiza o contato confirmado por unidade e o telefone geral no LYVRA quando só há um vínculo ativo para o paciente. A revisão funciona apenas com consultas de cadastro e não cria mensagens.
 

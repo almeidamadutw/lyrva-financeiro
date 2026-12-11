@@ -16,6 +16,8 @@
 
 O [fluxo técnico do piloto](lembretes-vencimento.md#fluxo-técnico-do-piloto) descreve a reconferência no Clinicorp, as permissões, a seleção e o histórico do disparo.
 
+Na [rotina diária](lembretes-vencimento.md#telefone-do-boleto), quando o WhatsApp devolve falha de entrega no celular da ficha, o LYVRA confere se o boleto oferece um contato alternativo do mesmo pagador. A equipe acompanha o resultado no histórico do dia.
+
 ## 3. Cobrança e negociação
 1. Após o prazo previsto, abra **Régua de cobrança**.
 2. Use **Todos** para localizar quem aguarda o primeiro contato. Os pacientes com um boleto vencido na unidade ficam na carteira da Duda e aparecem primeiro. Dentro de cada carteira, os casos aparecem pela data de entrada na régua. Para a mesma data, os nomes aparecem de A a Z.

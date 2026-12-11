@@ -72,7 +72,7 @@ type PilotReport = {
   day: string;
   pilotTaskId: number | null;
   rows: { taskId: number; status: string }[];
-  history: { task_id: number; status: string; payer_phone_last4: string }[];
+  history: { task_id: number; status: string; payer_phone_last4: string; updated_at: string }[];
 };
 
 const MANUAL_REMINDER_EXCEPTION_REASON = "Exceção definida ao desmarcar na lista de lembrete";
@@ -453,7 +453,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#718078]">
-          O lembrete usa o celular da ficha do paciente no Clinicorp. Boletos com outro pagador ficam em conferência.
+          O lembrete prioriza o celular da ficha do paciente no Clinicorp. Em caso de falha de entrega, a rotina pode usar outro telefone do mesmo pagador informado no boleto.
         </p>
       </section>
 
@@ -470,7 +470,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <h3 className="font-display text-lg font-semibold text-[#192820]">Pré-conferência automática</h3>
         <p className="mt-1 text-sm leading-6 text-[#718078]">
-          O banco confere o vencimento, se o boleto está em aberto e se o contato da ficha do paciente foi confirmado no Clinicorp.
+          O LYVRA confere o vencimento, se o boleto está em aberto e o telefone do pagador no Clinicorp. Boletos com outro pagador ficam em conferência.
         </p>
         {preflight?.available ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -645,7 +645,7 @@ function ReminderPilot({ row, date, attemptedTasks, onAttempt }: {
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sendAfter, setSendAfter] = useState(0);
-  const history = report?.history.find(item => item.task_id === row.taskId);
+  const [history, ...earlierAttempts] = report?.history.filter(item => item.task_id === row.taskId) ?? [];
   const checkedStatus = report?.rows.find(item => item.taskId === row.taskId)?.status;
   const attempted = attemptedTasks.has(row.taskId) || Boolean(history ?? row.dispatchStatus);
   const maySend = !attempted && checkedStatus === "ready_preview" && report?.pilotTaskId === row.taskId;
@@ -717,6 +717,11 @@ function ReminderPilot({ row, date, attemptedTasks, onAttempt }: {
           <p>{PILOT_STATUS_MESSAGES[displayedStatus] ?? "Aguardando confirmação do lembrete."}</p>
         )}
         {history && <p className="text-xs">WhatsApp final {history.payer_phone_last4}</p>}
+        {earlierAttempts.map(item => (
+          <p key={item.updated_at} className="text-xs">
+            Tentativa anterior · WhatsApp final {item.payer_phone_last4} · {DISPATCH_STATUS_LABELS[item.status] ?? item.status}
+          </p>
+        ))}
         {checkedStatus === "ready_preview" && !attempted && !maySend && <p>Conferência concluída em simulação.</p>}
       </div>
       {maySend && row.payer && (

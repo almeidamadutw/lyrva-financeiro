@@ -1,4 +1,5 @@
 import { normalizePostDateRows, sourcePostingDay, sourceRowId } from "../clinicorp-financial-sync/source-response.mjs";
+import { normalizeClinicorpContactPhone } from "../clinicorp-reminder-contacts/patient-contact.mjs";
 
 const WRAPPERS = ["data", "Data", "items", "Items", "results", "Results"];
 const MAX_RESPONSE_LENGTH = 6_000_000;
@@ -11,8 +12,8 @@ const OPEN = new Set(["", "OPEN", "PENDING", "UNPAID", "ACTIVE", "REGISTERED", "
 
 /** @typedef {{task_id: number, clinicorp_installment_id: string, clinicorp_patient_id: string,
  * due_date: string, post_date: string | null, expected_amount: number | string,
- * payer_first_name: string, payer_phone: string}} Candidate */
-/** @typedef {{firstName: string, phone: string} | {reason: string}} Outcome */
+ * payer_first_name: string, payer_phone: string, payer_phone_source?: "clinicorp_patient" | "clinicorp_boleto" | null}} Candidate */
+/** @typedef {{firstName: string, phone: string, phoneSource?: "clinicorp_boleto"} | {reason: string}} Outcome */
 
 function validIsoDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -55,6 +56,41 @@ function documentDigits(value) {
   return /^(?:\d{11}|\d{14})$/.test(digits) ? digits : "";
 }
 
+function verifiedDocumentDigits(value) {
+  const input = identifier(value);
+  if (!/^[\d./\s-]+$/.test(input)) return "";
+  const digits = documentDigits(input);
+  if (!digits || /^(\d)\1+$/.test(digits)) return "";
+
+  for (const index of [digits.length - 2, digits.length - 1]) {
+    const sum = Array.from(digits.slice(0, index), Number).reduce((total, digit, position) => {
+      const distance = index - position;
+      const weight = digits.length === 11 ? distance + 1 : (distance - 1) % 8 + 2;
+      return total + digit * weight;
+    }, 0);
+    const remainder = sum % 11;
+    if (Number(digits[index]) !== (remainder < 2 ? 0 : 11 - remainder)) return "";
+  }
+  return digits;
+}
+
+/** @returns {Outcome} */
+function verifyBoletoPayer(candidate, row, patientDocument) {
+  const patient = verifiedDocumentDigits(patientDocument);
+  const payerDocuments = [row.PayerDocumentNumber, row.PayerCPF].map(verifiedDocumentDigits).filter(Boolean);
+  if (!patient || !payerDocuments.length || payerDocuments.some((document) => document !== patient)) {
+    return { reason: "clinicorp_payer_identity_review" };
+  }
+
+  const rawPhone = identifier(row.PayerPhone);
+  const phone = normalizeClinicorpContactPhone(rawPhone);
+  if (!phone || (rawPhone.startsWith("+") && rawPhone.replace(/\D/g, "") !== phone)) {
+    return { reason: "clinicorp_payer_missing" };
+  }
+  if (phone !== candidate.payer_phone) return { reason: "clinicorp_payer_changed" };
+  return { firstName: candidate.payer_first_name, phone, phoneSource: "clinicorp_boleto" };
+}
+
 function hasReminderExclusion(value) {
   if (typeof value !== "string") return false;
   const normalized = value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -84,7 +120,8 @@ function providerRows(payload, day) {
   return { rows: new Map(rows.map((row) => [sourceRowId(row), row])), duplicates };
 }
 
-function verifyRow(candidate, row, patientDocument) {
+/** @returns {Outcome} */
+function verifyRow(candidate, row, rawPatientDocument) {
   const exactId = identifier(row.id) || identifier(row.ExternalTxId);
   if (exactId !== identifier(candidate.clinicorp_installment_id)
     || !exactId
@@ -119,6 +156,11 @@ function verifyRow(candidate, row, patientDocument) {
     return { reason: "clinicorp_unverified" };
   }
 
+  if (candidate.payer_phone_source === "clinicorp_boleto") {
+    return verifyBoletoPayer(candidate, row, rawPatientDocument);
+  }
+
+  const patientDocument = documentDigits(rawPatientDocument);
   const payerDocument = documentDigits(row.PayerDocumentNumber) || documentDigits(row.PayerCPF);
   const patientName = normalizedName(row.PatientName);
   const samePatient = patientDocument && payerDocument
@@ -158,6 +200,7 @@ export async function verifyClinicorpCandidates({ subscriberId, username, token,
     const postingDay = clinicorpDay(candidate.post_date);
     if (!Number.isSafeInteger(candidate.task_id) || !titleId || !identifier(candidate.clinicorp_patient_id)
       || !postingDay || !validIsoDate(candidate.due_date) || amountInCents(candidate.expected_amount) === null
+      || (candidate.payer_phone_source != null && !["clinicorp_patient", "clinicorp_boleto"].includes(candidate.payer_phone_source))
       || !recipientFirstName(candidate.payer_first_name) || !/^55[1-9][0-9]{9,10}$/.test(candidate.payer_phone)) {
       outcomes.set(candidate.task_id, { reason: "invalid_candidate" });
     } else if (!patientDocuments.has(candidate.task_id)) {
@@ -205,7 +248,7 @@ export async function verifyClinicorpCandidates({ subscriberId, username, token,
           const id = identifier(candidate.clinicorp_installment_id);
           const row = page.rows.get(id);
           const result = page.duplicates.has(id) ? { reason: "clinicorp_ambiguous" }
-            : row ? verifyRow(candidate, row, documentDigits(patientDocuments.get(candidate.task_id))) : { reason: "clinicorp_missing" };
+            : row ? verifyRow(candidate, row, patientDocuments.get(candidate.task_id)) : { reason: "clinicorp_missing" };
           outcomes.set(candidate.task_id, result);
         }
       } catch {
