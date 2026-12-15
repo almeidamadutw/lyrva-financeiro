@@ -77,8 +77,8 @@ test("keeps renegotiated patients easy to find", async () => {
   const collections = await read("components/collections-journey-real.tsx");
 
   assert.match(collections, /placeholder="Buscar paciente"/);
-  assert.match(collections, /new Date\(b\.updatedAt\)/);
-  assert.match(collections, /new Date\(a\.updatedAt\)/);
+  assert.match(collections, /new Date\(right\.updatedAt\)\.getTime\(\) - new Date\(left\.updatedAt\)\.getTime\(\)/);
+  assert.match(collections, /<CollectionReturnsButton key=\{unit\} unit=\{unit\}/);
 });
 
 test("loads only actionable collection rows and renders them in batches", async () => {

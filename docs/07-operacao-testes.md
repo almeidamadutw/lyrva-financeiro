@@ -97,6 +97,12 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 ## Controle de Entrada de Vendas
 Consulte [o fluxo e a integração](entrada-de-vendas.md) para conferir os testes e os requisitos da publicação.
 
+## Conferência das retomadas
+
+Aplique a [migração de consulta](../supabase/migrations/20261215131138_collection_payment_returns.sql) antes de publicar o botão. Execute `node --test tests/collection-returns.test.mjs` e `node tests/run-collection-returns.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes. O segundo teste usa PostgreSQL isolado, 20 pacientes fictícios e aplica a migração duas vezes.
+
+Verifique a seleção de unidade, o intervalo pelo primeiro pagamento, a busca e os PDFs separados de confirmadas e casos para conferir. Confirme que a reentrada na régua exclui o paciente. A cobertura depende do registro do acordo e da sincronização do Clinicorp. Para reverter, restaure a interface anterior e então remova a função pública e a privada da migração. Nenhum registro financeiro depende delas.
+
 ## Conferência dos relatórios em PDF
 
 Use dados fictícios de duas unidades. Na Régua, abra cada aba e baixe o PDF com uma busca e um período definidos. Confira o primeiro e o último título de uma fila maior que 200 registros, o total conferido e os títulos em conferência. Troque a unidade e confirme que o arquivo só traz a seleção atual. Em Diárias, confira uma folha mensal individual, o resumo de todos os profissionais e a opção Arquivados com a mesma competência.

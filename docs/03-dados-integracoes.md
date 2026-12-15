@@ -24,6 +24,14 @@ A assinatura no tablet e a folha física são fontes de conferência usadas na f
 - O mecanismo conservador não deve duplicar pacientes/títulos nem unificar parcelas apenas por valor e data.
 - Reconciliação do histórico usa controle de cursor, limite de API, concessão de trabalho e verificações de status externo. Detalhes em [clinicorp-financial-recovery.md](clinicorp-financial-recovery.md).
 
+## Pagamentos após renegociação
+
+A [consulta de retomadas](../supabase/migrations/20261215131138_collection_payment_returns.sql) lê as interações dos casos encerrados ou pagos de títulos vencidos. Considera o dia do acordo formal mais recente por paciente e unidade. Se não houver acordo, usa a última menção a renegociação nas observações apenas para conferência. A data do contato segue o fuso de São Paulo.
+
+A consulta cruza a parcela paga com o espelho presente e confirmado do Clinicorp por unidade, paciente externo, identificador do título, vencimento e valor. Verifica cancelamento, estorno e estado externo. Usa o dia de recebimento da fonte ou, quando ausente, o dia de confirmação. A parcela pode estar em um plano novo. O vínculo se dá pelo título original, pelo identificador do contrato (`PaymentHeaderId`) ou pelo tratamento (`TreatmentId`). Um pagamento em outro contrato sem vínculo conhecido fica em conferência quando há acordo formal.
+
+A RPC `get_collection_payment_returns` devolve em JSON apenas paciente, unidade, data do registro, data e valor do primeiro dia de pagamento e classificação. A tela valida os campos e gera o PDF localmente. A consulta não altera o Clinicorp, as baixas, as filas ou as mensagens.
+
 ## Pagamentos e nota fiscal
 Os estados financeiros e fiscais são persistidos no Supabase. A emissão de NF é acompanhada pelo sistema, mas **não está documentada como emissão fiscal automática ativa**.
 

@@ -2024,6 +2024,10 @@ export type Database = {
         Args: { p_case_id: number }
         Returns: Json
       }
+      get_collection_payment_returns: {
+        Args: { p_unit_code?: string }
+        Returns: Json
+      }
       get_collection_analytics: {
         Args: { p_unit_code?: string; p_date_from?: string; p_date_to?: string }
         Returns: Json
