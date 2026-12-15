@@ -64,6 +64,12 @@ Em **Valor fixo por serviço do dia**, selecione o serviço realizado no lançam
 Consulte [a tela e seus indicadores](entrada-de-vendas.md).
 
 
+## Relatório de retomadas
+
+No topo de **Régua de cobrança**, clique em **Relatório de retomadas**. A janela abre o histórico da unidade selecionada ou de todas as unidades permitidas. Busque pelo nome e filtre pelo dia do primeiro pagamento a partir da renegociação, inclusive no dia do acordo. Os filtros de vencimento da régua são independentes.
+
+**Confirmadas** mostra uma linha por paciente e unidade, o dia do acordo mais recente, o primeiro pagamento vinculado e o valor pago nesse dia. **Para conferir** separa observações sem acordo formal e pagamentos cujo vínculo com o acordo precisa ser verificado. **Baixar PDF** gera somente a lista selecionada, inclusive quando o resultado for zero. Veja os [critérios](06-regras-permissoes.md#retomadas-de-pagamento).
+
 ## Baixar relatórios financeiros
 
 Em **Régua de cobrança**, selecione a unidade, o período, a quantidade de boletos e a aba desejada. Use a busca de paciente se precisar e clique em **Baixar PDF** junto à lista. O arquivo inclui todos os títulos daquela seleção, inclusive os que aparecem ao pedir mais resultados. A aba **Todos** corresponde aos primeiros contatos. Em **Negociações**, a última interação apresenta a data, o resultado e a autoria quando disponíveis. O total soma os saldos conferidos e informa quantos títulos aguardam conferência.

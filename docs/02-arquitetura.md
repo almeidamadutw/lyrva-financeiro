@@ -13,6 +13,8 @@ app/page.tsx                    # entrada do app
 components/lyvra-app.tsx        # shell e menu
 components/financial-journey.tsx
 components/collections-journey-real.tsx
+components/collection-returns-button.tsx
+lib/collection-returns.ts
 components/collection-analytics.tsx
 components/payment-reminder-review.tsx
 components/nf-workbook-import.tsx

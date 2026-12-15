@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-15 — Retomadas de pagamento na régua
+
+- O [botão de relatório](../components/collection-returns-button.tsx) abre as retomadas confirmadas e uma lista separada de casos para conferir. A [geração do PDF](../lib/collection-returns.ts) considera a unidade, o primeiro pagamento e a busca por paciente.
+- A [migração de leitura](../supabase/migrations/20261215131138_collection_payment_returns.sql) foi aplicada. As consultas autenticadas das duas unidades conferiram com a consolidada. Acesso anônimo bloqueado.
+- Passaram os builds Vinext e Next.js, a checagem de tipos, 96 testes Node e o [teste em PostgreSQL isolado](../tests/run-collection-returns.mjs). O teste anterior da ordenação de negociações passou a verificar o comparador decrescente com os nomes atuais dos parâmetros.
+- No Chromium com dados fictícios, foram verificados quatro tamanhos de tela, busca, datas, nova tentativa após erro, lista vazia e conteúdo dos PDFs separados.
+
 ## 2026-12-11 — Telefone do boleto após falha de entrega
 
 - A [rotina diária](lembretes-vencimento.md#telefone-do-boleto) pode fazer uma tentativa adicional após a falha de entrega `131026`, com um número diferente confirmado no boleto do mesmo pagador. A conferência ao vivo valida o boleto em aberto, o telefone e o documento. A tentativa anterior fica no histórico.

@@ -14,6 +14,13 @@ O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é
 - Cancelados, quitados e status externos conflitantes exigem conferência e não cobrança automática.
 - Um título pago cancela tarefas futuras de cobrança e lembrete daquele título.
 
+### Retomadas de pagamento
+
+- A conta deve estar ativa, ter acesso financeiro e vínculo com a unidade ativa. O suporte e sessões anônimas ficam bloqueados.
+- A lista confirmada exige **Renegociação concluída**, pagamento efetivo vinculado desde o dia do acordo e ausência de qualquer caso elegível na régua atual daquela unidade. Quem voltar à régua deixa de aparecer, mesmo que o novo atraso esteja fora do período escolhido.
+- Cada parcela confirmada entra uma vez na soma do primeiro dia. O valor representa o que o paciente pagou naquele dia. O saldo renegociado e a quitação integral têm critérios próprios.
+- A lista para conferência tem PDF separado. Promessas, observações e pagamentos informados por telefone, isoladamente, não comprovam retomada.
+
 ## Unidade e identidade
 - Separação obrigatória por unidade.
 - Identificação por ID externo/CPF quando aplicável; não associar parcelas apenas por coincidência de valores e datas.

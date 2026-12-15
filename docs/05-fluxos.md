@@ -27,6 +27,12 @@ Na [rotina diária](lembretes-vencimento.md#telefone-do-boleto), quando o WhatsA
 6. Registre renegociação somente com contexto da parcela e sem confundir promessa com quitação.
 7. Uma baixa confirmada remove o título elegível da régua; revisar divergências antes de decidir.
 
+### Consultar quem voltou a pagar
+
+1. Ao fechar um acordo, registre **Renegociação concluída** no caso correspondente. Uma anotação isolada fica fora das confirmações.
+2. Selecione a unidade e abra o [Relatório de retomadas](04-funcionalidades.md#relatório-de-retomadas). Ajuste as datas pelo primeiro pagamento.
+3. Confira **Confirmadas** e escolha **Baixar PDF**. Para analisar os registros incompletos, selecione **Para conferir** e confronte a data do registro e o pagamento com o histórico do paciente. O PDF dessa lista traz o motivo da conferência.
+
 ## 4. Nota fiscal
 1. Abra **Notas fiscais**.
 2. Procure o paciente. A busca consulta todos os meses até você escolher um mês da baixa. A lista começa nos boletos que o Clinicorp confirmou como pagos.

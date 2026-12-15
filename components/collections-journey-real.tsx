@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { CollectionReturnsButton } from "@/components/collection-returns-button";
 import { FinanceReportButton } from "@/components/finance-report-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -682,7 +683,10 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened }: { u
   return <div className="space-y-5">
     <section className="surface-card flex flex-col justify-between gap-5 rounded-[24px] p-5 md:flex-row md:items-center md:p-6">
       <div className="flex items-start gap-4"><div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#e4f8ee] text-[#00884a]"><WalletCards className="size-5" /></div><div><div className="flex flex-wrap items-center gap-2"><p className="eyebrow">REGRA DE ENTRADA</p><Badge className="bg-[#183b32] text-white hover:bg-[#183b32]">Separação automática</Badge></div><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">1 boleto vencido para Duda, 2 ou mais para Daiane</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-[#718078]">O período filtra os títulos exibidos, mas a classificação considera todos os boletos vencidos e ainda abertos do paciente na unidade.</p></div></div>
-      <div className="flex items-center gap-2"><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} className="rounded-xl">{loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}</Button></div>
+      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+        <CollectionReturnsButton key={unit} unit={unit} />
+        <Button variant="outline" size="icon" aria-label="Atualizar régua" onClick={() => void load()} disabled={loading} className="rounded-xl">{loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}</Button>
+      </div>
     </section>
 
     <section className="surface-card rounded-[24px] p-5 md:p-6">
