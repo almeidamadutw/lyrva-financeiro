@@ -82,3 +82,11 @@ Para revisar a competência de toda a equipe da unidade, selecione **Todos** em 
 
 ## Controle de Entrada de Vendas
 Siga o [passo a passo da negociação e da confirmação de recebimentos](entrada-de-vendas.md).
+
+## Acompanhar um distrato
+
+1. Em [Distratos](04-funcionalidades.md#distratos-de-pacientes), cadastre o acerto. Para parcelar, escolha **Parcelado** e informe a quantidade. O primeiro vencimento sugere datas mensais. Ajuste valores e datas conforme o acordo.
+2. Clique em **Salvar distrato**. Localize o paciente pelo nome e confira a unidade e a data do cancelamento.
+3. Clique em **Abrir**, marque **Pago** ou **Estornado** em cada parcela confirmada e, se souber, informe a data. Clique em **Salvar alterações**. Confira a quantidade baixada e o saldo restante.
+4. Atualize a assinatura quando o documento voltar assinado. O distrato fica **Concluído** com assinatura confirmada e saldo zero.
+5. Para corrigir uma baixa, desmarque a parcela, confirme a reabertura e salve. Para mudar o total, o tipo de acerto ou a quantidade de parcelas após uma baixa, reabra todas as parcelas baixadas e salve antes de ajustar o acordo.

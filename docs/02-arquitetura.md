@@ -41,3 +41,7 @@ tests/                          # testes automáticos
 
 ## Segurança
 Segredos de API somente em ambiente protegido. Revisões de banco precisam preservar RLS, vínculos de unidade e rastreabilidade.
+
+## Distratos
+
+O [menu](../components/lyvra-app.tsx) carrega a [lista de distratos](../components/patient-terminations.tsx) ao abrir a aba. A troca de usuário ou unidade desmonta a lista e cancela a leitura anterior. O [editor](../components/termination-editor.tsx) valida o acordo com as [regras compartilhadas](../lib/patient-terminations.ts) e envia uma só requisição para salvar cadastro, parcelas e histórico na mesma transação. O navegador usa a sessão vigente do LYVRA.

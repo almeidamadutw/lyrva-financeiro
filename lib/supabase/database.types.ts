@@ -2024,6 +2024,14 @@ export type Database = {
         Args: { p_case_id: number }
         Returns: Json
       }
+      get_patient_terminations: {
+        Args: { p_unit_code?: string }
+        Returns: Json
+      }
+      save_patient_termination: {
+        Args: { p_record: Json }
+        Returns: Json
+      }
       get_collection_payment_returns: {
         Args: { p_unit_code?: string }
         Returns: Json
