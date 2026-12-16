@@ -62,3 +62,10 @@ Durante a homologação, as contas legadas continuam disponíveis. O corte exige
 O servidor da Central valida a sessão ativa do suporte. O LYVRA verifica uma credencial dedicada da Central e aplica o escopo de unidades a cada ação. A referência do operador identifica a conta do Hub. O teste interno exige as duas unidades porque o envio usa o contato comercial da outra unidade. O destinatário, o conteúdo e o arquivo são definidos no servidor. Os papéis operacionais do financeiro continuam próprios do LYVRA.
 
 Convite e recuperação de contas operacionais pelo Hub exigem um chamado aprovado em execução para o mesmo usuário e as unidades solicitadas. A ação e o resultado são registrados no chamado. Os códigos continuam restritos à caixa responsável pela unidade. O usuário conclui a ativação ou troca de senha na área de acesso do Hub.
+
+## Distratos
+
+- Membros, gestoras e direção com perfil ativo só podem ler e registrar distratos nas unidades ativas vinculadas à conta. O servidor verifica a permissão a cada operação. Suporte e acesso anônimo ficam bloqueados. A unidade de um cadastro salvo é fixa.
+- Um acerto com valor exige forma de pagamento e de 1 a 360 parcelas positivas. Os centavos excedentes vão para as primeiras parcelas. A soma deve corresponder ao total. A baixa é individual e o saldo soma as parcelas em aberto.
+- As datas de cancelamento, assinatura e baixa não podem ser futuras. Apenas parcelas em aberto com vencimento anterior ao dia atual de São Paulo contam como vencidas. Sem valor a acertar, basta a assinatura para concluir.
+- O registro manual não executa transação bancária, não muda a régua de cobrança e não dispara mensagens.

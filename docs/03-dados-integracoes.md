@@ -63,3 +63,9 @@ Consulte [o modelo de dados, os indicadores e a integração por unidade](entrad
 ## Administração técnica pelo CEO Club Hub
 
 A Edge Function `hub-integrations` usa as mesmas operações do Clinicorp e da Meta que a tela original. O código de coexistência é trocado e o token é cifrado no LYVRA. Datas da leitura recente são calculadas no fuso de São Paulo. O Hub recebe status, valores agregados e até 20 execuções por unidade. Credenciais e dados individuais de pagamentos ficam no LYVRA. Execuções manuais registram o operador do Hub nos metadados de sincronização e no teste interno.
+
+## Distratos
+
+A [migração de distratos](../supabase/migrations/20261216181242_patient_terminations.sql) cria duas tabelas privadas com RLS. `patient_terminations` guarda o estado atual, com unidade, nome, motivo, data, assinatura, tipo de acerto, total em centavos, forma de pagamento e parcelas em JSON. Cada parcela contém valor, vencimento opcional, baixa e data opcional da baixa. `patient_termination_history` conserva uma cópia de cada versão com operador e horário.
+
+A função `get_patient_terminations` lista unidades e distratos autorizados, inclusive com filtro por código de unidade. A função `save_patient_termination` cria com revisão zero ou atualiza com a última revisão lida. O identificador permanece o mesmo nas tentativas de envio do formulário. O banco rejeita reenvios e versões antigas com o código `40001`. O fluxo independe de cadastros do Clinicorp, notas, lembretes e cobranças.

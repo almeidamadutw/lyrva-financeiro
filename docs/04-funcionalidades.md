@@ -83,3 +83,11 @@ A Central de Suporte permite testar a conexão com o Clinicorp, consultar a amos
 ### Acessos e suporte
 
 O link **Falar com suporte** abre um chamado do LYVRA no Hub. Ativação e recuperação de senha também abrem no Hub, com os códigos já enviados pelo e-mail responsável. O login operacional do Financeiro usa o usuário e a senha existentes. A área **Diárias** segue disponível às contas com liberação por unidade.
+
+## Distratos de pacientes
+
+Em **Distratos → Novo distrato**, preencha unidade, nome, data e motivo do cancelamento. Marque **Paciente já assinou o distrato** quando tiver a confirmação. A data da assinatura é opcional. A equipe registra a assinatura já feita fora do sistema.
+
+Escolha **Paciente paga à clínica**, **Clínica estorna ao paciente** ou **Sem valor a acertar**. Se houver valor, informe o total, a forma de pagamento e a condição à vista ou parcelada. Para acompanhar o acordo, veja [como baixar parcelas](05-fluxos.md#acompanhar-um-distrato).
+
+A lista está em ordem alfabética. A busca por nome e os filtros de acerto e situação também atualizam os saldos a receber e a estornar e as contagens de distratos sem assinatura e concluídos. A atualização manual recarrega alterações de outros usuários.

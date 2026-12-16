@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-16 — Distratos de pacientes
+
+- A [aba Distratos](../components/patient-terminations.tsx) e o [cadastro manual](../components/termination-editor.tsx) acompanham assinaturas, recebimentos, estornos e saldos por unidade. As [regras de parcelas](../lib/patient-terminations.ts) usam centavos inteiros e sugerem vencimentos mensais ajustáveis.
+- A [migração](../supabase/migrations/20261216181242_patient_terminations.sql) foi aplicada. A leitura autenticada retornou as unidades esperadas nas duas consultas individuais e na consolidada. Acesso anônimo e leitura direta das tabelas pelo papel autenticado bloqueados.
+- Passaram os builds Next.js e Vinext, a checagem de tipos, 101 testes Node e o [teste de banco isolado](../tests/run-patient-terminations.mjs). O ESLint passou nos módulos novos. O componente principal manteve os mesmos 11 erros e 6 avisos da versão anterior.
+- Com dados fictícios em Chromium e PostgreSQL isolado, foram verificados cadastro, baixa parcial, reabertura, conclusão, recarga, busca, filtro por atraso, troca de unidade e exibição em quatro larguras.
+
 ## 2026-12-15 — Retomadas de pagamento na régua
 
 - O [botão de relatório](../components/collection-returns-button.tsx) abre as retomadas confirmadas e uma lista separada de casos para conferir. A [geração do PDF](../lib/collection-returns.ts) considera a unidade, o primeiro pagamento e a busca por paciente.
