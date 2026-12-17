@@ -61,7 +61,7 @@ Em remuneração por entrega ou procedimento, o botão **Calcular valores** fica
 Em **Valor fixo por serviço do dia**, selecione o serviço realizado no lançamento. A folha exibe o serviço e preenche o valor tabelado. Use **A confirmar** e **Salvar pendência** se ainda faltar definir o serviço ou o valor.
 
 ## Controle de Entrada de Vendas
-Consulte [a tela e seus indicadores](entrada-de-vendas.md).
+Em **Parcelas**, confira a baixa vinculada pelo AVERA após a importação do Clinicorp. Use a confirmação manual somente após conferir as exceções. Consulte [a tela e seus indicadores](entrada-de-vendas.md).
 
 
 ## Relatório de retomadas

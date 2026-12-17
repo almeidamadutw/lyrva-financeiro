@@ -51,7 +51,7 @@ O registro de **Enviado ao paciente** exige uma NFS-e autorizada e um print do P
 - O estado **Pago** exige um lançamento validado, aprovado e com a data efetiva do pagamento. O pagamento é realizado fora do módulo. Lançamentos pagos antes da implantação ficam preservados para auditoria. Os lançamentos validados ainda em aberto entram na fila. Reabrir um lançamento exige motivo, remove a aprovação anterior e requer nova conferência do visto financeiro.
 
 ## Controle de Entrada de Vendas
-Consulte [as permissões, os critérios e a trilha de auditoria](entrada-de-vendas.md).
+O serviço de conciliação chama `match_programmed_entry_receipts` pela API com o papel `anon` e uma credencial adicional do AVERA. A função valida a credencial contra o resumo SHA-256 privado antes de consultar qualquer pagamento. Sem configuração válida, o acesso é recusado. A chave pública do projeto por si só não permite a consulta. A função só lê as correspondências exatas. Confira as [permissões da equipe](entrada-de-vendas.md).
 
 ## Central de Suporte do CEO Club Hub
 

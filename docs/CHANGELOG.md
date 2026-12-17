@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-17 — Pagamentos da Entrada Programada
+
+- A [consulta do AVERA](../supabase/migrations/20261217151000_match_programmed_entry_receipts.sql) identifica pagamentos integrais confirmados no espelho do Clinicorp, com [conferência de exceções](entrada-de-vendas.md#conciliação-com-o-clinicorp).
+- O [teste isolado](../tests/run-programmed-entry-receipts.mjs) passou com aplicação dupla da migração, acesso negado sem a credencial correta, separação por unidade, valores em centavos, datas e rejeição de parcelas duplicadas, parciais, canceladas ou estornadas.
+
+- O serviço do AVERA recebeu a primeira resposta da consulta em produção sem correspondências para baixa.
+
 ## 2026-12-16 — Distratos de pacientes
 
 - A [aba Distratos](../components/patient-terminations.tsx) e o [cadastro manual](../components/termination-editor.tsx) acompanham assinaturas, recebimentos, estornos e saldos por unidade. As [regras de parcelas](../lib/patient-terminations.ts) usam centavos inteiros e sugerem vencimentos mensais ajustáveis.
