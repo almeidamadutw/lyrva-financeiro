@@ -19,4 +19,4 @@ Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` i
 
 **Escopo da revisão:** documentação, não homologação operacional. Uma página, rotina ou migração presente no código não comprova que a API externa e os dados da instância estejam corretos.
 
-- [Controle de Entrada de Vendas](entrada-de-vendas.md)
+- [Entrada de Vendas e conciliação com o AVERA](entrada-de-vendas.md) reúne as regras de baixa automática e conferência pela equipe.

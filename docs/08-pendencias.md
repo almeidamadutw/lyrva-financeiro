@@ -32,6 +32,6 @@ A aba cobre folha mensal por unidade e profissional, assinatura de presença no 
 Uma pendência só vira concluída com código publicado, verificação e registro no changelog.
 
 ## Controle de Entrada de Vendas
-O [fluxo implementado](entrada-de-vendas.md) usa confirmação manual de baixas. A conferência de registros históricos das planilhas depende dos comprovantes da clínica.
+A [consulta de correspondências](entrada-de-vendas.md#conciliação-com-o-clinicorp) foi ativada e respondeu à primeira consulta do AVERA. Conferir o primeiro ciclo com um pagamento coincidente em cada unidade. Registros ambíguos ou históricos de planilha exigem conferência com os comprovantes.
 
 - Validar no ambiente publicado um convite e uma recuperação com contas de teste autorizadas. As duas ações exigem correspondência entre o chamado, o usuário e a unidade.

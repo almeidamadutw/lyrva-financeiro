@@ -81,7 +81,7 @@ Para revisar a competência de toda a equipe da unidade, selecione **Todos** em 
 4. Consulte **Histórico deste dia** na folha individual para verificar a decisão, a pessoa responsável e a data.
 
 ## Controle de Entrada de Vendas
-Siga o [passo a passo da negociação e da confirmação de recebimentos](entrada-de-vendas.md).
+Após o pagamento no Clinicorp, aguarde a importação e a consulta do AVERA. Abra de novo a negociação e confira a data da baixa antes de lançar uma exceção. Veja [como conferir parcelas](entrada-de-vendas.md).
 
 ## Acompanhar um distrato
 

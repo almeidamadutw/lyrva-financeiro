@@ -58,3 +58,7 @@ A suíte antiga de verificações textuais da interface já apresentava três fa
 Na correção de limites e identidade, passaram 19 testes direcionados e a compilação Next.js/TypeScript. O teste transacional `tests/clinicorp-rate-and-identity.sql` verifica paciente distinto do responsável sem alterar seu cadastro, pausa isolada por unidade, rejeição de concessão inválida, aplicação de conteúdo salvo durante a pausa, permissão exclusiva do serviço e prioridade de nova conferência após sucesso recente. Todas as massas são revertidas. O trabalhador remoto está na versão 3.
 
 A conferência final em dois lotes recentes comparou 122 boletos: 79 de Sorocaba e 43 de Salto de Pirapora. Não houve divergência de ID/vínculo, valor ou vencimento; os saldos da fonte e locais coincidiram em R$ 13.462,92 e R$ 9.687,50, respectivamente. Trata-se de amostra de lotes, não de todo o histórico. O banco também recusou, em teste com rollback, registrar uma interação após retirar a comprovação recente da parcela.
+
+## Entrada de Vendas
+
+Depois da importação, o AVERA pode [conciliar pagamentos](entrada-de-vendas.md#conciliação-com-o-clinicorp) consultando o espelho financeiro local. Essa etapa preserva o agendamento das consultas ao Clinicorp. A leitura não cria boletos, notas nem lembretes.

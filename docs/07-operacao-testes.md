@@ -95,7 +95,10 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 3. Troque de unidade e confirme que os dias e assinaturas correspondem ao cadastro selecionado. Com outra conta de teste, confira que a imagem é restrita à unidade autorizada. Revise o valor e confirme o visto do financeiro antes de enviar a diária para **Aprovações**.
 
 ## Controle de Entrada de Vendas
-Consulte [o fluxo e a integração](entrada-de-vendas.md) para conferir os testes e os requisitos da publicação.
+1. Aplique a [migração de correspondência de pagamentos](../supabase/migrations/20261217151000_match_programmed_entry_receipts.sql). O serviço do AVERA usa uma chave aleatória de 32 bytes representada por 64 caracteres hexadecimais. Somente o serviço envia essa sequência no cabeçalho `x-avera-receipts-key`. Mantenha o segredo no cofre do AVERA. Configure como proprietário a única linha de `private.avera_receipts_auth`, com o SHA-256 em 32 bytes do texto da chave em UTF-8. Preserve o sigilo em logs e scripts.
+2. Rode `node tests/run-programmed-entry-receipts.mjs` com PGlite acessível pelo Node ou com `LYVRA_PGLITE_MODULE` apontando para `dist/index.js`. O teste isolado usa dados fictícios e reaplica a migração para conferir a preservação da configuração.
+3. Na ativação, confira a leitura nas duas unidades e a ausência de baixas duplicadas. O serviço depende da importação do Clinicorp e da rotina do AVERA. Siga o [roteiro de conferência](entrada-de-vendas.md#conciliação-com-o-clinicorp).
+4. Para interromper novas consultas, suspenda a rotina no AVERA, revogue a execução da função para `anon` e invalide a credencial privada. Revise à parte as baixas que já foram registradas.
 
 ## Conferência das retomadas
 

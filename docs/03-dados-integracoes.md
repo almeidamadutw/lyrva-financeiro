@@ -54,7 +54,7 @@ O [teste interno](lembretes-vencimento.md#teste-interno-com-imagem) grava em `pr
 CPF, telefone, valores, tokens e payloads de API são dados sensíveis. Não incluir amostras reais em commits, testes ou documentação.
 
 ## Controle de Entrada de Vendas
-Consulte [o modelo de dados, os indicadores e a integração por unidade](entrada-de-vendas.md).
+A [consulta de recebimentos](../supabase/migrations/20261217151000_match_programmed_entry_receipts.sql) confere de 1 a 100 parcelas do AVERA em `clinicorp_payment_snapshot`. Cada correspondência traz apenas a referência da parcela, o ID do pagamento no Clinicorp e a data da baixa. O serviço preserva os identificadores externos como texto e compara os centavos sem arredondamento. Consulte [os critérios](entrada-de-vendas.md#conciliação-com-o-clinicorp).
 
 ## Manutenção das tabelas de cobrança
 
