@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { Buffer } from "node:buffer";
+import { financeArea } from "./finance-role.ts";
 
 export const app = "lyvra";
 export const flowCookie = "__Host-lyvra-hub-flow";
@@ -8,7 +9,6 @@ export const flowSeconds = 600;
 export const opaque = /^[A-Za-z0-9_-]{43}$/;
 export const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const roles = new Set(["membro", "gestora", "ceo", "suporte"]);
-const areas = new Set(["invoices", "collections", "reminders"]);
 
 type Provision = { kind: "new"; area?: string };
 export type HubIdentity = {
@@ -43,7 +43,7 @@ export function identity(value: unknown): HubIdentity | null {
       !grant.units.every(unit => typeof unit === "string" && unit.trim().length > 0 && unit.length <= 100) ||
       !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
   if (grant.provision != null && (!provision || provision.kind !== "new" ||
-      (grant.role === "membro" ? typeof provision.area !== "string" || !areas.has(provision.area) : provision.area != null))) return null;
+      (grant.role === "membro" ? !financeArea(provision.area) : provision.area != null))) return null;
   return {
     user: { id: user.id, displayName: user.displayName.trim() },
     grant: { app, subject: grant.subject, role: grant.role, units: [...new Set<string>(grant.units)].sort(), provision: provision as Provision | null },

@@ -84,7 +84,7 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 ## Publicação de Diárias
 
 1. Execute o build e os testes da aplicação. Valide `tests/professional-pay.sql` após aplicar as migrações de Diárias em um banco isolado. Os lançamentos de teste são sintéticos e a transação usa rollback.
-2. Aplique a migração aditiva antes de publicar a interface. Para liberar Diárias a uma conta de Lembretes, Cobrança, Notas fiscais ou Suporte, registre em `private.professional_pay_operators` as unidades ativas já atribuídas à conta. Confira o acesso pelo RPC `get_professional_pay_units` no contexto dessa conta.
+2. Aplique a migração aditiva antes de publicar a interface. Para liberar Diárias a uma conta de Financeiro ou Suporte, registre em `private.professional_pay_operators` as unidades ativas já atribuídas à conta. Confira o acesso pelo RPC `get_professional_pay_units` no contexto dessa conta.
 3. Cadastre os profissionais e as regras aprovadas nas unidades em que trabalham, com as vigências correspondentes. Os valores são dados operacionais e ficam no ambiente da clínica.
 4. Para reverter a publicação da interface, restaure a versão anterior e mantenha as tabelas e o histórico já registrado.
 
@@ -129,6 +129,17 @@ Na área de trabalho, o Hub abre o painel do LYVRA dentro da própria página. O
 Aplique a [migração de provisionamento](../supabase/migrations/20261209145021_lyvra_hub_finish_profiles_after_auth_metadata.sql) antes de testar o primeiro acesso a partir do Hub. Ela confirma o vínculo administrativo depois de o Supabase Auth gravar os metadados da conta. Valide a abertura pelo Hub em um navegador com suporte a cookies particionados, o acesso às unidades aprovadas, o retorno à área de trabalho e a revogação da sessão.
 
 O modo de homologação instala a migração com `private.lyvra_hub_cutover.required = false`. Confira o redirecionamento, a sessão real em um perfil autorizado e suas unidades, a revogação e os fluxos de notas fiscais, recebimentos e cobrança. O corte do login local fica pendente enquanto houver contas operacionais sem vínculo aprovado ou serviços dependentes que ainda aceitem sessões legadas. A homologação do acesso independe da rotina de lembretes.
+
+## Validar o perfil Financeiro
+
+Em ambiente isolado, use perfis e títulos fictícios e simule os serviços externos. Para a implantação, aplique a migração de compatibilidade de áreas antes de habilitar o novo cadastro pelo Hub. Atualize as funções afetadas e a interface em conjunto.
+
+1. Crie uma conta de **Financeiro** com uma unidade. Confira o papel `membro` e a área `financeiro`. Abra o painel pelo Hub e confira as [três rotinas](05-fluxos.md#rotina-do-financeiro) sem trocar de conta.
+2. Repita com uma conta de cada área anterior e com uma conta de duas unidades. Confira os vínculos e a autoria dos registros antigos e novos.
+3. Confira vencimentos sem disparar mensagens, registre um contato de teste e anexe um comprovante fictício de envio de NFS-e autorizada. Verifique que os horários da rotina, os destinatários e os responsáveis pelas carteiras permanecem inalterados.
+4. Teste as restrições na interface e no servidor. A conta de membro deve ficar sem acesso a unidades não concedidas, aprovações, painel da direção e administração de suporte. Confira **Diárias** com e sem a autorização específica. Uma conta inativa deve ser recusada.
+
+Em caso de reversão, suspenda o provisionamento de novas contas do Financeiro e restaure as versões compatíveis do painel e dos serviços. Preserve a compatibilidade de leitura com a nova área enquanto houver contas vinculadas a ela. Mantenha os vínculos por unidade e o histórico de autoria.
 
 ## Validar distratos
 

@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-18 — Rotina unificada do Financeiro
+
+- O [painel do LYVRA](../components/lyvra-app.tsx) reúne Lembretes de boleto, Régua de cobrança e Notas fiscais para membros das unidades autorizadas. O [perfil Financeiro](06-regras-permissoes.md#perfil-financeiro) mantém o papel `membro`, usa a área `financeiro` em novos cadastros e preserva a compatibilidade com as três áreas anteriores.
+- O [roteiro de homologação](07-operacao-testes.md#validar-o-perfil-financeiro) cobre escopo por unidade, autoria, permissões administrativas e preservação da rotina de lembretes.
+- A [migração do Financeiro](../supabase/migrations/20261218180918_lyvra_unified_finance.sql) foi aplicada. A [regra compartilhada](../supabase/functions/_shared/finance-role.ts) preserva a identidade de acessos anteriores. A consulta de lembretes verifica a sessão do Hub, o vínculo ativo e a unidade. O seletor de unidades e o cadastro manual usam as unidades autorizadas. O menu volta a exibir Entrada de Vendas para a equipe autorizada.
+- Passaram o build, TypeScript, 105 testes e as verificações isoladas de provisionamento, sessão e retomadas. O lint do painel manteve 11 erros e 6 avisos anteriores. Os testes usaram dados fictícios e não dispararam mensagens.
+
 ## 2026-12-17 — Pagamentos da Entrada Programada
 
 - A [consulta do AVERA](../supabase/migrations/20261217151000_match_programmed_entry_receipts.sql) identifica pagamentos integrais confirmados no espelho do Clinicorp, com [conferência de exceções](entrada-de-vendas.md#conciliação-com-o-clinicorp).

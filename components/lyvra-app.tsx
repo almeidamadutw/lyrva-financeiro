@@ -1,6 +1,7 @@
 "use client";
 
 import { accessAuth } from "@/lib/access-auth";
+import { financeArea } from "@/supabase/functions/_shared/finance-role";
 import { hubSupportUrl, hubWorkspace, notifyHub } from "@/lib/hub-support";
 import { comparePersonNames } from "@/lib/person-name-order";
 import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
@@ -119,7 +120,13 @@ const FinanceApprovalsView = dynamic(
 
 type View = "terminations" | "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
-type OperationalArea = "none" | "reminders" | "collections" | "invoices" | "management" | "support";
+type OperationalArea = "none" | "financeiro" | "management" | "support";
+
+const financialUnits = [
+  { code: "sorocaba", value: "sorocaba", name: "Sorocaba" },
+  { code: "salto_de_pirapora", value: "salto", name: "Salto de Pirapora" },
+] as const;
+type FinancialUnit = (typeof financialUnits)[number];
 
 type UserAccount = {
   id: string;
@@ -127,7 +134,7 @@ type UserAccount = {
   email: string;
   role: Role;
   operationalArea: OperationalArea;
-  canManageCollections: boolean;
+  units: FinancialUnit[];
 };
 
 type Patient = {
@@ -214,28 +221,29 @@ const executiveDashboardTitle = { eyebrow: "Acompanhe os resultados e as pendên
 
 const areaLabels: Record<OperationalArea, string> = {
   none: "Sem rotina definida",
-  reminders: "Lembretes no vencimento",
-  collections: "Régua de cobrança",
-  invoices: "Notas fiscais",
+  financeiro: "Financeiro",
   management: "Gestão financeira",
   support: "Suporte técnico",
 };
+
+function operationalAreaFor(role: Role, area: unknown): OperationalArea {
+  if (role === "suporte" || area === "support") return "support";
+  if (role === "gestora" || role === "ceo") return "management";
+  return role === "membro" && financeArea(area) ? "financeiro" : "none";
+}
 
 const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.operationalArea === "support";
 
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "terminations", "analytics", "patients"];
+  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("salesEntries");
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
 
 const defaultViewFor = (user: UserAccount): View => {
   if (isSupportUser(user)) return "professionalPay";
-  if (user.operationalArea === "collections") return "collections";
-  if (user.operationalArea === "reminders") return "reminders";
-  if (user.operationalArea === "invoices") return "invoices";
-  if (user.operationalArea === "management") return "dashboard";
-  return "patients";
+  return user.operationalArea === "none" ? "patients" : "dashboard";
 };
 
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -351,7 +359,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [professionalPayAccess, setProfessionalPayAccess] = useState<{ userId: string; units: ProfessionalPayUnit[] }>();
   const [view, setView] = useState<View>("dashboard");
-  const [unit, setUnit] = useState("todas");
+  const [selectedUnit, setSelectedUnit] = useState("todas");
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loadingPatients, setLoadingPatients] = useState(true);
   const [obligations, setObligations] = useState<InvoiceObligation[]>([]);
@@ -361,21 +369,26 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
 
   const loadProfile = useCallback(async (userId: string): Promise<UserAccount | null> => {
     const supabase = getSupabaseBrowserClient();
-    const [profile, collectionAssignment] = await Promise.all([
+    const [profile, visibleUnits] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", userId).single(),
-      supabase.from("units").select("id").eq("collection_assignee_user_id", userId).eq("is_active", true).limit(1),
+      supabase.from("units").select("code").eq("is_active", true),
     ]);
     const data = profile.data;
-    if (profile.error || !data?.is_active || collectionAssignment.error) return null;
-    const canManageCollections = Boolean(collectionAssignment.data?.length);
+    if (profile.error || !data?.is_active || visibleUnits.error) return null;
+    const role = data.role;
+    if (role !== "membro" && role !== "gestora" && role !== "ceo" && role !== "suporte") return null;
+    const operationalArea = operationalAreaFor(role, data.operational_area);
+    // A RLS de units já cruza profile_units, perfil e unidade ativos. Diárias tem RPC própria.
+    const units = financialUnits.filter(unit => visibleUnits.data.some(row => row.code === unit.code));
+    if (operationalArea !== "support" && !units.length) return null;
 
     return {
       id: data.user_id,
       name: data.full_name,
       email: data.email,
-      role: data.role as Role,
-      operationalArea: (((data as unknown as { operational_area?: OperationalArea }).operational_area) ?? (data.role === "suporte" ? "support" : ["gestora", "ceo"].includes(data.role) ? "management" : canManageCollections ? "collections" : "none")),
-      canManageCollections,
+      role,
+      operationalArea,
+      units,
     };
   }, []);
 
@@ -629,8 +642,6 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     if (supportOnly && !notifyHub("tickets")) window.location.replace(hubSupportUrl("tickets"));
   }, [supportOnly]);
 
-  const unitFilter = <UnitSelect value={unit} onChange={setUnit} />;
-
   const login = async (username: string, password: string) => {
     const supabase = getLegacySupabaseBrowserClient();
     let session;
@@ -663,6 +674,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     await getLegacySupabaseBrowserClient().auth.signOut();
     setCurrentUser(null);
     setProfessionalPayAccess(undefined);
+    setSelectedUnit("todas");
     setPatients([]);
     setObligations([]);
     setView("dashboard");
@@ -681,6 +693,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     </main>
   );
 
+  const unit = currentUser.units.length === 1 ? currentUser.units[0].value : selectedUnit;
+  const unitFilter = <UnitSelect units={currentUser.units} value={unit} onChange={setSelectedUnit} />;
   const allowedViews = allowedViewsFor(currentUser);
   const professionalPayUnits = professionalPayAccess?.userId === currentUser.id ? professionalPayAccess.units : [];
   if (professionalPayUnits.length) allowedViews.add("professionalPay");
@@ -758,13 +772,13 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                 reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView}
                 retry={() => { void loadFinancialData().catch(() => undefined); }} />
               : <DashboardView unit={unit} obligations={obligations} reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView} />)}
-            {view === "salesEntries" && <SalesEntries unit={unit} />}
+            {view === "salesEntries" && allowedViews.has("salesEntries") && <SalesEntries unit={unit} />}
             {view === "journey" && allowedViews.has("journey") && <FinancialJourney unit={unit} mode="management" />}
             {view === "reminders" && allowedViews.has("reminders") && <PaymentReminderReview unit={unit} />}
             {view === "invoices" && allowedViews.has("invoices") && (
               <PaidBoletoInvoices
                 unit={unit}
-                canRegister={isExecutive || currentUser.role === "gestora" || currentUser.operationalArea === "invoices"}
+                canRegister={isExecutive || currentUser.role === "gestora" || currentUser.operationalArea === "financeiro"}
               />
             )}
             {view === "terminations" && allowedViews.has("terminations") && <PatientTerminations key={currentUser.id + unit} unit={unit} />}
@@ -772,7 +786,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}
-            {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
+            {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} units={currentUser.units} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
           </div>
         </main>
       </SidebarInset>
@@ -780,8 +794,19 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   );
 }
 
-function UnitSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label="Selecionar unidade" className="h-10 w-10 rounded-xl border-[#dfe5df] bg-white px-0 text-[#25362e] shadow-none sm:w-[190px] sm:px-3"><Building2 className="size-4 shrink-0 text-[#6f7b74]" /><span className="hidden min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left sm:inline"><SelectValue /></span></SelectTrigger><SelectContent><SelectItem value="todas">Todas as unidades</SelectItem><SelectItem value="sorocaba">Sorocaba</SelectItem><SelectItem value="salto">Salto de Pirapora</SelectItem></SelectContent></Select>;
+function UnitSelect({ units, value, onChange }: { units: FinancialUnit[]; value: string; onChange: (value: string) => void }) {
+  return (
+    <Select value={value} onValueChange={onChange} disabled={units.length === 1}>
+      <SelectTrigger aria-label="Selecionar unidade" className="h-10 w-10 rounded-xl border-[#dfe5df] bg-white px-0 text-[#25362e] shadow-none disabled:opacity-100 sm:w-[190px] sm:px-3">
+        <Building2 className="size-4 shrink-0 text-[#6f7b74]" />
+        <span className="hidden min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left sm:inline"><SelectValue /></span>
+      </SelectTrigger>
+      <SelectContent>
+        {units.length > 1 && <SelectItem value="todas">Todas as unidades</SelectItem>}
+        {units.map(unit => <SelectItem key={unit.code} value={unit.value}>{unit.name}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
 }
 
 const obligationMonthKey = (item: InvoiceObligation) => {
@@ -899,7 +924,7 @@ type SettlementStatusRow = {
   clinicorp_url?: string | null;
 };
 
-function PatientsView({ unit, patients, loading, canEdit, onSaved }: { unit: string; patients: Patient[]; loading: boolean; canEdit: boolean; onSaved: () => Promise<void> }) {
+function PatientsView({ unit, units, patients, loading, canEdit, onSaved }: { unit: string; units: FinancialUnit[]; patients: Patient[]; loading: boolean; canEdit: boolean; onSaved: () => Promise<void> }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"active" | "requested" | "settled" | "all">("active");
   const [requestingId, setRequestingId] = useState<number | null>(null);
@@ -990,7 +1015,7 @@ function PatientsView({ unit, patients, loading, canEdit, onSaved }: { unit: str
     return unitMatches && queryMatches && statusMatches;
   }).sort((left, right) => comparePersonNames(left.name, right.name));
 
-  return <div className="space-y-5"><section className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:p-6"><div><h2 className="font-display text-xl font-semibold text-[#192820]">Pacientes</h2><p className="mt-1 text-sm text-[#718078]">Pacientes sincronizados do Clinicorp e cadastros manuais do financeiro ficam na mesma base operacional do LYVRA.</p></div><div className="flex flex-wrap gap-2">{canEdit && <ManualPatientDialog onSaved={onSaved} />}<div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar paciente" className="h-10 w-52 rounded-xl pl-9"/></div><Select value={statusFilter} onValueChange={v=>setStatusFilter(v as typeof statusFilter)}><SelectTrigger className="h-10 w-40 rounded-xl"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Ativos</SelectItem><SelectItem value="requested">Baixa solicitada</SelectItem><SelectItem value="settled">Quitados</SelectItem><SelectItem value="all">Todos</SelectItem></SelectContent></Select></div></div>{loading?<div className="grid min-h-64 place-items-center"><LoaderCircle className="animate-spin"/></div>:filtered.length?<Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Unidade</TableHead><TableHead>Pagamento</TableHead><TableHead>Periodicidade</TableHead><TableHead>Nota para IR</TableHead><TableHead className="w-44">Baixa</TableHead></TableRow></TableHeader><TableBody>{filtered.map(patient=>{const state=patient.id?settlementStates[settlementKey(patient.id,patient.unit)]:undefined;const requested=state?.settlement_state==="requested"&&!patient.settledAt;return <TableRow key={`${patient.id}-${patient.name}`}><TableCell className="py-4 pl-6"><div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{patient.name}</p>{patient.settledAt?<Badge className="bg-[#eaf5df] text-[#54752d]">Quitado</Badge>:requested?<Badge className="bg-[#fff3d8] text-[#8a651f] hover:bg-[#fff3d8]">Baixa solicitada</Badge>:null}</div><p className="mt-1 text-xs text-[#839087]">{patient.cpf||"CPF pendente"} • {patient.treatment||"Tratamento não informado"}{requested?" • aguardando confirmação do Clinicorp":""}</p></div></TableCell><TableCell>{patient.unit}</TableCell><TableCell><p>{patient.paymentMethod||"—"}</p><p className="mt-1 text-xs text-[#839087]">{patient.planAmountCents == null ? "Total do contrato a conferir" : money(patient.planAmountCents)}</p></TableCell><TableCell>{patient.invoiceDisabled?<span className="text-[#a05a48]">Não emitir</span>:patient.invoiceFrequency||"Regra automática"}</TableCell><TableCell>{Boolean(patient.taxReceiptIr)?<Badge className="bg-[#eaf5df] text-[#54752d]"><Check/> Sim</Badge>:<Badge variant="secondary">Não</Badge>}</TableCell><TableCell>{patient.settledAt?<span className="text-xs font-medium text-[#54752d]">Confirmado</span>:canEdit?<Button variant={requested?"outline":"default"} size="sm" disabled={requestingId===patient.id||!state} onClick={()=>void requestSettlement(patient)} className={requested?"rounded-xl":"rounded-xl bg-[#183b32] hover:bg-[#214d41]"}>{requestingId===patient.id?<LoaderCircle className="animate-spin"/>:<Link2/>}{requested?"Abrir Clinicorp":"Dar baixa no Clinicorp"}</Button>:<span className="text-xs text-[#7b897f]">Em aberto</span>}</TableCell></TableRow>})}</TableBody></Table>:<div className="grid min-h-64 place-items-center text-sm text-[#7d8982]">Nenhum paciente neste filtro.</div>}</section></div>;
+  return <div className="space-y-5"><section className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:p-6"><div><h2 className="font-display text-xl font-semibold text-[#192820]">Pacientes</h2><p className="mt-1 text-sm text-[#718078]">Pacientes sincronizados do Clinicorp e cadastros manuais do financeiro ficam na mesma base operacional do LYVRA.</p></div><div className="flex flex-wrap gap-2">{canEdit && <ManualPatientDialog onSaved={onSaved} units={units} />}<div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar paciente" className="h-10 w-52 rounded-xl pl-9"/></div><Select value={statusFilter} onValueChange={v=>setStatusFilter(v as typeof statusFilter)}><SelectTrigger className="h-10 w-40 rounded-xl"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Ativos</SelectItem><SelectItem value="requested">Baixa solicitada</SelectItem><SelectItem value="settled">Quitados</SelectItem><SelectItem value="all">Todos</SelectItem></SelectContent></Select></div></div>{loading?<div className="grid min-h-64 place-items-center"><LoaderCircle className="animate-spin"/></div>:filtered.length?<Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Unidade</TableHead><TableHead>Pagamento</TableHead><TableHead>Periodicidade</TableHead><TableHead>Nota para IR</TableHead><TableHead className="w-44">Baixa</TableHead></TableRow></TableHeader><TableBody>{filtered.map(patient=>{const state=patient.id?settlementStates[settlementKey(patient.id,patient.unit)]:undefined;const requested=state?.settlement_state==="requested"&&!patient.settledAt;return <TableRow key={`${patient.id}-${patient.name}`}><TableCell className="py-4 pl-6"><div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{patient.name}</p>{patient.settledAt?<Badge className="bg-[#eaf5df] text-[#54752d]">Quitado</Badge>:requested?<Badge className="bg-[#fff3d8] text-[#8a651f] hover:bg-[#fff3d8]">Baixa solicitada</Badge>:null}</div><p className="mt-1 text-xs text-[#839087]">{patient.cpf||"CPF pendente"} • {patient.treatment||"Tratamento não informado"}{requested?" • aguardando confirmação do Clinicorp":""}</p></div></TableCell><TableCell>{patient.unit}</TableCell><TableCell><p>{patient.paymentMethod||"—"}</p><p className="mt-1 text-xs text-[#839087]">{patient.planAmountCents == null ? "Total do contrato a conferir" : money(patient.planAmountCents)}</p></TableCell><TableCell>{patient.invoiceDisabled?<span className="text-[#a05a48]">Não emitir</span>:patient.invoiceFrequency||"Regra automática"}</TableCell><TableCell>{Boolean(patient.taxReceiptIr)?<Badge className="bg-[#eaf5df] text-[#54752d]"><Check/> Sim</Badge>:<Badge variant="secondary">Não</Badge>}</TableCell><TableCell>{patient.settledAt?<span className="text-xs font-medium text-[#54752d]">Confirmado</span>:canEdit?<Button variant={requested?"outline":"default"} size="sm" disabled={requestingId===patient.id||!state} onClick={()=>void requestSettlement(patient)} className={requested?"rounded-xl":"rounded-xl bg-[#183b32] hover:bg-[#214d41]"}>{requestingId===patient.id?<LoaderCircle className="animate-spin"/>:<Link2/>}{requested?"Abrir Clinicorp":"Dar baixa no Clinicorp"}</Button>:<span className="text-xs text-[#7b897f]">Em aberto</span>}</TableCell></TableRow>})}</TableBody></Table>:<div className="grid min-h-64 place-items-center text-sm text-[#7d8982]">Nenhum paciente neste filtro.</div>}</section></div>;
 }
 function ImportView({ onImported }: { onImported: () => Promise<void> }) {
   const inputRef = useRef<HTMLInputElement>(null);

@@ -190,6 +190,29 @@ test("does not recycle stale snapshots and reconciles source presence with exact
   assert.match(migration, /payment_form_changed/);
 });
 
+test("shows a common finance workspace without granting approvals or Diárias", async () => {
+  const app = await read("components/lyvra-app.tsx");
+
+  assert.match(app, /role === "membro" && financeArea\(area\) \? "financeiro" : "none"/);
+  assert.match(app, /financeiro: "Financeiro"/);
+  assert.match(app, /user\.operationalArea === "none" \? "patients" : "dashboard"/);
+  assert.match(app, /financialViews: View\[\] = \[.*"reminders".*"invoices".*"collections"/);
+  assert.match(app, /allowedViews\.has\("salesEntries"\) && <SalesEntries unit=\{unit\}/);
+  assert.match(app, /canRegister=\{isExecutive \|\| currentUser\.role === "gestora" \|\| currentUser\.operationalArea === "financeiro"\}/);
+  assert.match(app, /if \(user\.role === "ceo" \|\| user\.role === "gestora"\) financialViews\.push\("approvals"\)/);
+  assert.match(app, /isSupportUser\(user\) \? \[\] : financialViews/);
+  assert.match(app, /if \(professionalPayUnits\.length\) allowedViews\.add\("professionalPay"\)/);
+});
+
+test("selects a single permitted unit and offers all units only for multiple memberships", async () => {
+  const app = await read("components/lyvra-app.tsx");
+  assert.match(app, /from\("units"\)\.select\("code"\)\.eq\("is_active", true\)/);
+  assert.match(app, /visibleUnits\.data\.some\(row => row\.code === unit\.code\)/);
+  assert.match(app, /currentUser\.units\.length === 1 \? currentUser\.units\[0\]\.value : selectedUnit/);
+  assert.match(app, /units\.length > 1 && <SelectItem value="todas"/);
+  assert.doesNotMatch(app, /collection_assignee_user_id/);
+});
+
 test("keeps manual patient registration connected to the patients screen", async () => {
   const [app, dialog] = await Promise.all([
     read("components/lyvra-app.tsx"),
@@ -197,8 +220,10 @@ test("keeps manual patient registration connected to the patients screen", async
   ]);
 
   assert.match(app, /import \{ ManualPatientDialog \}/);
-  assert.match(app, /<ManualPatientDialog onSaved=\{onSaved\} \/>/);
+  assert.match(app, /<ManualPatientDialog onSaved=\{onSaved\} units=\{units\} \/>/);
   assert.match(app, /onSaved=\{\(\) => loadPatients\(true\)\}/);
+  assert.match(dialog, /units\.find\(option => option\.code === unitCode\)/);
+  assert.match(dialog, /units\.map\(option => <SelectItem/);
   assert.match(dialog, /rpc\("import_patients"/);
   assert.match(dialog, /p_file_name: "cadastro manual"/);
   assert.match(dialog, /source: "manual"/);

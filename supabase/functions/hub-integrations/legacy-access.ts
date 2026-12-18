@@ -1,3 +1,4 @@
+import { financeArea } from "../_shared/finance-role.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.113.0";
 import { hashKey, normalizeUsername } from "../_shared/access.ts";
 
@@ -6,7 +7,6 @@ type LegacyAction = "account-list" | "account-invite" | "account-recover";
 const appUnit = (code: string) => code === "salto_de_pirapora" ? "salto" : code;
 const nativeUnit = (code: string) => code === "salto" ? "salto_de_pirapora" : code;
 const roles = ["membro", "gestora", "ceo"];
-const memberAreas = ["reminders", "collections", "invoices"];
 
 function result(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -79,10 +79,10 @@ export async function legacyAccount(
     return result({ error: "Confira o perfil, o nome e as unidades do convite." }, 400);
   }
   const assigned = scoped.filter(unit => selected.includes(appUnit(unit.code)));
-  const area = role === "membro" ? input.area : "management";
+  const area = role === "membro" ? "financeiro" : "management";
   if (assigned.length !== selected.length || !recovery.access_recovery_email ||
-      typeof area !== "string" || (role === "membro" && !memberAreas.includes(area))) {
-    return result({ error: "Confira a rotina financeira e a unidade de recuperação." }, 400);
+      (role === "membro" && input.area != null && !financeArea(input.area))) {
+    return result({ error: "Confira o perfil e a unidade de recuperação." }, 400);
   }
   const email = recovery.access_recovery_email.replace("@", `+${username}@`);
   const { data: invitation, error: invitePreparationError } = await admin.from("staff_invitations").insert({

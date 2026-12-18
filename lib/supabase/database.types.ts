@@ -1504,6 +1504,7 @@ export type Database = {
           full_name: string
           is_active: boolean
           last_unit_id: number | null
+          operational_area: string
           role: string
           updated_at: string
           user_id: string
@@ -1514,6 +1515,7 @@ export type Database = {
           full_name: string
           is_active?: boolean
           last_unit_id?: number | null
+          operational_area?: string
           role: string
           updated_at?: string
           user_id: string
@@ -1524,6 +1526,7 @@ export type Database = {
           full_name?: string
           is_active?: boolean
           last_unit_id?: number | null
+          operational_area?: string
           role?: string
           updated_at?: string
           user_id?: string
