@@ -20,7 +20,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Props = { onSaved: () => Promise<void> | void };
+type Props = {
+  onSaved: () => Promise<void> | void;
+  units: readonly { code: string; name: string }[];
+};
 
 const moneyToCents = (value: string) => {
   const cleaned = value.trim().replace(/R\$/gi, "").replace(/\s/g, "");
@@ -29,13 +32,15 @@ const moneyToCents = (value: string) => {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
 };
 
-export function ManualPatientDialog({ onSaved }: Props) {
+export function ManualPatientDialog({ onSaved, units }: Props) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
   const [phone, setPhone] = useState("");
-  const [unit, setUnit] = useState("");
+  const [selectedUnit, setSelectedUnit] = useState("");
+  const unitCode = units.length === 1 ? units[0].code : selectedUnit;
+  const unit = units.find(option => option.code === unitCode)?.name;
   const [treatment, setTreatment] = useState("");
   const [totalValue, setTotalValue] = useState("");
   const [installments, setInstallments] = useState("1");
@@ -50,7 +55,7 @@ export function ManualPatientDialog({ onSaved }: Props) {
   const [notes, setNotes] = useState("");
 
   const reset = () => {
-    setName(""); setCpf(""); setPhone(""); setUnit(""); setTreatment(""); setTotalValue("");
+    setName(""); setCpf(""); setPhone(""); setSelectedUnit(""); setTreatment(""); setTotalValue("");
     setInstallments("1"); setFirstDueDate(""); setPaymentMethod("Boleto"); setInvoiceMode("automatic");
     setFirstInvoiceDate(""); setInvoiceInterval("12"); setInvoiceRecipient(""); setInvoiceDisabled(false);
     setInvoiceDisabledReason(""); setNotes("");
@@ -73,7 +78,6 @@ export function ManualPatientDialog({ onSaved }: Props) {
 
     setSaving(true);
     try {
-      const unitCode = unit === "Salto de Pirapora" ? "salto_de_pirapora" : "sorocaba";
       const row = {
         name: name.trim(),
         cpf: cpf.trim() || null,
@@ -133,7 +137,14 @@ export function ManualPatientDialog({ onSaved }: Props) {
           <Field label="Nome" required><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do paciente" required /></Field>
           <Field label="CPF"><Input value={cpf} onChange={(e) => setCpf(e.target.value)} inputMode="numeric" placeholder="000.000.000-00" /></Field>
           <Field label="Telefone"><Input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="(15) 99999-9999" /></Field>
-          <Field label="Unidade" required><Select value={unit} onValueChange={setUnit}><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger><SelectContent><SelectItem value="Sorocaba">Sorocaba</SelectItem><SelectItem value="Salto de Pirapora">Salto de Pirapora</SelectItem></SelectContent></Select></Field>
+          <Field label="Unidade" required>
+            <Select value={unitCode} onValueChange={setSelectedUnit} disabled={units.length === 1}>
+              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+              <SelectContent>
+                {units.map(option => <SelectItem key={option.code} value={option.code}>{option.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
           <div className="sm:col-span-2"><Field label="Tratamento"><Input value={treatment} onChange={(e) => setTreatment(e.target.value)} placeholder="Ex.: implantes, ortodontia, protocolo" /></Field></div>
         </section>
 

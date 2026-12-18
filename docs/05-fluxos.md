@@ -1,5 +1,12 @@
 # Fluxos passo a passo
 
+## Rotina do Financeiro
+
+1. Na área de trabalho do **CEO Club Hub**, abra **LYVRA** com sua própria conta. Para novos acessos operacionais, o responsável pelo cadastro seleciona o perfil **Financeiro** e as unidades autorizadas.
+2. Confira a unidade antes de abrir uma tarefa. Ao trocar de unidade, confira também o paciente e o título.
+3. No mesmo menu, escolha **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** para registrar contatos e negociações ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
+4. Registre as ações com a conta de quem as executou. Se faltar uma unidade, solicite a conferência do vínculo pelo Hub.
+
 ## 1. Conferir pacientes e unidade
 1. Entre com perfil autorizado.
 2. Selecione **Sorocaba** ou **Salto de Pirapora**.

@@ -1,5 +1,9 @@
 # Dados, integrações e consistência
 
+## Perfil operacional do Financeiro
+
+O [acesso pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub) cria novos perfis do Financeiro com `profiles.role = 'membro'` e `profiles.operational_area = 'financeiro'`. Os códigos anteriores `reminders`, `collections` e `invoices` permanecem compatíveis. A conta usa seu próprio `user_id` e os vínculos autorizados em `profile_units`. O acesso às três rotinas não redistribui tarefas, carteiras ou registros históricos.
+
 ## Entidades operacionais
 Pacientes, planos/contratos financeiros, parcelas, pagamentos/baixas, obrigações fiscais, tarefas, cobranças, interações, promessas, usuários/perfis, unidades, integrações e auditoria. Para nomes exatos e cardinalidades, consultar as migrações SQL e as consultas da UI antes de modificar.
 

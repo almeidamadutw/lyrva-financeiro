@@ -32,12 +32,16 @@ tests/                          # testes automáticos
 ```
 
 ## Separação de responsabilidades
-- O painel consulta o perfil ativo e a atribuição da régua de cobrança em paralelo, após obter a sessão. **Entrada de Vendas**, **Jornada financeira**, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
+- O painel consulta o perfil ativo e as unidades liberadas em paralelo, após obter a sessão. **Entrada de Vendas**, **Jornada financeira**, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
 - A fila de notas fiscais e os contadores do painel são carregados ao abrir **Visão geral** ou **Notas fiscais**. A atualização periódica acompanha a tela visível e agrupa os eventos de foco enquanto há uma leitura em andamento.
 - Frontend apresenta tarefas/estados; não deve ser fonte autoritativa de baixa.
 - Backend/banco controla elegibilidade, identidade do título, pagamentos e acesso.
 - Clinicorp é consultado por unidade e o resultado é reconciliado conservadoramente.
 - Rotinas podem operar em cadências distintas; consultar [conferência Clinicorp](clinicorp-financial-recovery.md) antes de alterar o trabalhador.
+
+## Rotina do Financeiro
+
+O [painel do LYVRA](../components/lyvra-app.tsx) reúne os três módulos operacionais do [Financeiro](04-funcionalidades.md#financeiro) na sessão do membro. O [acesso pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub) mantém a identidade nativa. A interface identifica o perfil e o servidor confere o papel ativo e a unidade de cada operação. A fila de aprovações e a administração de acessos mantêm permissões próprias.
 
 ## Segurança
 Segredos de API somente em ambiente protegido. Revisões de banco precisam preservar RLS, vínculos de unidade e rastreabilidade.

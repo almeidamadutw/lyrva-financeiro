@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.113.0";
 import { parseReminderRequest, reminderDate, runPaymentReminder, type ReminderCandidate } from "./workflow.ts";
 import { liveReminderBackends, reminderRpc } from "./live-backends.ts";
+import { canReviewReminders } from "../_shared/finance-role.ts";
 
 const ORIGINS = new Set([
   "https://lyvrafinanceiro.com.br", "https://www.lyvrafinanceiro.com.br", "https://lyvra-financeiro.vercel.app",
@@ -30,6 +31,15 @@ Deno.serve(async request => {
   try {
     const { data: auth, error: authError } = await admin.auth.getUser(bearer);
     if (authError || !auth.user) return json({ error: "unauthorized" }, 401);
+    // Check the user's live Hub lease with their own JWT before service-role reads.
+    const clientKey = Deno.env.get("SUPABASE_ANON_KEY") || JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default;
+    if (!clientKey || typeof clientKey !== "string") return json({ error: "unavailable" }, 503);
+    const userClient = createClient(url, clientKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: "Bearer " + bearer } },
+    });
+    const session = await userClient.rpc("lyvra_hub_session_permitted");
+    if (session.error || session.data !== true) return json({ error: "unauthorized" }, 401);
     const actorId = auth.user.id;
     const raw = await request.text();
     if (raw.length > 8192) return json({ error: "invalid_request" }, 413);
@@ -42,8 +52,7 @@ Deno.serve(async request => {
       admin.from("profiles").select("is_active,role,operational_area").eq("user_id", actorId).maybeSingle(),
       admin.from("units").select("id").eq("code", input.unit).eq("is_active", true).maybeSingle(),
     ]);
-    if (!profile.data?.is_active || !unit.data || profile.data.role === "suporte" || profile.data.operational_area === "support" ||
-      (!["gestora", "ceo"].includes(profile.data.role) && profile.data.operational_area !== "reminders")) {
+    if (!canReviewReminders(profile.data) || !unit.data) {
       return json({ error: "forbidden" }, 403);
     }
     const unitId = unit.data.id;

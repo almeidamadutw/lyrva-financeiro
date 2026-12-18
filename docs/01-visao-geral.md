@@ -5,8 +5,7 @@ Acompanhar obrigações financeiras das unidades Sorocaba e Salto de Pirapora, i
 
 ## Papéis
 - Gestão financeira: carteira, indicadores e acompanhamento.
-- Equipe de lembretes: preparação/verificação do vencimento.
-- Cobrança: contato, negociação, promessa de pagamento e registro de desfecho.
+- A equipe do [Financeiro](05-fluxos.md#rotina-do-financeiro) opera lembretes, cobranças e notas fiscais com uma única conta nas unidades autorizadas. A responsabilidade por cada registro continua individual.
 - Suporte e liderança: administração de acessos, rastreio e incidentes conforme perfil.
 
 ## Limites

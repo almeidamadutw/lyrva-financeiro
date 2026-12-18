@@ -18,6 +18,7 @@ A aba cobre folha mensal por unidade e profissional, assinatura de presença no 
 
 | Item | Estado | Próxima ação |
 | --- | --- | --- |
+| [Perfil Financeiro](06-regras-permissoes.md#perfil-financeiro) | A unificação de Lembretes, Cobranças e Notas fiscais aguarda homologação | [Conferir o acesso pelo Hub](07-operacao-testes.md#validar-o-perfil-financeiro) em contas novas e antigas, o isolamento por unidade e a preservação das aprovações e da autoria, sem disparos reais. |
 | Entrada operacional do LYVRA pelo Hub | Painel incorporado e provisionamento do primeiro acesso validados localmente | Publicar a migração e o frontend, testar uma conta aprovada no painel do Hub e acompanhar os vínculos operacionais pendentes. |
 | Ordem de nomes no uso diário | A ordem alfabética está implementada nas listas de pacientes, acessos e profissionais de Diárias. Na cobrança, vale entre casos com as mesmas prioridades. | Conferir a navegação com os perfis autorizados. |
 | Novos tipos na fila de aprovações | Diárias disponíveis | Integrar outros fluxos conforme suas regras de aprovação entrarem em operação |

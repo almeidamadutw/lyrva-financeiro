@@ -3,6 +3,12 @@
 ## Perfis
 O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é filtrado pelo perfil/área operacional; a permissão real também deve ser aplicada pelo backend e por RLS. Cada usuário acessa unidades autorizadas.
 
+### Perfil Financeiro
+
+- O perfil **Financeiro** mantém o papel interno `membro`. Ele reúne as rotinas de Lembretes, Cobranças e Notas fiscais nas unidades ativas concedidas à conta. Os [códigos anteriores de área](03-dados-integracoes.md#perfil-operacional-do-financeiro) continuam válidos para os membros dessas rotinas.
+- A mesma conta pode consultar vencimentos, trabalhar a régua e anexar o comprovante de envio de uma nota autorizada. Cada ação mantém o registro de quem a realizou. A regra de seleção de destinatários e os horários dos [lembretes](lembretes-vencimento.md) permanecem os mesmos.
+- O perfil não concede poderes de Gestora, CEO ou Suporte. As decisões em **Aprovações** continuam restritas a Gestora e CEO. **Diárias** preserva a liberação específica da conta por unidade.
+
 ## Parcela e cobrança
 - O lembrete é preparado para **o próprio dia do vencimento (D0)**, no fuso `America/Sao_Paulo`. A tarefa, a lista e a pré-conferência usam a mesma data. A rotina diária só envia para unidades autorizadas e dentro da janela configurada.
 - A [alternativa de telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) exige falha de entrega confirmada, número diferente e CPF ou CNPJ do mesmo pagador. O telefone alternativo é conferido apenas no servidor. A interface mostra somente os quatro últimos dígitos.
@@ -34,11 +40,11 @@ A emissão exige que o Clinicorp devolva o status de autorização e a identific
 
 A conferência usa boletos com pagamento confirmado no Clinicorp. A data da baixa vem da confirmação, com a data de recebimento como alternativa quando a confirmação veio sem data. Os dias aguardando emissão são contados desde a baixa, no calendário de São Paulo. A NFS-e é vinculada pela referência exata da parcela, pelo paciente e pela unidade. O histórico de negociação pertence ao boleto.
 
-O registro de **Enviado ao paciente** exige uma NFS-e autorizada e um print do PDF enviado. O perfil de Notas fiscais, a Gestora ou o CEO registram o envio nas unidades atribuídas. O histórico guarda usuário, horário e comprovante em armazenamento privado. A evidência fica vinculada ao identificador da NF autorizada. Os perfis financeiros consultam somente as unidades a que têm acesso.
+O registro de **Enviado ao paciente** exige uma NFS-e autorizada e um print do PDF enviado. Os membros do Financeiro, a Gestora ou o CEO registram o envio nas unidades atribuídas. O histórico guarda usuário, horário e comprovante em armazenamento privado. A evidência fica vinculada ao identificador da NF autorizada. Os perfis financeiros consultam somente as unidades a que têm acesso.
 
 ## Diárias e pagamentos de profissionais
 
-- Gestora e CEO acessam o módulo nas unidades ativas que já têm atribuídas. A equipe ativa de Lembretes, Cobrança, Notas fiscais e Suporte tem liberação para operar Diárias nas suas unidades atribuídas. A liberação dessas áreas é registrada por conta e unidade em `private.professional_pay_operators`. As tabelas e RPCs verificam esse acesso no banco.
+- Gestora e CEO acessam o módulo nas unidades ativas que já têm atribuídas. Membros do Financeiro e contas de Suporte operam Diárias nas unidades atribuídas que também tenham liberação para essa conta em `private.professional_pay_operators`. As tabelas e RPCs verificam esse acesso no banco.
 - A fila de **Aprovações** e a decisão de aprovar são restritas aos perfis ativos **Gestora** e **CEO** nas unidades que cada conta acessa. Uma aprovação libera a baixa e registra responsável e data. A validação do comparecimento envia o lançamento à fila.
 - Cada profissional tem uma linha por data e unidade. Um dia em branco indica ausência de lançamento. Uma pendência pode registrar os vistos já conferidos e fica fora do total a pagar.
 - O cadastro fica ativo entre competências. Arquivar ou reativar exige acesso ao módulo na unidade. Novos lançamentos exigem cadastro ativo. Os lançamentos já existentes continuam disponíveis para conferência, aprovação e registro de pagamento.

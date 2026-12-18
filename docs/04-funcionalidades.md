@@ -16,6 +16,10 @@ Menu identificado em `components/lyvra-app.tsx`:
 
 Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem de A a Z, seguindo o português brasileiro.
 
+### Financeiro
+
+Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **Régua de cobrança** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. As contas que antes usavam uma dessas três áreas continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
+
 ### Lembretes de boleto
 
 A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. **Conferir no Clinicorp** consulta a situação e a identidade do pagador. A rotina diária prioriza o celular da ficha e pode usar o [telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) após confirmar o pagador. Outro pagador fica no filtro **Conferir pagador**. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
@@ -82,7 +86,7 @@ A Central de Suporte permite testar a conexão com o Clinicorp, consultar a amos
 
 ### Acessos e suporte
 
-O link **Falar com suporte** abre um chamado do LYVRA no Hub. Ativação e recuperação de senha também abrem no Hub, com os códigos já enviados pelo e-mail responsável. O login operacional do Financeiro usa o usuário e a senha existentes. A área **Diárias** segue disponível às contas com liberação por unidade.
+O link **Falar com suporte** abre um chamado do LYVRA no Hub. Ativação e recuperação de senha também abrem no Hub, com os códigos já enviados pelo e-mail responsável. A equipe abre o LYVRA pelo CEO Club Hub com a própria conta. A área **Diárias** segue disponível às contas com liberação por unidade.
 
 ## Distratos de pacientes
 
