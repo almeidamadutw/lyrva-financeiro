@@ -60,4 +60,4 @@ O menu carrega [Renegociações](../components/renegotiations.tsx) sob demanda. 
 
 ## Consulta de pacientes
 
-A [tela de pacientes](../components/patient-directory.tsx) carrega sob demanda. A montagem depende do usuário e da unidade. Cada consulta cancela a anterior e só exibe resultados com os mesmos filtros e página. A [consulta no banco](../supabase/migrations/20261222170200_patient_directory_page.sql) calcula o estado da baixa por vínculo antes de buscar os planos das 50 linhas selecionadas. Isso evita percorrer todos os planos e enviar uma lista de identificadores na URL.
+A [tela de pacientes](../components/patient-directory.tsx) carrega sob demanda. A montagem depende do usuário e da unidade. Cada consulta cancela a anterior e só exibe resultados com os mesmos filtros e página. A [consulta no banco](../supabase/migrations/20261222170310_patient_directory_page.sql) calcula o estado da baixa por vínculo antes de buscar os planos das 50 linhas selecionadas. Isso evita percorrer todos os planos e enviar uma lista de identificadores na URL.

@@ -6,7 +6,7 @@ Os [favoritos e o login](../app/page.tsx) encaminham à área de trabalho com o 
 
 ## 2026-12-22 — Pacientes, tarefas e divergências
 
-- A [tela de pacientes](../components/patient-directory.tsx) consulta [50 vínculos por página](../supabase/migrations/20261222170200_patient_directory_page.sql), com filtro e baixa por unidade e recuperação após falha. A migração foi aplicada e a consulta administrativa retornou a primeira página. Uma sessão sem identidade retornou zero registros.
+- A [tela de pacientes](../components/patient-directory.tsx) consulta [50 vínculos por página](../supabase/migrations/20261222170310_patient_directory_page.sql), com filtro e baixa por unidade e recuperação após falha. A migração foi aplicada e a consulta administrativa retornou a primeira página. Uma sessão sem identidade retornou zero registros.
 - O [painel](../components/lyvra-app.tsx) reúne a Jornada financeira em **Tarefas** e explica a [divergência fiscal](../lib/invoice-reason.ts) no aviso e nos detalhes.
 - Passaram TypeScript, 25 testes de interface e motivo fiscal e o [teste isolado de paginação e permissões](../tests/run-patient-directory-page.mjs) em PGlite. O Chromium com dados sintéticos validou o motivo por mouse, foco e toque, o acesso pelo sino e a busca, paginação, troca de unidade, erro e nova tentativa de Pacientes.
 

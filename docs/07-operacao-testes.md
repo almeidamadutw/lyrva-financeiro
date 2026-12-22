@@ -157,7 +157,7 @@ Com PGlite 0.3.14, informe o caminho de dist/index.js em LYVRA_PGLITE_MODULE e e
 
 ## Validar a consulta de pacientes e as tarefas
 
-Aplique [a migração de paginação](../supabase/migrations/20261222170200_patient_directory_page.sql) antes de publicar a tela. Execute `node --test tests/invoice-reason.test.mjs tests/lyvra-release.test.mjs` e `node tests/run-patient-directory-page.mjs` com PGlite disponível em `LYVRA_PGLITE_MODULE`. Verifique o filtro de unidade, a segunda página e uma falha seguida de nova tentativa. Confira o acesso a **Tarefas** pelo sino e o motivo fiscal por mouse, toque, teclado e detalhes. Use dados de teste e não solicite baixa real. Em caso de reversão, restaure o frontend anterior antes de retirar a função de leitura.
+Aplique [a migração de paginação](../supabase/migrations/20261222170310_patient_directory_page.sql) antes de publicar a tela. Execute `node --test tests/invoice-reason.test.mjs tests/lyvra-release.test.mjs` e `node tests/run-patient-directory-page.mjs` com PGlite disponível em `LYVRA_PGLITE_MODULE`. Verifique o filtro de unidade, a segunda página e uma falha seguida de nova tentativa. Confira o acesso a **Tarefas** pelo sino e o motivo fiscal por mouse, toque, teclado e detalhes. Use dados de teste e não solicite baixa real. Em caso de reversão, restaure o frontend anterior antes de retirar a função de leitura.
 
 ## Validar a aprovação por boleto
 

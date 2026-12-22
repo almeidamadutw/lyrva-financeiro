@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 const path = process.env.LYVRA_PGLITE_MODULE;
 const { PGlite } = await import(path ? pathToFileURL(resolve(path)).href : "@electric-sql/pglite");
 const db = new PGlite();
-const migration = await readFile(new URL("../supabase/migrations/20261222170200_patient_directory_page.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261222170310_patient_directory_page.sql", import.meta.url), "utf8");
 const page = async (unit = null, status = "open", query = "", offset = 0) =>
   (await db.query("select * from public.get_patient_directory_page($1,$2,$3,$4)", [unit,status,query,offset])).rows;
 try {
