@@ -1,5 +1,21 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-22 — Acesso pelo CEO Club Hub
+
+Os [favoritos e o login](../app/page.tsx) encaminham à área de trabalho com o LYVRA selecionado. O [painel](../app/painel/page.tsx) usa sessão incorporada. O navegador descarta parâmetros de pesquisa e mantém os atalhos reconhecidos da Central. As três verificações de [navegação e sessão](../tests/rendered-html.test.mjs) passaram no Vinext. No servidor de produção local do Next.js foram conferidos raiz, login, painel, integrações, início incorporado, tratamento de sessão ausente e privacidade.
+
+## 2026-12-22 — Pacientes, tarefas e divergências
+
+- A [tela de pacientes](../components/patient-directory.tsx) consulta [50 vínculos por página](../supabase/migrations/20261222170310_patient_directory_page.sql), com filtro e baixa por unidade e recuperação após falha. A migração foi aplicada e a consulta administrativa retornou a primeira página. Uma sessão sem identidade retornou zero registros.
+- O [painel](../components/lyvra-app.tsx) reúne a Jornada financeira em **Tarefas** e explica a [divergência fiscal](../lib/invoice-reason.ts) no aviso e nos detalhes.
+- Passaram TypeScript, 25 testes de interface e motivo fiscal e o [teste isolado de paginação e permissões](../tests/run-patient-directory-page.mjs) em PGlite. O Chromium com dados sintéticos validou o motivo por mouse, foco e toque, o acesso pelo sino e a busca, paginação, troca de unidade, erro e nova tentativa de Pacientes.
+
+## 2026-12-22 — Pagamento e aprovação de lembretes
+
+- A [migração](../supabase/migrations/20261222170819_reminder_payment_refresh_and_payer_approval.sql) foi aplicada com agenda ativa para 6h e 18h de São Paulo. A [rotina diária](../supabase/functions/whatsapp-payment-reminders-daily/index.ts) publicada na versão 4 confere o pagador aprovado e o pagamento ao vivo.
+- A [tela de lembretes](../components/payment-reminder-review.tsx) inclui aprovação individual com consentimento e consulta de pagamento quando a confirmação ultrapassa 12 horas.
+- Passaram TypeScript, 35 testes de lembretes, o [cenário PostgreSQL isolado](../tests/run-payment-reminder-boleto-fallback.mjs) e o teste Chromium com dados fictícios em desktop e celular. O teste cobriu filtro, atualização, cancelamento, confirmação, bloqueio de pago e nova situação do boleto. Nenhuma aprovação ou mensagem de teste em produção.
+
 ## 2026-12-22 — Renegociações por acordo e boleto
 
 - A [aba de renegociações](renegociacoes.md) separa contatos, propostas, acordos e caixa. A ficha vincula títulos, protege contra reuso e registra baixas justificadas. O relatório da régua usa o primeiro boleto de cada acordo.

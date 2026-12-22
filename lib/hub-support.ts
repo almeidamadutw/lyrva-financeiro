@@ -1,5 +1,6 @@
 export const hubOrigin = "https://cc-one-hub.vercel.app";
 export const hubWorkspace = hubOrigin + "/espaco/";
+export const hubApp = hubWorkspace + "?app=lyvra";
 export const hubFrameAncestors = "frame-ancestors " + hubOrigin;
 const paths = {
   tickets: "/suporte/?aba=chamados&sistema=lyrva",

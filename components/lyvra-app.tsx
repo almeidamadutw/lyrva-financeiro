@@ -3,7 +3,9 @@
 import { accessAuth } from "@/lib/access-auth";
 import { financeArea } from "@/supabase/functions/_shared/finance-role";
 import { hubSupportUrl, hubWorkspace, notifyHub } from "@/lib/hub-support";
-import { comparePersonNames } from "@/lib/person-name-order";
+import { invoiceReason } from "@/lib/invoice-reason";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PaidBoletoInvoices } from "@/components/paid-boleto-invoices";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,16 +29,13 @@ import {
   Eye,
   EyeOff,
   LayoutDashboard,
-  Link2,
   LoaderCircle,
   LogIn,
   LogOut,
   MessageCircle,
   MoreHorizontal,
-  ReceiptText,
   Search,
   ShieldCheck,
-  Sparkles,
   UploadCloud,
   Users,
   WalletCards,
@@ -46,7 +45,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -56,7 +54,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ManualPatientDialog } from "@/components/manual-patient-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -99,6 +96,7 @@ import { configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClien
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
+const PatientsView = dynamic(() => import("@/components/patient-directory").then(module => module.PatientsView), { loading: loadingView });
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
 const SalesEntries = dynamic(() => import("@/components/sales-entries").then((module) => module.SalesEntries), { loading: loadingView });
@@ -181,6 +179,7 @@ type InvoiceObligation = {
   status: string;
   tone: "ready" | "waiting" | "cycle" | "issue" | "done";
   rawStatus: string;
+  reason?: string;
   frequency: string;
   scheduledIssueDate?: string | null;
   ruleCode?: string | null;
@@ -195,7 +194,6 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "approvals", label: "Aprovações", icon: ShieldCheck },
   { id: "salesEntries", label: "Entrada de Vendas", icon: CircleDollarSign },
-  { id: "journey", label: "Jornada financeira", icon: Sparkles },
   { id: "reminders", label: "Lembretes de boleto", icon: Bell },
   { id: "invoices", label: "Notas fiscais", icon: FileText },
   { id: "terminations", label: "Distratos", icon: FileX2 },
@@ -210,7 +208,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   salesEntries: { eyebrow: "Operação financeira", title: "Entrada de Vendas" },
   dashboard: { eyebrow: "Confira primeiro o que precisa de ação", title: "Visão geral" },
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
-  journey: { eyebrow: "Execute as tarefas pela data de vencimento", title: "Jornada financeira" },
+  journey: { eyebrow: "Consulte os prazos e responsáveis", title: "Visão geral" },
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
   invoices: { eyebrow: "Emissão e envio ao paciente", title: "Notas fiscais" },
   terminations: { eyebrow: "Acompanhe os pagamentos, estornos e assinaturas", title: "Distratos" },
@@ -251,7 +249,6 @@ const defaultViewFor = (user: UserAccount): View => {
 };
 
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const money = (cents = 0) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 const moneyValue = (value = 0) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 const formatIsoDate = (value?: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`)) : "—";
 const digits = (value: unknown) => String(value ?? "").replace(/\D/g, "");
@@ -285,8 +282,21 @@ function LyvraMark() {
   return <div className="lyvra-mark" aria-hidden="true"><img src={LYVRA_ICON_DATA_URL} alt="" /></div>;
 }
 
-function StatusBadge({ tone, children }: { tone: InvoiceObligation["tone"]; children: React.ReactNode }) {
-  return <Badge variant="outline" className={`status-badge status-${tone}`}><span className="status-dot" />{children}</Badge>;
+function StatusBadge({ item }: { item: InvoiceObligation }) {
+  const [open, setOpen] = useState(false);
+  const className = `status-badge status-${item.tone}`;
+  const label = <><span className="status-dot" />{item.status}</>;
+  if (!item.reason) return <Badge variant="outline" className={className}>{label}</Badge>;
+  return <Tooltip open={open} onOpenChange={setOpen}>
+    <TooltipTrigger asChild onClick={event => { event.preventDefault(); setOpen(true); }}>
+      <Badge variant="outline" className={className} asChild>
+        <button type="button" className="cursor-help" aria-label={item.status + ". Ver motivo"}>{label}</button>
+      </Badge>
+    </TooltipTrigger>
+    <TooltipContent sideOffset={6} collisionPadding={12} className="max-w-[min(20rem,85vw)] whitespace-normal text-sm leading-5">
+      {item.reason}
+    </TooltipContent>
+  </Tooltip>;
 }
 
 function LoginScreen({ onLogin }: { onLogin: (username: string, password: string) => Promise<string | null> }) {
@@ -364,8 +374,6 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const [professionalPayAccess, setProfessionalPayAccess] = useState<{ userId: string; units: ProfessionalPayUnit[] }>();
   const [view, setView] = useState<View>("dashboard");
   const [selectedUnit, setSelectedUnit] = useState("todas");
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [loadingPatients, setLoadingPatients] = useState(true);
   const [obligations, setObligations] = useState<InvoiceObligation[]>([]);
   const [reminderCounts, setReminderCounts] = useState<Record<string, number>>({ todas: 0, sorocaba: 0, salto: 0 });
   const [financialDataStatus, setFinancialDataStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -396,69 +404,6 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     };
   }, []);
 
-  const loadPatients = useCallback(async (silent = false) => {
-    const supabase = getSupabaseBrowserClient();
-    if (!silent) setLoadingPatients(true);
-    try {
-      const directoryRows: any[] = [];
-      for (let offset=0;;offset+=500) {
-        const page = await supabase.from("patient_directory").select("*").order("full_name").order("patient_unit_id").range(offset,offset+499);
-        if (page.error) throw page.error;
-        directoryRows.push(...(page.data??[]));
-        if ((page.data?.length??0)<500) break;
-      }
-      const patientResult = {data:directoryRows};
-
-      const paymentLabels: Record<string, string> = {
-        boleto: "Boleto",
-        card: "Cartão",
-        pix: "Pix",
-        cash: "Dinheiro",
-        transfer: "Transferência",
-        other: "Outro",
-      };
-
-      setPatients(((patientResult.data ?? []) as unknown as any[]).map((row) => {
-        if (row.patient_id === null || row.full_name === null || row.unit_name === null) throw new Error("Cadastro de paciente incompleto no banco.");
-        return ({
-        id: row.patient_id,
-        clinicorpId: row.clinicorp_patient_id,
-        name: row.full_name,
-        cpf: row.cpf,
-        phone: row.phone,
-        email: row.email,
-        unit: row.unit_name,
-        treatment: row.treatment,
-        paymentMethod: row.payment_method ? paymentLabels[row.payment_method] ?? row.payment_method : null,
-        planAmountCents: row.plan_amount == null ? undefined : Math.round(Number(row.plan_amount) * 100),
-        installmentAmountCents: Math.round(Number(row.installment_amount ?? 0) * 100),
-        startDate: row.start_date,
-        endDate: row.end_date,
-        installments: row.installment_count,
-        dueDay: row.due_day,
-        taxReceiptIr: row.tax_receipt_ir ?? undefined,
-        invoiceFrequency: row.invoice_frequency === "yearly" ? "Anual" : row.invoice_frequency === "four_monthly" ? "Quadrimestral" : row.invoice_frequency === "monthly" ? "Mensal" : row.invoice_frequency === "custom" ? "Personalizada" : "Regra automática",
-        invoiceScheduleMode: row.invoice_schedule_mode,
-        firstInvoiceDate: row.first_invoice_date,
-        invoiceIntervalMonths: row.invoice_interval_months,
-        invoiceRecipientName: row.invoice_recipient_name,
-        invoiceDisabled: Boolean(row.invoice_disabled),
-        invoiceDisabledReason: row.invoice_disabled_reason,
-        notes: row.notes,
-        settledAt: row.settled_at ?? null,
-        settledReason: row.settled_reason ?? null,
-        reminderOptOut: Boolean(row.reminder_opt_out),
-        reminderOptOutReason: row.reminder_opt_out_reason ?? null,
-      }); }));
-
-    } catch (error) {
-      setPatients([]);
-      throw error;
-    } finally {
-      if (!silent) setLoadingPatients(false);
-    }
-  }, []);
-
   const loadFinancialData = useCallback(async (_silent = false) => {
     const generation = ++financialLoadGeneration.current;
     const current = () => generation === financialLoadGeneration.current;
@@ -474,10 +419,12 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
 
       const [obligationResult, reminderResult, unitResult] = await Promise.all([
         (async () => {
-          const rows: any[] = [];
+          const invoicePage = (offset: number) => supabase.from("invoice_queue")
+            .select("id,patient_name,unit_name,competence,status,frequency,issued_amount,expected_amount,paid_amount,metadata,scheduled_issue_date,rule_code,invoice_issued_at,period_start,period_end,source_type")
+            .order("period_end",{ascending:true}).order("id").order("source_type").range(offset,offset+499);
+          const rows: NonNullable<Awaited<ReturnType<typeof invoicePage>>["data"]> = [];
           for(let offset=0;;offset+=500) {
-            const page=await supabase.from("invoice_queue").select("*")
-              .order("period_end",{ascending:true}).order("id").order("source_type").range(offset,offset+499);
+            const page = await invoicePage(offset);
             if (!current()) return { data: [], error: null };
             if(page.error) return {data:null,error:page.error};
             rows.push(...(page.data??[]));
@@ -498,7 +445,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
       const firstError = obligationResult.error ?? reminderResult.error ?? unitResult.error;
       if (firstError) throw firstError;
 
-      setObligations(((obligationResult.data ?? []) as unknown as any[]).map((row) => {
+      setObligations((obligationResult.data ?? []).map((row) => {
         if (row.id === null || row.patient_name === null || row.unit_name === null || row.competence === null || row.status === null || row.frequency === null) throw new Error("Obrigação financeira incompleta no banco.");
         const meta = invoiceStatus(row.status);
         const amountValue = Number(row.status === "issued" ? (row.issued_amount || row.expected_amount || 0) : (row.expected_amount || row.paid_amount || 0));
@@ -513,6 +460,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           status: meta.status,
           tone: meta.tone,
           rawStatus: row.status,
+          reason: invoiceReason(row.status, row.metadata),
           frequency: row.frequency,
           scheduledIssueDate: row.scheduled_issue_date,
           ruleCode: row.rule_code,
@@ -523,8 +471,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           sourceType: row.source_type ?? null,
         };
       }));
-      const unitCodeById = new Map(((unitResult.data ?? []) as any[]).map((item) => [Number(item.id), String(item.code)]));
-      const reminderRows = (reminderResult.data ?? []) as any[];
+      const unitCodeById = new Map((unitResult.data ?? []).map((item) => [Number(item.id), String(item.code)]));
+      const reminderRows = reminderResult.data ?? [];
       const nextReminderCounts: Record<string, number> = { todas: reminderRows.length, sorocaba: 0, salto: 0 };
       for (const row of reminderRows) {
         const code = unitCodeById.get(Number(row.unit_id));
@@ -617,13 +565,6 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     };
   }, [currentUser, view, loadFinancialData]);
 
-  useEffect(() => {
-    if (!currentUser || view !== "patients") return;
-    void loadPatients().catch(() => {
-      toast.error("Não foi possível carregar os pacientes agora.");
-    });
-  }, [currentUser, view, loadPatients]);
-
   const currentUserId = currentUser?.id;
   const openFinancialJourney = useCallback(() => {
     if (currentUser && allowedViewsFor(currentUser).has("journey")) setView("journey");
@@ -679,7 +620,6 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     setCurrentUser(null);
     setProfessionalPayAccess(undefined);
     setSelectedUnit("todas");
-    setPatients([]);
     setObligations([]);
     setView("dashboard");
   };
@@ -705,7 +645,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const visibleNavItems = navItems.filter((item) => allowedViews.has(item.id));
   const userInitials = initials(currentUser.name);
   const isExecutive = currentUser.role === "ceo";
-  const pageTitle = isExecutive && view === "dashboard" ? executiveDashboardTitle : viewTitles[view];
+  const inOverview = view === "dashboard" || view === "journey";
+  const pageTitle = isExecutive && inOverview ? executiveDashboardTitle : viewTitles[view];
 
   return (
     <SidebarProvider className="app-density">
@@ -734,7 +675,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                   const label = isExecutive && item.id === "dashboard" ? executiveDashboardTitle.title : item.label;
                   return (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton onClick={() => setView(item.id)} isActive={view === item.id} tooltip={label} className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white data-[active=true]:bg-[#00BF63] data-[active=true]:text-[#10221f]">
+                      <SidebarMenuButton onClick={() => setView(item.id)} isActive={view === item.id || (item.id === "dashboard" && inOverview)} tooltip={label} className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white data-[active=true]:bg-[#00BF63] data-[active=true]:text-[#10221f]">
                         <item.icon /><span>{label}</span>
                       </SidebarMenuButton>
                       {item.badge && <SidebarMenuBadge className="right-2 top-2.5 bg-white/10 text-white/70 group-data-[collapsible=icon]:hidden">{item.badge}</SidebarMenuBadge>}
@@ -771,13 +712,25 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         <main className="lyvra-page min-h-[calc(100svh-4.5rem)] bg-[#f7f8f4]">
           <div className="lyvra-page-inner">
             {currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && <ClinicorpSyncStatus unit={unit} />}
-            {view === "dashboard" && allowedViews.has("dashboard") && (isExecutive
-              ? <ExecutiveDashboardView unit={unit} obligations={obligations} financialDataStatus={financialDataStatus}
-                reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView}
-                retry={() => { void loadFinancialData().catch(() => undefined); }} />
-              : <DashboardView unit={unit} obligations={obligations} reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView} />)}
+            {inOverview && allowedViews.has("dashboard") && (
+              <Tabs value={view} onValueChange={value => setView(value === "journey" ? "journey" : "dashboard")} className="gap-4">
+                <TabsList aria-label="Visão geral do financeiro" className="h-10 rounded-xl">
+                  <TabsTrigger value="dashboard" className="px-4">Resumo</TabsTrigger>
+                  {allowedViews.has("journey") && <TabsTrigger value="journey" className="px-4">Tarefas</TabsTrigger>}
+                </TabsList>
+                <TabsContent value="dashboard">
+                  {isExecutive
+                    ? <ExecutiveDashboardView unit={unit} obligations={obligations} financialDataStatus={financialDataStatus}
+                      reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView}
+                      retry={() => { void loadFinancialData().catch(() => undefined); }} />
+                    : <DashboardView unit={unit} obligations={obligations} reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView} />}
+                </TabsContent>
+                {allowedViews.has("journey") && <TabsContent value="journey">
+                  <FinancialJourney key={currentUser.id + unit} unit={unit} mode="management" />
+                </TabsContent>}
+              </Tabs>
+            )}
             {view === "salesEntries" && allowedViews.has("salesEntries") && <SalesEntries unit={unit} />}
-            {view === "journey" && allowedViews.has("journey") && <FinancialJourney unit={unit} mode="management" />}
             {view === "reminders" && allowedViews.has("reminders") && <PaymentReminderReview unit={unit} />}
             {view === "invoices" && allowedViews.has("invoices") && (
               <PaidBoletoInvoices
@@ -791,7 +744,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}
-            {view === "patients" && allowedViews.has("patients") && <PatientsView unit={unit} units={currentUser.units} patients={patients} loading={loadingPatients} canEdit={currentUser.operationalArea !== "support"} onSaved={() => loadPatients(true)} />}
+            {view === "patients" && allowedViews.has("patients") && <PatientsView key={currentUser.id + unit} unit={unit} units={currentUser.units} canEdit={currentUser.operationalArea !== "support"} />}
           </div>
         </main>
       </SidebarInset>
@@ -897,11 +850,8 @@ function DashboardView({ unit, obligations, reminderCount, goTo }: { unit: strin
   const currentMonthKey = todayKey.slice(0, 7);
   const unitFiltered = useMemo(() => obligations.filter((item) => unit === "todas" || (unit === "sorocaba" ? item.unit === "Sorocaba" : item.unit === "Salto de Pirapora")), [obligations, unit]);
   const monthKeys = useMemo(() => [...new Set([currentMonthKey, ...unitFiltered.map(obligationMonthKey).filter((value): value is string => Boolean(value))])].sort((a, b) => b.localeCompare(a)), [currentMonthKey, unitFiltered]);
-  const [competence, setCompetence] = useState(currentMonthKey);
-
-  useEffect(() => {
-    if (!monthKeys.includes(competence)) setCompetence(monthKeys[0] ?? currentMonthKey);
-  }, [competence, currentMonthKey, monthKeys]);
+  const [selectedMonth, setCompetence] = useState(currentMonthKey);
+  const competence = monthKeys.includes(selectedMonth) ? selectedMonth : currentMonthKey;
 
   const scoped = visibleFiscalRows(unitFiltered).filter((item) => obligationMonthKey(item) === competence);
   const issued = scoped.filter((item) => item.rawStatus === "issued");
@@ -919,109 +869,6 @@ function DashboardView({ unit, obligations, reminderCount, goTo }: { unit: strin
   </div>;
 }
 
-type SettlementStatusRow = {
-  patient_id: number;
-  unit_id: number;
-  unit_name: string;
-  settlement_state: "open" | "requested" | "settled";
-  settlement_request_id?: number | null;
-  requested_at?: string | null;
-  clinicorp_url?: string | null;
-};
-
-function PatientsView({ unit, units, patients, loading, canEdit, onSaved }: { unit: string; units: FinancialUnit[]; patients: Patient[]; loading: boolean; canEdit: boolean; onSaved: () => Promise<void> }) {
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"active" | "requested" | "settled" | "all">("active");
-  const [requestingId, setRequestingId] = useState<number | null>(null);
-  const [settlementStates, setSettlementStates] = useState<Record<string, SettlementStatusRow>>({});
-
-  const settlementKey = (patientId: number, unitName: string) => `${patientId}:${unitName}`;
-
-  const loadSettlementStates = useCallback(async () => {
-    const patientIds = [...new Set(patients.map((patient) => patient.id).filter((id): id is number => Boolean(id)))];
-    if (!patientIds.length) {
-      setSettlementStates({});
-      return;
-    }
-
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await (supabase as any)
-      .from("patient_settlement_status")
-      .select("patient_id,unit_id,unit_name,settlement_state,settlement_request_id,requested_at,clinicorp_url")
-      .in("patient_id", patientIds);
-    if (error) throw error;
-
-    const next: Record<string, SettlementStatusRow> = {};
-    for (const row of (data ?? []) as SettlementStatusRow[]) {
-      next[settlementKey(Number(row.patient_id), String(row.unit_name))] = row;
-    }
-    setSettlementStates(next);
-  }, [patients]);
-
-  useEffect(() => {
-    void loadSettlementStates().catch(() => undefined);
-  }, [loadSettlementStates]);
-
-  const requestSettlement = async (patient: Patient) => {
-    if (!patient.id) return;
-    const state = settlementStates[settlementKey(patient.id, patient.unit)];
-    const clinicorpUrl = state?.clinicorp_url || "https://sistema.clinicorp.com/";
-
-    if (state?.settlement_state === "requested") {
-      window.open(clinicorpUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
-
-    if (!state?.unit_id) {
-      toast.error("Unidade do paciente não encontrada", { description: "Atualize a tela e tente novamente." });
-      return;
-    }
-
-    setRequestingId(patient.id);
-    const clinicorpWindow = window.open("about:blank", "_blank");
-    if (clinicorpWindow) clinicorpWindow.opener = null;
-
-    try {
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await (supabase as any).rpc("request_clinicorp_settlement", {
-        p_patient_id: patient.id,
-        p_unit_id: state.unit_id,
-        p_payment_plan_id: null,
-      });
-      if (error) throw error;
-
-      const result = Array.isArray(data) ? data[0] : data;
-      const targetUrl = String(result?.clinicorp_url || clinicorpUrl);
-      if (clinicorpWindow) clinicorpWindow.location.href = targetUrl;
-      else window.open(targetUrl, "_blank", "noopener,noreferrer");
-
-      toast.success("Baixa solicitada", {
-        description: "Faça a baixa no Clinicorp. O LYVRA confirmará automaticamente quando o pagamento aparecer na sincronização.",
-      });
-      await loadSettlementStates();
-    } catch (error) {
-      clinicorpWindow?.close();
-      toast.error("Não foi possível iniciar a baixa", {
-        description: error instanceof Error ? error.message : "Tente novamente.",
-      });
-    } finally {
-      setRequestingId(null);
-    }
-  };
-
-  const filtered = patients.filter((patient) => {
-    const unitMatches = unit === "todas" || (unit === "sorocaba" ? patient.unit === "Sorocaba" : patient.unit === "Salto de Pirapora");
-    const queryMatches = patient.name.toLowerCase().includes(query.toLowerCase());
-    const state = patient.id ? settlementStates[settlementKey(patient.id, patient.unit)] : undefined;
-    const statusMatches = statusFilter === "all"
-      || (statusFilter === "settled" ? Boolean(patient.settledAt) : false)
-      || (statusFilter === "requested" ? state?.settlement_state === "requested" && !patient.settledAt : false)
-      || (statusFilter === "active" ? !patient.settledAt && state?.settlement_state !== "requested" : false);
-    return unitMatches && queryMatches && statusMatches;
-  }).sort((left, right) => comparePersonNames(left.name, right.name));
-
-  return <div className="space-y-5"><section className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:p-6"><div><h2 className="font-display text-xl font-semibold text-[#192820]">Pacientes</h2><p className="mt-1 text-sm text-[#718078]">Pacientes sincronizados do Clinicorp e cadastros manuais do financeiro ficam na mesma base operacional do LYVRA.</p></div><div className="flex flex-wrap gap-2">{canEdit && <ManualPatientDialog onSaved={onSaved} units={units} />}<div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar paciente" className="h-10 w-52 rounded-xl pl-9"/></div><Select value={statusFilter} onValueChange={v=>setStatusFilter(v as typeof statusFilter)}><SelectTrigger className="h-10 w-40 rounded-xl"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Ativos</SelectItem><SelectItem value="requested">Baixa solicitada</SelectItem><SelectItem value="settled">Quitados</SelectItem><SelectItem value="all">Todos</SelectItem></SelectContent></Select></div></div>{loading?<div className="grid min-h-64 place-items-center"><LoaderCircle className="animate-spin"/></div>:filtered.length?<Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Unidade</TableHead><TableHead>Pagamento</TableHead><TableHead>Periodicidade</TableHead><TableHead>Nota para IR</TableHead><TableHead className="w-44">Baixa</TableHead></TableRow></TableHeader><TableBody>{filtered.map(patient=>{const state=patient.id?settlementStates[settlementKey(patient.id,patient.unit)]:undefined;const requested=state?.settlement_state==="requested"&&!patient.settledAt;return <TableRow key={`${patient.id}-${patient.name}`}><TableCell className="py-4 pl-6"><div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{patient.name}</p>{patient.settledAt?<Badge className="bg-[#eaf5df] text-[#54752d]">Quitado</Badge>:requested?<Badge className="bg-[#fff3d8] text-[#8a651f] hover:bg-[#fff3d8]">Baixa solicitada</Badge>:null}</div><p className="mt-1 text-xs text-[#839087]">{patient.cpf||"CPF pendente"} • {patient.treatment||"Tratamento não informado"}{requested?" • aguardando confirmação do Clinicorp":""}</p></div></TableCell><TableCell>{patient.unit}</TableCell><TableCell><p>{patient.paymentMethod||"—"}</p><p className="mt-1 text-xs text-[#839087]">{patient.planAmountCents == null ? "Total do contrato a conferir" : money(patient.planAmountCents)}</p></TableCell><TableCell>{patient.invoiceDisabled?<span className="text-[#a05a48]">Não emitir</span>:patient.invoiceFrequency||"Regra automática"}</TableCell><TableCell>{Boolean(patient.taxReceiptIr)?<Badge className="bg-[#eaf5df] text-[#54752d]"><Check/> Sim</Badge>:<Badge variant="secondary">Não</Badge>}</TableCell><TableCell>{patient.settledAt?<span className="text-xs font-medium text-[#54752d]">Confirmado</span>:canEdit?<Button variant={requested?"outline":"default"} size="sm" disabled={requestingId===patient.id||!state} onClick={()=>void requestSettlement(patient)} className={requested?"rounded-xl":"rounded-xl bg-[#183b32] hover:bg-[#214d41]"}>{requestingId===patient.id?<LoaderCircle className="animate-spin"/>:<Link2/>}{requested?"Abrir Clinicorp":"Dar baixa no Clinicorp"}</Button>:<span className="text-xs text-[#7b897f]">Em aberto</span>}</TableCell></TableRow>})}</TableBody></Table>:<div className="grid min-h-64 place-items-center text-sm text-[#7d8982]">Nenhum paciente neste filtro.</div>}</section></div>;
-}
 function ImportView({ onImported }: { onImported: () => Promise<void> }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
@@ -1124,7 +971,7 @@ function ImportView({ onImported }: { onImported: () => Promise<void> }) {
 }
 
 function ObligationsTable({ title, description, obligations, compact = false }: { title: string; description: string; obligations: InvoiceObligation[]; compact?: boolean }) {
-  return <div className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6"><div><h3 className="font-display text-lg font-semibold text-[#192820]">{title}</h3><p className="mt-1 text-sm text-[#718078]">{description}</p></div>{compact&&<div className="relative w-full sm:w-56"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input placeholder="Buscar paciente" className="h-10 rounded-xl bg-[#fafbf8] pl-9"/></div>}</div><Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Referência</TableHead><TableHead>Valor</TableHead><TableHead>Situação</TableHead><TableHead className="w-20"/></TableRow></TableHeader><TableBody>{obligations.map(item=><TableRow key={item.id}><TableCell className="py-4 pl-6"><p className="font-medium">{item.patient}</p><p className="mt-1 text-xs text-[#849087]">{item.unit}</p></TableCell><TableCell>{item.reference}{item.rawStatus==="issued"&&item.issuedAt?<p className="mt-1 text-xs text-[#4f7b61]">Emitida {new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</p>:item.scheduledIssueDate?<p className="mt-1 text-xs text-[#839087]">Prevista {formatIsoDate(item.scheduledIssueDate)}</p>:null}</TableCell><TableCell className="font-semibold">{item.amount}</TableCell><TableCell><StatusBadge tone={item.tone}>{item.status}</StatusBadge></TableCell><TableCell><AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon-sm"><MoreHorizontal/><span className="sr-only">Ver detalhes</span></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{item.patient}</AlertDialogTitle><AlertDialogDescription>Confira os dados desta obrigação.</AlertDialogDescription></AlertDialogHeader><div className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4 text-sm"><div className="flex justify-between"><span>Unidade</span><strong>{item.unit}</strong></div><div className="flex justify-between"><span>Referência</span><strong>{item.reference}</strong></div><div className="flex justify-between"><span>Valor</span><strong>{item.amount}</strong></div><div className="flex justify-between"><span>Situação</span><strong>{item.status}</strong></div>{item.issuedAt&&<div className="flex justify-between"><span>Emitida em</span><strong>{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</strong></div>}{item.scheduledIssueDate&&<div className="flex justify-between"><span>Emissão prevista</span><strong>{formatIsoDate(item.scheduledIssueDate)}</strong></div>}</div><AlertDialogFooter><AlertDialogCancel>Fechar</AlertDialogCancel></AlertDialogFooter></AlertDialogContent></AlertDialog></TableCell></TableRow>)}</TableBody></Table>{!obligations.length&&<div className="grid min-h-44 place-items-center text-sm text-[#7d8982]">Nenhuma obrigação nesta competência e filtro.</div>}</div>;
+  return <div className="surface-card overflow-hidden rounded-[24px]"><div className="flex flex-col gap-4 border-b border-[#e7ebe7] p-5 sm:flex-row sm:items-center sm:justify-between md:px-6"><div><h3 className="font-display text-lg font-semibold text-[#192820]">{title}</h3><p className="mt-1 text-sm text-[#718078]">{description}</p></div>{compact&&<div className="relative w-full sm:w-56"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]"/><Input placeholder="Buscar paciente" className="h-10 rounded-xl bg-[#fafbf8] pl-9"/></div>}</div><Table><TableHeader><TableRow className="bg-[#fafbf8]"><TableHead className="pl-6">Paciente</TableHead><TableHead>Referência</TableHead><TableHead>Valor</TableHead><TableHead>Situação</TableHead><TableHead className="w-20"/></TableRow></TableHeader><TableBody>{obligations.map(item=><TableRow key={item.id}><TableCell className="py-4 pl-6"><p className="font-medium">{item.patient}</p><p className="mt-1 text-xs text-[#849087]">{item.unit}</p></TableCell><TableCell>{item.reference}{item.rawStatus==="issued"&&item.issuedAt?<p className="mt-1 text-xs text-[#4f7b61]">Emitida {new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</p>:item.scheduledIssueDate?<p className="mt-1 text-xs text-[#839087]">Prevista {formatIsoDate(item.scheduledIssueDate)}</p>:null}</TableCell><TableCell className="font-semibold">{item.amount}</TableCell><TableCell><StatusBadge item={item} /></TableCell><TableCell><AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon-sm"><MoreHorizontal/><span className="sr-only">Ver detalhes</span></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{item.patient}</AlertDialogTitle><AlertDialogDescription>Confira os dados desta obrigação.</AlertDialogDescription></AlertDialogHeader><div className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4 text-sm"><div className="flex justify-between"><span>Unidade</span><strong>{item.unit}</strong></div><div className="flex justify-between"><span>Referência</span><strong>{item.reference}</strong></div><div className="flex justify-between"><span>Valor</span><strong>{item.amount}</strong></div><div className="flex justify-between"><span>Situação</span><strong>{item.status}</strong></div>{item.reason && <p className="rounded-xl bg-[#fae8e3] p-3 text-[#733b2e]"><strong>Motivo da divergência</strong><br />{item.reason}</p>}{item.issuedAt&&<div className="flex justify-between"><span>Emitida em</span><strong>{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(item.issuedAt))}</strong></div>}{item.scheduledIssueDate&&<div className="flex justify-between"><span>Emissão prevista</span><strong>{formatIsoDate(item.scheduledIssueDate)}</strong></div>}</div><AlertDialogFooter><AlertDialogCancel>Fechar</AlertDialogCancel></AlertDialogFooter></AlertDialogContent></AlertDialog></TableCell></TableRow>)}</TableBody></Table>{!obligations.length&&<div className="grid min-h-44 place-items-center text-sm text-[#7d8982]">Nenhuma obrigação nesta competência e filtro.</div>}</div>;
 }
 
 function MetricCard({ label, value, detail, icon: Icon, accent }: { label: string; value: string; detail: string; icon: typeof FileText; accent: string }) {

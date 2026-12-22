@@ -1875,6 +1875,11 @@ export type Database = {
       }
       invoice_queue: {
         Row: {
+          metadata: Json | null
+          issued_amount: number | null
+          scheduled_issue_date: string | null
+          rule_code: string | null
+          source_type: string | null
           clinicorp_patient_id: string | null
           competence: string | null
           cpf: string | null
@@ -1949,6 +1954,45 @@ export type Database = {
       }
     }
     Functions: {
+      request_reminder_payment_refresh: {
+        Args: { p_task_id: number; p_unit_code: string; p_day: string }
+        Returns: boolean
+      }
+      approve_payment_reminder_payer: {
+        Args: {
+          p_task_id: number
+          p_unit_code: string
+          p_day: string
+          p_review_key: string
+          p_consent: boolean
+        }
+        Returns: boolean
+      }
+      get_payment_reminder_payer_reviews: {
+        Args: { p_day: string; p_unit_code: string | null }
+        Returns: {
+          task_id: number
+          payer_name: string
+          patient_first_name: string
+          patient_phone_last4: string
+          review_key: string
+          approved_at: string | null
+        }[]
+      }
+      get_patient_directory_page: {
+        Args: { p_unit_code: string | null; p_status: string; p_query: string; p_offset: number }
+        Returns: {
+          patient_unit_id: number; patient_id: number; unit_id: number; unit_name: string;
+          full_name: string; cpf: string | null; treatment: string | null; payment_method: string | null;
+          plan_amount: number | null; tax_receipt_ir: boolean | null; invoice_frequency: string | null;
+          invoice_disabled: boolean | null; settled_at: string | null;
+          settlement_state: "open" | "requested" | "settled"; clinicorp_url: string | null; total_count: number;
+        }[]
+      }
+      request_clinicorp_settlement: {
+        Args: { p_patient_id: number; p_unit_id: number; p_payment_plan_id: number | null }
+        Returns: { request_id: number; clinicorp_url: string | null; settlement_state: string }[]
+      }
       get_fiscal_paid_boleto_queue: {
         Args: { p_unit_code: string | null; p_month: string | null; p_patient_query: string; p_status: string; p_offset: number }
         Returns: (Omit<Database["public"]["Functions"]["get_paid_boleto_invoice_queue"]["Returns"][number], "total_count"> & {

@@ -122,13 +122,15 @@ A rotina automática de importação e o webhook continuam sob os respectivos pr
 
 ## Abertura do painel pelo CEO Club Hub
 
+Abra o [LYVRA no Hub](https://cc-one-hub.vercel.app/espaco/?app=lyvra). Ao usar a raiz do site, o login ou um favorito do painel, verifique se o endereço permanece no Hub. Faça a conferência também com uma sessão anterior e em uma janela privada. Só a sessão incorporada abre o painel dentro do Hub. Se o navegador negar o cookie particionado, a entrada avisa o Hub para evitar um ciclo de redirecionamentos. A opção de suporte conserva os atalhos da Central. As páginas públicas de privacidade e os endpoints técnicos têm rotas independentes.
+
 `/hub/entrar` encaminha à autenticação central com PKCE. A função `lyvra-hub-native` valida a autorização do Hub e abre a sessão nativa. `/hub/callback` retorna ao painel. A conferência de sessão ocorre nas rotas privadas antes de fornecer ao navegador o token temporário usado pelo Supabase.
 
 Na área de trabalho, o Hub abre o painel do LYVRA dentro da própria página. O início incorporado envia o desafio PKCE ao Hub e usa cookies de fluxo e sessão particionados, reservados a essa modalidade. O painel permite incorporação apenas pela origem HTTPS de produção do Hub. O retorno para a área de trabalho e as ações de suporte usam essa mesma origem.
 
 Aplique a [migração de provisionamento](../supabase/migrations/20261209145021_lyvra_hub_finish_profiles_after_auth_metadata.sql) antes de testar o primeiro acesso a partir do Hub. Ela confirma o vínculo administrativo depois de o Supabase Auth gravar os metadados da conta. Valide a abertura pelo Hub em um navegador com suporte a cookies particionados, o acesso às unidades aprovadas, o retorno à área de trabalho e a revogação da sessão.
 
-O modo de homologação instala a migração com `private.lyvra_hub_cutover.required = false`. Confira o redirecionamento, a sessão real em um perfil autorizado e suas unidades, a revogação e os fluxos de notas fiscais, recebimentos e cobrança. O corte do login local fica pendente enquanto houver contas operacionais sem vínculo aprovado ou serviços dependentes que ainda aceitem sessões legadas. A homologação do acesso independe da rotina de lembretes.
+O modo de homologação instala a migração com `private.lyvra_hub_cutover.required = false`. Confira o redirecionamento, a sessão real em um perfil autorizado e suas unidades, a revogação e os fluxos de notas fiscais, recebimentos e cobrança. A desativação das sessões legadas no banco fica pendente enquanto houver contas operacionais sem vínculo aprovado ou serviços dependentes que ainda aceitem sessões legadas. A homologação do acesso independe da rotina de lembretes.
 
 ## Validar o perfil Financeiro
 
@@ -152,3 +154,13 @@ Em homologação, confira cadastro sem valor, recebimento à vista, estorno parc
 Aplique [acompanhamento](../supabase/migrations/20261222163300_renegotiation_tracking.sql) antes da interface e depois [histórico](../supabase/migrations/20261222163646_renegotiation_history.sql). Inclua a [consulta dos indícios](../supabase/migrations/20261222165207_renegotiation_review_signals.sql) para habilitar os filtros de baixa e atraso. Em conexão administrativa, execute `select private.ra_import_history()` uma vez para carregar as pistas. A consulta pode ser repetida para buscar novos indícios, preservando decisões anteriores. Ela não roda a cada abertura da aba.
 
 Com PGlite 0.3.14, informe o caminho de dist/index.js em LYVRA_PGLITE_MODULE e execute `node tests/run-renegotiations.mjs`. Esse teste usa dados sintéticos. Execute também `npm test` e `npx next build`. Verifique unidade, perfil, recebimentos, impedimento de duplicidade e correções antes de disponibilizar. Em reversão mantenha os registros privados, suspenda as gravações e restaure uma interface compatível. O gatilho da régua impede concluir acordos sem ficha correspondente.
+
+## Validar a consulta de pacientes e as tarefas
+
+Aplique [a migração de paginação](../supabase/migrations/20261222170310_patient_directory_page.sql) antes de publicar a tela. Execute `node --test tests/invoice-reason.test.mjs tests/lyvra-release.test.mjs` e `node tests/run-patient-directory-page.mjs` com PGlite disponível em `LYVRA_PGLITE_MODULE`. Verifique o filtro de unidade, a segunda página e uma falha seguida de nova tentativa. Confira o acesso a **Tarefas** pelo sino e o motivo fiscal por mouse, toque, teclado e detalhes. Use dados de teste e não solicite baixa real. Em caso de reversão, restaure o frontend anterior antes de retirar a função de leitura.
+
+## Validar a aprovação por boleto
+
+1. Com `LYVRA_PGLITE_MODULE` configurado, execute `node tests/run-payment-reminder-boleto-fallback.mjs` e `node --test tests/*reminder*.test.mjs`. As fixtures cobrem reaplicação, isolamento por perfil e unidade, consentimento, expiração, consulta solicitada manualmente, alteração de pagador e telefone, título pago e reserva única.
+2. Aplique a [migração de conferência](../supabase/migrations/20261222170819_reminder_payment_refresh_and_payer_approval.sql), confira a agenda `0 9,21 * * *` em GMT e publique `whatsapp-payment-reminders-daily` antes da interface. Verifique os arquivos compartilhados de validação da função. Preserve a autenticação pelo token de uso único do agendador.
+3. Confira os totais de decisões e tentativas por unidade. Use dados fictícios em ambiente isolado para aprovar ou cancelar. Uma aprovação real pode liberar o envio no próximo ciclo da janela automática.

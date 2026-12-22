@@ -12,8 +12,9 @@ const OPEN = new Set(["", "OPEN", "PENDING", "UNPAID", "ACTIVE", "REGISTERED", "
 
 /** @typedef {{task_id: number, clinicorp_installment_id: string, clinicorp_patient_id: string,
  * due_date: string, post_date: string | null, expected_amount: number | string,
- * payer_first_name: string, payer_phone: string, payer_phone_source?: "clinicorp_patient" | "clinicorp_boleto" | null}} Candidate */
-/** @typedef {{firstName: string, phone: string, phoneSource?: "clinicorp_boleto"} | {reason: string}} Outcome */
+ * payer_first_name: string, payer_phone: string, approval_id?: string | null, approved_payer?: Record<string,string|null> | null,
+ * payer_phone_source?: "clinicorp_patient" | "clinicorp_boleto" | null}} Candidate */
+/** @typedef {{firstName: string, phone: string, phoneSource?: "clinicorp_boleto", approvalId?: string} | {reason: string}} Outcome */
 
 function validIsoDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -154,6 +155,21 @@ function verifyRow(candidate, row, rawPatientDocument) {
   }
   if (typeof row.PatientName !== "string" || !row.PatientName.trim()) {
     return { reason: "clinicorp_unverified" };
+  }
+
+  // A review grants permission for one specific title and the patient's
+  // directory contact. Even the reviewed payer must match the live record.
+  if (candidate.approval_id != null || candidate.approved_payer != null) {
+    const approved = candidate.approved_payer;
+    const fields = ["PatientName", "PayerName", "PayerDocumentNumber", "PayerCPF", "PayerPhone"];
+    if (candidate.payer_phone_source !== "clinicorp_patient" || !candidate.approval_id
+      || !approved || !recipientFirstName(row.PayerName)
+      || fields.some(key => !Object.hasOwn(approved, key)
+        || (row[key] != null && !identifier(row[key]) && typeof row[key] !== "string")
+        || identifier(row[key]) !== identifier(approved[key]))) {
+      return { reason: "clinicorp_payer_identity_review" };
+    }
+    return { firstName: candidate.payer_first_name, phone: candidate.payer_phone, approvalId: candidate.approval_id };
   }
 
   if (candidate.payer_phone_source === "clinicorp_boleto") {

@@ -10,7 +10,24 @@ Uma baixa confirmada cancela o lembrete pendente e as próximas tarefas da parce
 
 O recado **não mandar script** no nome do paciente ou do responsável no Clinicorp bloqueia o lembrete. O LYVRA reconhece a frase com ou sem parênteses e ignora diferenças de maiúsculas, acentos e espaços. A regra vale na conferência, na seleção da rotina e na nova consulta ao Clinicorp antes do envio.
 
-O LYVRA prioriza o celular da **ficha do paciente no Clinicorp**, pelo vínculo exato de identificação e unidade. A coluna **Contato para lembrete** mostra o primeiro nome e o final do telefone. Boletos com outro pagador ou identidade inconclusiva aparecem em **Conferir pagador** e ficam fora dos envios.
+O LYVRA prioriza o celular da **ficha do paciente no Clinicorp**, pelo vínculo exato de identificação e unidade. A coluna **Contato para lembrete** mostra o primeiro nome e o final do telefone. Boletos com outro pagador ou identidade inconclusiva aparecem em **Conferir pagador** e ficam bloqueados até a conferência.
+
+### Aprovar o lembrete de um boleto
+
+1. Em **Lembretes de boleto**, escolha a data e abra **Conferir pagador**. A aprovação está disponível para a equipe do Financeiro com acesso à unidade do título. A janela vai de hoje até 31 dias à frente, respeitando o encerramento do envio na data de vencimento.
+2. Compare paciente, pagador, unidade, vencimento e valor com o lançamento do Clinicorp. Confira o final do celular da ficha do paciente. Se os dados estiverem incompletos ou o consentimento for incerto, mantenha o bloqueio.
+3. Selecione **Aprovar envio automático** no boleto, confirme a autorização para o WhatsApp indicado e use **Confirmar aprovação**. O LYVRA salva a decisão individual e atualiza a situação na lista geral. A aprovação não vale para outras parcelas.
+4. O envio fica a cargo da rotina do vencimento. Se a janela de hoje já estiver aberta, a fila pode processar o título no próximo ciclo. A consulta ao Clinicorp continua obrigatória. Quando o pagador é diferente do paciente, o lembrete aprovado usa exclusivamente o celular da ficha do paciente.
+
+Cada aprovação registra o usuário, o horário, a unidade, o título, o vencimento, os quatro dígitos finais do celular e uma identificação da versão conferida. A rotina bloqueia a aprovação se o título, os dados do pagador ou o contato da ficha divergirem dessa versão. O telefone do terceiro permanece fora do envio. Continuam valendo o bloqueio por “não mandar script”, a exclusão manual e a reserva contra duplicidade.
+
+### Conferência de pagamento a cada 12 horas
+
+Às 6h e às 18h em São Paulo, a fila financeira prioriza a consulta dos lançamentos de boletos com tarefas de lembrete de hoje e dos dois próximos dias, inclusive lançamentos antigos. O processamento respeita o intervalo de consultas e as pausas do Clinicorp. O ciclo agenda consultas de pagamento, sem criar mensagens.
+
+Com mais de 12 horas desde a última verificação da fonte, o lembrete fica bloqueado. O Financeiro pode usar **Atualizar pagamento no LYVRA** para priorizar uma nova consulta ao Clinicorp, com intervalo mínimo de dez minutos por unidade e data de lançamento para solicitações manuais. A lista se atualiza a cada minuto. Se o boleto já tiver autorização, a rotina de envio poderá prosseguir após a conferência.
+
+A rotina diária consulta o título ao vivo antes de cada tentativa. Se decorrer um minuto entre o início da consulta e o envio, ela bloqueia a tentativa. Um pagamento confirmado, o cancelamento, divergências no título ou uma resposta inconclusiva também impedem o envio.
 
 ### Telefone do boleto
 
@@ -22,7 +39,7 @@ A revisão semanal consulta os cadastros vinculados a boletos em aberto nas duas
 
 ## Conteúdo da mensagem
 
-A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do paciente confirmado como pagador. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
+A prévia reproduz o texto aprovado de que o boleto vence hoje, com o primeiro nome do paciente da ficha confirmada. O modelo inclui uma imagem no cabeçalho. O lembrete não inclui valor, número da parcela, arquivo do boleto ou link de pagamento.
 
 O boleto e seus dados ficam para o atendimento somente quando o responsável solicitar. Isso não cria resposta automática a mensagens nesta etapa. Os valores exibidos na tabela servem apenas à conferência interna da equipe.
 

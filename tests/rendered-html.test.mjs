@@ -4,52 +4,16 @@ import test from "node:test";
 const developmentPreviewMeta =
   /<meta(?=[^>]*\bname=["']codex-preview["'])(?=[^>]*\bcontent=["']development["'])[^>]*>/i;
 
-test("renders development preview metadata", async (t) => {
-  const realFetch = globalThis.fetch;
-  t.mock.method(globalThis, "fetch", (input, options) => {
-    const url = new URL(input instanceof Request ? input.url : input);
-    if (url.pathname === "/rest/v1/rpc/lyvra_hub_only") return Promise.resolve(Response.json(false));
-    return realFetch(input, options);
-  });
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-
-  const response = await worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
-  );
-
-  assert.equal(response.status, 200);
-  assert.match(
-    response.headers.get("content-type") ?? "",
-    /^text\/html\b/i,
-  );
-  assert.match(await response.text(), developmentPreviewMeta);
-});
-
-test("redirects unauthenticated LYVRA visitors after enabling Hub sign-in", async (t) => {
-  const realFetch = globalThis.fetch;
-  t.mock.method(globalThis, "fetch", (input, options) => {
-    const url = new URL(input instanceof Request ? input.url : input);
-    if (url.pathname === "/rest/v1/rpc/lyvra_hub_only") return Promise.resolve(Response.json(true));
-    return realFetch(input, options);
-  });
+test("direct access goes to LYVRA inside the Hub even with old cookies", async () => {
   const { default: worker } = await import(new URL("../dist/server/index.js", import.meta.url).href);
-  for (const path of ["/", "/painel"]) {
-    const response = await worker.fetch(new Request("http://localhost" + path), {}, {});
-    assert.equal(response.status, 307);
-    assert.equal(response.headers.get("location"), "https://cc-one-hub.vercel.app/espaco/");
+  for (const path of ["/", "/login", "/painel", "/?next=https://example.org&busca=teste"]) {
+    for (const headers of [{}, {
+      "Sec-Fetch-Dest": "document", Cookie: "__Host-lyvra-hub-embedded-session=" + "A".repeat(43),
+    }, { Cookie: "__Host-lyvra-hub-session=" + "A".repeat(43) }]) {
+      const response = await worker.fetch(new Request("http://localhost" + path, { headers }), {}, {});
+      assert.equal(response.status, 307);
+      assert.equal(response.headers.get("location"), "https://cc-one-hub.vercel.app/espaco/?app=lyvra");
+    }
   }
 });
 
@@ -140,6 +104,7 @@ test("opens a partitioned LYVRA session inside the Hub and preserves the standal
   assert.equal(new URL(noSession.headers.get("location"), appOrigin).pathname, "/hub/indisponivel");
   const dashboard = await request("/painel", { headers: { Cookie: session.split(";")[0] } });
   assert.equal(dashboard.status, 200);
+  assert.match(await dashboard.text(), developmentPreviewMeta);
   assert.equal(dashboard.headers.get("content-security-policy"), "frame-ancestors " + hubOrigin);
 
   const logout = await request("/api/hub/logout", {

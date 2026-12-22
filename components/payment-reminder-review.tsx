@@ -5,10 +5,14 @@ import { BellRing, LoaderCircle, RefreshCw, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import type { Database } from "@/lib/supabase/database.types";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { TEMPLATE_BODY } from "@/supabase/functions/whatsapp-reminder-template-check/template";
+
+type PayerReview = Database["public"]["Functions"]["get_payment_reminder_payer_reviews"]["Returns"][number];
 
 type ReminderRow = {
   taskId: number;
@@ -18,6 +22,7 @@ type ReminderRow = {
   unitName: string;
   patientName: string;
   payer: ReminderPayer | null;
+  review: PayerReview | null;
   dueDate: string;
   amount: number;
   selected: boolean;
@@ -78,9 +83,17 @@ type PilotReport = {
 const MANUAL_REMINDER_EXCEPTION_REASON = "Exceção definida ao desmarcar na lista de lembrete";
 const CLINICORP_REMINDER_EXCLUSION = "clinicorp_reminder_excluded";
 const CLINICORP_PAYER_REVIEW = "clinicorp_payer_identity_review";
+const REVIEW_APPROVED = "payer_review_approved";
 const DISPATCH_STATUS_LABELS: Readonly<Record<string, string>> = {
   [CLINICORP_REMINDER_EXCLUSION]: "Excluído · Não mandar script",
   [CLINICORP_PAYER_REVIEW]: "Conferir pagador antes de enviar",
+  [REVIEW_APPROVED]: "Aprovado · aguardando conferência do pagamento",
+  clinicorp_review_expired: "Conferir pagador · pagamento sem confirmação nas últimas 12h",
+  clinicorp_source_expired: "Sem confirmação nas últimas 12h · envio bloqueado",
+  clinicorp_expired_readonly: "Sem confirmação nas últimas 12h · solicite atualização ao Financeiro",
+  clinicorp_paid: "Pago · lembrete bloqueado",
+  clinicorp_cancelled: "Cancelado · lembrete bloqueado",
+  clinicorp_not_boleto: "Outra forma de pagamento · sem lembrete",
   submitting: "Aguardando resposta do WhatsApp",
   unconfirmed: "Tentativa sem confirmação",
   accepted: "Aceito pela Meta",
@@ -209,14 +222,17 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           query = query.eq("unit_id", unitResult.data ? Number((unitResult.data as { id: number }).id) : -1);
         }
 
-        const [taskResult, overviewResult, scheduleResult] = await Promise.all([
+        const [taskResult, overviewResult, scheduleResult, reviewResult] = await Promise.all([
           query,
           (supabase as any).rpc("get_payment_reminder_dispatch_overview", { p_day: date, p_unit_code: code }),
           (supabase as any).rpc("get_payment_reminder_daily_schedule"),
+          supabase.rpc("get_payment_reminder_payer_reviews", { p_day: date, p_unit_code: code }),
         ]);
         if (taskResult.error) throw taskResult.error;
         const overview = new Map(((overviewResult.data ?? []) as DispatchOverview[])
           .map(row => [Number(row.task_id), row.status]));
+
+        const reviews = new Map((reviewResult.data ?? []).map(item => [Number(item.task_id), item]));
 
         const tasks = ((taskResult.data ?? []) as unknown as Array<{
           id: number;
@@ -275,8 +291,14 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             const patient = patients.get(task.patient_id);
             const installment = installments.get(task.installment_id);
             const taskUnit = units.get(task.unit_id);
-            const payer = payers.get(task.id) ?? null;
-            const dispatchStatus = overview.get(task.id) ?? previousStatuses.get(task.id) ?? null;
+            const status = overview.get(task.id) ?? previousStatuses.get(task.id) ?? null;
+            const review = !overviewResult.error && status === CLINICORP_PAYER_REVIEW ? reviews.get(task.id) ?? null : null;
+            const dispatchStatus = review?.approved_at ? REVIEW_APPROVED : status;
+            const payer = review ? {
+              task_id: task.id,
+              payer_first_name: review.patient_first_name,
+              payer_phone_last4: review.patient_phone_last4,
+            } : payers.get(task.id) ?? null;
 
             if (!patient || !installment || !taskUnit || (!dispatchStatus && (patient.settled_at || patient.reminder_opt_out))) return [];
 
@@ -288,6 +310,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               unitName: taskUnit.name,
               patientName: patient.full_name,
               payer,
+              review,
               dueDate: installment.due_date,
               amount: Number(installment.expected_amount ?? 0),
               selected: false,
@@ -299,7 +322,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         setExceptions((exceptionResult.data ?? []) as ReminderException[]);
         setPreflight(preflightResult.error ? null : preflightResult.data);
         setSchedules(scheduleResult.error ? [] : scheduleResult.data ?? []);
-        setOverviewUnavailable(Boolean(overviewResult.error));
+        setOverviewUnavailable(Boolean(overviewResult.error || reviewResult.error));
       } catch (error) {
         if (version !== requestVersion.current) return;
         setRows([]);
@@ -358,10 +381,12 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
     return () => { active = false; };
   }, [unit]);
 
-  const payerReview = rows.filter(row => row.dispatchStatus === CLINICORP_PAYER_REVIEW);
+  const payerReview = rows.filter(row => row.dispatchStatus === CLINICORP_PAYER_REVIEW ||
+    row.dispatchStatus === "clinicorp_review_expired");
   const visibleRows = onlyPayerReview ? payerReview : rows;
   const selected = visibleRows.filter(row => canSelectReminder(row) && row.selected);
-  const approvedCount = rows.filter(row => row.taskStatus === "in_progress" && row.dispatchStatus === null).length;
+  const approvedCount = rows.filter(row => row.dispatchStatus === REVIEW_APPROVED ||
+    (row.taskStatus === "in_progress" && row.dispatchStatus === null)).length;
   const total = useMemo(() => selected.reduce((sum, row) => sum + row.amount, 0), [selected]);
   const sample = selected[0] ?? rows.find((row) => row.payer);
   const sampleName = sample?.payer?.payer_first_name ?? "Paciente";
@@ -470,14 +495,15 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <h3 className="font-display text-lg font-semibold text-[#192820]">Pré-conferência automática</h3>
         <p className="mt-1 text-sm leading-6 text-[#718078]">
-          O LYVRA confere o vencimento, se o boleto está em aberto e o telefone do pagador no Clinicorp. Boletos com outro pagador ficam em conferência.
+          A cada 12 horas, o LYVRA solicita ao Clinicorp a revisão dos boletos de hoje e dos próximos dois dias.
+          Antes de enviar, confere o pagamento novamente. Se houver baixa ou a consulta for inconclusiva, o envio fica bloqueado.
         </p>
         {preflight?.available ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl bg-[#edf8f1] p-4"><p className="text-xs text-[#477257]">Aptos tecnicamente para prévia</p><p className="mt-1 text-2xl font-semibold text-[#1d4930]">{preflight.eligiblePreview}</p></div>
             <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem celular confirmado na ficha</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.missingPhone}</p></div>
             <div className="rounded-2xl bg-[#faf5e9] p-4"><p className="text-xs text-[#806637]">Sem confirmação recente da fonte</p><p className="mt-1 text-2xl font-semibold text-[#806637]">{preflight.sourceUnverified}</p></div>
-            <div className="rounded-2xl bg-[#f5f6f3] p-4"><p className="text-xs text-[#69796e]">Exceções ou casos em conferência</p><p className="mt-1 text-2xl font-semibold text-[#53665a]">{preflight.excluded}</p></div>
+            <div className="rounded-2xl bg-[#f5f6f3] p-4"><p className="text-xs text-[#69796e]">Fora da prévia manual</p><p className="mt-1 text-2xl font-semibold text-[#53665a]">{preflight.excluded}</p></div>
           </div>
         ) : (
           <p className="mt-3 text-sm text-[#88734f]">{preflight?.reason ?? "Aguardando conferência do banco..."}</p>
@@ -500,7 +526,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               Selecione um boleto pendente com contato confirmado para conferir no Clinicorp.
             </p>
             {overviewUnavailable && (
-              <p role="status" className="mt-1 text-xs text-[#a05a48]">Não foi possível atualizar os status de envio e as exclusões do Clinicorp.</p>
+              <p role="status" className="mt-1 text-xs text-[#a05a48]">Não foi possível atualizar os envios, as aprovações ou as exclusões. Atualize a lista.</p>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -514,6 +540,13 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             )}
           </div>
         </div>
+
+        {onlyPayerReview && (
+          <p className="border-b border-[#e7ebe7] bg-[#fafbf9] px-6 py-4 text-sm text-[#52655a]">
+            Confira no Clinicorp quem paga cada boleto. O Financeiro pode aprovar o lembrete para o celular da ficha do paciente
+            até o fim da janela de envio no dia do vencimento. Cada aprovação vale só para aquele boleto.
+          </p>
+        )}
 
         {!loading && pilotSelection && (
           <ReminderPilot
@@ -571,6 +604,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                         <div>
                           <p className="font-medium">{row.payer.payer_first_name}</p>
                           <p className="text-xs text-[#718078]">WhatsApp final {row.payer.payer_phone_last4}</p>
+                          {row.review && <p className="mt-1 max-w-52 text-xs whitespace-normal text-[#806637]">Pagador do boleto · {row.review.payer_name}</p>}
                         </div>
                       ) : <span className="text-[#a05a48]">{row.dispatchStatus === CLINICORP_PAYER_REVIEW ? "Em conferência" : "Contato não confirmado"}</span>}
                     </TableCell>
@@ -587,6 +621,23 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
                         <span className="inline-flex rounded-full bg-[#f4f5f2] px-2.5 py-1 text-xs font-semibold text-[#66736b]">
                           Pendente de lembrete
                         </span>
+                      )}
+                      {(row.dispatchStatus === "clinicorp_source_expired" || row.dispatchStatus === "clinicorp_review_expired") && (
+                        <PaymentRefresh row={row} />
+                      )}
+                      {row.dispatchStatus === CLINICORP_PAYER_REVIEW && (
+                        row.review ? (
+                          <PayerApprovalDialog
+                            key={row.review.review_key}
+                            row={row}
+                            review={row.review}
+                            onRefresh={() => load(true)}
+                          />
+                        ) : (
+                          <p className="mt-1 max-w-56 text-xs whitespace-normal text-[#806637]">
+                            Aprovação indisponível. Confira o prazo, o contato, a atualização do boleto e seu acesso ao Financeiro.
+                          </p>
+                        )
                       )}
                     </TableCell>
                   </TableRow>
@@ -631,6 +682,105 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+function PaymentRefresh({ row }: { row: ReminderRow }) {
+  const [busy, setBusy] = useState(false);
+  const requestRefresh = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { data, error } = await getSupabaseBrowserClient().rpc("request_reminder_payment_refresh", {
+        p_task_id: row.taskId, p_unit_code: row.unitCode, p_day: row.dueDate,
+      });
+      if (error) throw error;
+      if (data) toast.success("Consulta solicitada. A lista se atualiza a cada minuto.");
+      else toast.info("Confira a lista em instantes. A consulta já pode estar na fila ou o boleto pode ter mudado.");
+    } catch {
+      toast.error("Não foi possível confirmar a solicitação de atualização.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-2">
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void requestRefresh()}>
+        {busy && <LoaderCircle className="animate-spin" />} Atualizar pagamento no LYVRA
+      </Button>
+      <p className="mt-1 max-w-64 text-xs whitespace-normal text-[#52655a]">
+        Só consulta o Clinicorp. Se o boleto estiver em aberto e já autorizado, a rotina automática poderá prosseguir.
+      </p>
+    </div>
+  );
+}
+
+function PayerApprovalDialog({ row, review, onRefresh }: {
+  row: ReminderRow;
+  review: PayerReview;
+  onRefresh: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const approve = async () => {
+    if (busy || !confirmed) return;
+    setBusy(true);
+    try {
+      const { data, error } = await getSupabaseBrowserClient().rpc("approve_payment_reminder_payer", {
+        p_task_id: row.taskId, p_unit_code: row.unitCode, p_day: row.dueDate,
+        p_review_key: review.review_key, p_consent: confirmed,
+      });
+      if (error) throw error;
+      if (data === true) toast.success("Aprovado. O LYVRA vai conferir o pagamento antes do envio automático.");
+      else toast.warning("Aprovação não registrada. Confira o prazo e os dados atualizados do boleto.");
+    } catch {
+      toast.error("Não foi possível confirmar a aprovação. Confira a situação na lista antes de tentar novamente.");
+    } finally {
+      setOpen(false);
+      setConfirmed(false);
+      await onRefresh();
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={value => {
+      if (busy) return;
+      setConfirmed(false);
+      setOpen(value);
+    }}>
+      <DialogTrigger asChild>
+        <Button type="button" size="sm" className="mt-2 flex" disabled={busy}>Aprovar envio automático</Button>
+      </DialogTrigger>
+      <DialogContent showCloseButton={!busy} className="max-h-[90dvh] overflow-auto">
+        <DialogHeader>
+          <DialogTitle>Confirmar o pagador do boleto</DialogTitle>
+          <DialogDescription>{row.unitName} · {dateLabel(row.dueDate)} · {money(row.amount)}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1 rounded-xl bg-[#f5f6f3] p-4 text-sm">
+          <p>Paciente · <strong>{row.patientName}</strong></p>
+          <p>Pagador no Clinicorp · <strong>{review.payer_name}</strong></p>
+          <p>Destino · <strong>celular do paciente, final {review.patient_phone_last4}</strong></p>
+        </div>
+        <p className="text-sm">
+          A aprovação vale apenas para este boleto. A rotina poderá enviar a mensagem no dia do vencimento
+          após confirmar que o boleto segue em aberto. Se os dados mudarem, será preciso conferir novamente.
+        </p>
+        <label className="flex cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 accent-[#00884a]" disabled={busy}
+            checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
+          Conferi o pagador e confirmei a autorização para enviar o lembrete por WhatsApp ao celular do paciente indicado acima.
+        </label>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button>
+          <Button type="button" disabled={busy || !confirmed} onClick={() => void approve()}>
+            {busy && <LoaderCircle className="animate-spin" />} Confirmar aprovação
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

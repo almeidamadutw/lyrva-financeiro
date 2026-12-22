@@ -214,14 +214,16 @@ test("selects a single permitted unit and offers all units only for multiple mem
 });
 
 test("keeps manual patient registration connected to the patients screen", async () => {
-  const [app, dialog] = await Promise.all([
+  const [app, directory, dialog] = await Promise.all([
     read("components/lyvra-app.tsx"),
+    read("components/patient-directory.tsx"),
     read("components/manual-patient-dialog.tsx"),
   ]);
 
-  assert.match(app, /import \{ ManualPatientDialog \}/);
-  assert.match(app, /<ManualPatientDialog onSaved=\{onSaved\} units=\{units\} \/>/);
-  assert.match(app, /onSaved=\{\(\) => loadPatients\(true\)\}/);
+  assert.match(app, /<PatientsView key=\{currentUser.id \+ unit\} unit=\{unit\}/);
+  assert.match(directory, /<ManualPatientDialog onSaved=\{refresh\} units=\{units\} \/>/);
+  assert.match(directory, /refresh = \(\) => setRevision/);
+  assert.match(directory, /rpc\("get_patient_directory_page"/);
   assert.match(dialog, /units\.find\(option => option\.code === unitCode\)/);
   assert.match(dialog, /units\.map\(option => <SelectItem/);
   assert.match(dialog, /rpc\("import_patients"/);
@@ -251,7 +253,7 @@ test("scopes settlement and operational blocking to the patient unit", async () 
   const [migration, rollupGuard, app, workbook] = await Promise.all([
     read("supabase/migrations/20260918183039_scope_patient_settlement_by_unit.sql"),
     read("supabase/migrations/20260918185100_allow_internal_unit_settlement_rollup.sql"),
-    read("components/lyvra-app.tsx"),
+    read("components/patient-directory.tsx"),
     read("components/nf-workbook-import.tsx"),
   ]);
 
@@ -260,7 +262,9 @@ test("scopes settlement and operational blocking to the patient unit", async () 
   assert.match(migration, /where pu\.settled_at is null/);
   assert.match(migration, /where pp\.patient_unit_id = v_plan\.patient_unit_id/);
   assert.match(rollupGuard, /pg_trigger_depth\(\) <= 1/);
-  assert.match(app, /settledAt: row\.settled_at/);
+  assert.match(app, /p_patient_id: row\.patient_id, p_unit_id: row\.unit_id/);
+  assert.match(app, /row\.settled_at/);
+  assert.match(app, /key=\{row\.patient_unit_id\}/);
   assert.doesNotMatch(app, /patientStateMap/);
   assert.match(workbook, /`\$\{unitKey\}::\$\{patientKey\(row\.name\)\}`/);
 });
@@ -278,4 +282,13 @@ test("keeps collection imports in the Clinicorp unit", async () => {
   assert.match(importer, /Unidade desta planilha/);
   assert.match(importer, /p_unit_code: unitCode/);
   assert.doesNotMatch(importer, /p_unit_code: "sorocaba"/);
+});
+
+test("keeps task alerts linked to the overview without duplicating the menu", async () => {
+  const app = await read("components/lyvra-app.tsx");
+  assert.doesNotMatch(app, /id: "journey", label:/);
+  assert.match(app, /<TabsTrigger value="journey"[^>]*>Tarefas</);
+  assert.match(app, /onOpenJourney=\{openFinancialJourney\}/);
+  assert.match(app, /allowedViewsFor\(currentUser\)\.has\("journey"\)\) setView\("journey"\)/);
+  assert.match(app, /allowedViews.has\("journey"\) && <TabsContent value="journey">/);
 });

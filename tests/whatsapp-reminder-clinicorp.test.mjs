@@ -210,3 +210,30 @@ test("honors a rate guard, avoids later requests after provider failure and repo
   const empty = await verify([candidate], async () => Response.json({ Data: [] }));
   assert.deepEqual(empty.get(1), { reason: "clinicorp_missing" });
 });
+
+test("accepts a reviewed third party only for the same live, unpaid title and the verified patient phone", async () => {
+  const identity = {
+    PatientName: row.PatientName, PayerName: "Responsável do teste", PayerDocumentNumber: "00000000191",
+    PayerCPF: null, PayerPhone: "11900000009",
+  };
+  const reviewed = {
+    ...candidate, payer_phone_source: "clinicorp_patient",
+    approved_payer: identity, approval_id: "00000000-0000-0000-0000-000000000001",
+  };
+  const check = async (patch = {}, contact = reviewed) =>
+    (await verify([contact], async () => Response.json([{ ...row, ...identity, ...patch }]))).get(1);
+  assert.deepEqual(await check(), {
+    firstName: candidate.payer_first_name, phone: candidate.payer_phone, approvalId: reviewed.approval_id,
+  });
+  for (const changed of [
+    { PayerName: "Outra pessoa" }, { PayerDocumentNumber: "00000000272" }, { PayerCPF: "00000000272" },
+    { PayerPhone: "11900000010" }, { PatientName: "Outro paciente" }, { PayerName: "" },
+  ]) assert.deepEqual(await check(changed), { reason: "clinicorp_payer_identity_review" });
+  for (const changed of [{ approval_id: null }, { approved_payer: null }, { payer_phone_source: "clinicorp_boleto" }]) {
+    assert.deepEqual(await check({}, { ...reviewed, ...changed }), { reason: "clinicorp_payer_identity_review" });
+  }
+  assert.deepEqual(await check({ PaymentReceived: "X" }), { reason: "clinicorp_paid" });
+  assert.deepEqual(await check({ ExternalStatus: "UNKNOWN" }), { reason: "clinicorp_unverified" });
+  assert.deepEqual(await check({ CancelInstallment: "X" }), { reason: "clinicorp_cancelled" });
+  assert.deepEqual(await check({ PayerName: "Teste NÃO MANDAR SCRIPT" }), { reason: "clinicorp_reminder_excluded" });
+});

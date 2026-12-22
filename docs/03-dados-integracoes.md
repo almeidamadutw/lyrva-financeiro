@@ -77,3 +77,15 @@ A Edge Function `hub-integrations` usa as mesmas operações do Clinicorp e da M
 A [migração de distratos](../supabase/migrations/20261216181242_patient_terminations.sql) cria duas tabelas privadas com RLS. `patient_terminations` guarda o estado atual, com unidade, nome, motivo, data, assinatura, tipo de acerto, total em centavos, forma de pagamento e parcelas em JSON. Cada parcela contém valor, vencimento opcional, baixa e data opcional da baixa. `patient_termination_history` conserva uma cópia de cada versão com operador e horário.
 
 A função `get_patient_terminations` lista unidades e distratos autorizados, inclusive com filtro por código de unidade. A função `save_patient_termination` cria com revisão zero ou atualiza com a última revisão lida. O identificador permanece o mesmo nas tentativas de envio do formulário. O banco rejeita reenvios e versões antigas com o código `40001`. O fluxo independe de cadastros do Clinicorp, notas, lembretes e cobranças.
+
+## Situação do paciente e motivo fiscal
+
+A função de leitura `get_patient_directory_page` cruza `patient_settlement_status`, `patients` e `patient_directory` com as permissões da sessão. A busca considera as unidades autorizadas, o nome, a baixa e a posição da página. O vínculo `patient_unit_id` distingue cadastros do mesmo paciente em unidades diferentes. A solicitação de baixa continua usando `request_clinicorp_settlement`.
+
+O [motivo da divergência](../lib/invoice-reason.ts) vem de `invoice_queue.metadata`, pelos campos `clinicorp_status` e `clinicorp_emission_review.reason`. A tela diferencia erro de autorização e emissão sem confirmação. Se o retorno não for reconhecido, orienta conferir a nota no Clinicorp sem exibir comentários livres.
+
+### Aprovação do lembrete por boleto
+
+A [migração de conferência](../supabase/migrations/20261222170819_reminder_payment_refresh_and_payer_approval.sql) registra decisões em `private.payment_reminder_payer_approvals`, com RLS e sem acesso direto do navegador. As funções `get_payment_reminder_payer_reviews`, `approve_payment_reminder_payer` e `request_reminder_payment_refresh` validam o perfil do Financeiro e a unidade. A tela recebe o pagador e o final do celular do paciente. A rotina diária compara os dados com o retorno ao vivo e reserva o envio com o identificador da aprovação correspondente. O serviço grava essa referência no histórico de tentativas.
+
+O agendamento `lyvra_reminder_payment_refresh` usa a fila de datas de lançamento `private.clinicorp_sync_days`, com prioridades, limites por unidade e preservação de consultas em curso. O [guia de operação](lembretes-vencimento.md#conferência-de-pagamento-a-cada-12-horas) explica o bloqueio após 12 horas.

@@ -32,7 +32,7 @@ tests/                          # testes automáticos
 ```
 
 ## Separação de responsabilidades
-- O painel consulta o perfil ativo e as unidades liberadas em paralelo, após obter a sessão. **Entrada de Vendas**, **Jornada financeira**, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
+- O painel consulta o perfil ativo e as unidades liberadas em paralelo, após obter a sessão. **Entrada de Vendas**, **Tarefas** da visão geral, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
 - A fila de notas fiscais e os contadores do painel são carregados ao abrir **Visão geral** ou **Notas fiscais**. A atualização periódica acompanha a tela visível e agrupa os eventos de foco enquanto há uma leitura em andamento.
 - Frontend apresenta tarefas/estados; não deve ser fonte autoritativa de baixa.
 - Backend/banco controla elegibilidade, identidade do título, pagamentos e acesso.
@@ -57,3 +57,7 @@ O serviço do AVERA consulta a [confirmação de recebimentos](entrada-de-vendas
 ## Renegociações
 
 O menu carrega [Renegociações](../components/renegotiations.tsx) sob demanda. O painel consulta o resumo e carrega a ficha individual ao abrir. O editor é compartilhado com a régua. A conferência do histórico externo é separada da leitura diária.
+
+## Consulta de pacientes
+
+A [tela de pacientes](../components/patient-directory.tsx) carrega sob demanda. A montagem depende do usuário e da unidade. Cada consulta cancela a anterior e só exibe resultados com os mesmos filtros e página. A [consulta no banco](../supabase/migrations/20261222170310_patient_directory_page.sql) calcula o estado da baixa por vínculo antes de buscar os planos das 50 linhas selecionadas. Isso evita percorrer todos os planos e enviar uma lista de identificadores na URL.

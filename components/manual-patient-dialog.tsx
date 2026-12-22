@@ -107,6 +107,7 @@ export function ManualPatientDialog({ onSaved, units }: Props) {
         p_file_name: "cadastro manual",
         p_rows: [row],
       });
+      if (error?.code === "42501") throw new Error("O cadastro manual não está liberado para este acesso. Cadastre o paciente no Clinicorp e aguarde a sincronização.");
       if (error) throw error;
       const result = data?.[0];
       if ((result?.error_count ?? 0) > 0) throw new Error("O cadastro foi enviado, mas ficou pendente de revisão no relatório de importação.");
