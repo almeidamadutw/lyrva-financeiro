@@ -104,7 +104,7 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 
 Aplique a [migração de consulta](../supabase/migrations/20261215131138_collection_payment_returns.sql) antes de publicar o botão. Execute `node --test tests/collection-returns.test.mjs` e `node tests/run-collection-returns.mjs` com `LYVRA_PGLITE_MODULE` conforme o teste de lembretes. O segundo teste usa PostgreSQL isolado, 20 pacientes fictícios e aplica a migração duas vezes.
 
-Verifique a seleção de unidade, o intervalo pelo primeiro pagamento, a busca e os PDFs separados de confirmadas e casos para conferir. Confirme que a reentrada na régua exclui o paciente. A cobertura depende do registro do acordo e da sincronização do Clinicorp. Para reverter, restaure a interface anterior e então remova a função pública e a privada da migração. Nenhum registro financeiro depende delas.
+Verifique a seleção de unidade, o intervalo pelo primeiro pagamento, a busca e os PDFs separados de confirmadas e casos para conferir. A consulta anterior exclui quem voltou à régua. Na aba nova, confirme que o pagamento do primeiro boleto permanece visível mesmo com outra dívida em aberto. A cobertura depende do registro do acordo e da sincronização do Clinicorp. Para reverter, restaure a interface anterior e então remova a função pública e a privada da migração. Nenhum registro financeiro depende delas.
 
 ## Conferência dos relatórios em PDF
 
@@ -146,3 +146,9 @@ Em caso de reversão, suspenda o provisionamento de novas contas do Financeiro e
 Aplique a [migração](../supabase/migrations/20261216181242_patient_terminations.sql) antes da publicação. Rode `npm test` e, com PGlite disponível, `node tests/run-patient-terminations.mjs`. A variável `LYVRA_PGLITE_MODULE` aceita o caminho do módulo instalado em outro diretório. O [teste de banco](../tests/run-patient-terminations.mjs) usa um PostgreSQL isolado e dados fictícios.
 
 Em homologação, confira cadastro sem valor, recebimento à vista, estorno parcelado, reabertura, quitação com assinatura pendente e filtros por unidade. Se houver conflito de edição, atualize a lista e confira as baixas antes de repetir a mudança. Para reverter, publique a versão anterior da interface e preserve as duas tabelas e o histórico. Se for preciso suspender os registros, revogue a execução das funções de gravação pública e privada para o papel autenticado.
+
+## Renegociações e histórico
+
+Aplique [acompanhamento](../supabase/migrations/20261222163300_renegotiation_tracking.sql) antes da interface e depois [histórico](../supabase/migrations/20261222163646_renegotiation_history.sql). Inclua a [consulta dos indícios](../supabase/migrations/20261222165207_renegotiation_review_signals.sql) para habilitar os filtros de baixa e atraso. Em conexão administrativa, execute `select private.ra_import_history()` uma vez para carregar as pistas. A consulta pode ser repetida para buscar novos indícios, preservando decisões anteriores. Ela não roda a cada abertura da aba.
+
+Com PGlite 0.3.14, informe o caminho de dist/index.js em LYVRA_PGLITE_MODULE e execute `node tests/run-renegotiations.mjs`. Esse teste usa dados sintéticos. Execute também `npm test` e `npx next build`. Verifique unidade, perfil, recebimentos, impedimento de duplicidade e correções antes de disponibilizar. Em reversão mantenha os registros privados, suspenda as gravações e restaure uma interface compatível. O gatilho da régua impede concluir acordos sem ficha correspondente.

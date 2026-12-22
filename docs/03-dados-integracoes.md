@@ -30,6 +30,10 @@ A assinatura no tablet e a folha física são fontes de conferência usadas na f
 
 ## Pagamentos após renegociação
 
+A [migração de acompanhamento](../supabase/migrations/20261222163300_renegotiation_tracking.sql) guarda acordos, reservas de títulos, cronogramas e eventos no esquema privado. As consultas públicas usam a sessão da unidade para ler as baixas pelo ID do título e paciente, com controle de versão nas gravações. O [histórico](../supabase/migrations/20261222163646_renegotiation_history.sql) reúne indícios por unidade, paciente e dia. O processamento é independente da sincronização financeira e não escreve no Clinicorp. Consulte [as regras da aba](renegociacoes.md).
+
+### Consulta anterior para conferência
+
 A [consulta de retomadas](../supabase/migrations/20261215131138_collection_payment_returns.sql) lê as interações dos casos encerrados ou pagos de títulos vencidos. Considera o dia do acordo formal mais recente por paciente e unidade. Se não houver acordo, usa a última menção a renegociação nas observações apenas para conferência. A data do contato segue o fuso de São Paulo.
 
 A consulta cruza a parcela paga com o espelho presente e confirmado do Clinicorp por unidade, paciente externo, identificador do título, vencimento e valor. Verifica cancelamento, estorno e estado externo. Usa o dia de recebimento da fonte ou, quando ausente, o dia de confirmação. A parcela pode estar em um plano novo. O vínculo se dá pelo título original, pelo identificador do contrato (`PaymentHeaderId`) ou pelo tratamento (`TreatmentId`). Um pagamento em outro contrato sem vínculo conhecido fica em conferência quando há acordo formal.

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { RenegotiationEditor } from "@/components/renegotiation-editor";
 import { CollectionReturnsButton } from "@/components/collection-returns-button";
 import { FinanceReportButton } from "@/components/finance-report-button";
 import { Badge } from "@/components/ui/badge";
@@ -279,7 +280,12 @@ function CollectionMetric({ icon: Icon, label, value, detail, tone, onClick, act
   return <article className="surface-card rounded-[22px] p-5">{content}</article>;
 }
 
-export function CollectionsJourney({ unit, openPatientId, onPatientOpened }: { unit: string; openPatientId?: number | null; onPatientOpened?: () => void }) {
+type LinkedAgreement = { id: string; late: number };
+type AgreementAlerts = { late: number; cases: Record<string, LinkedAgreement> };
+
+export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgreements }: { unit: string; onAgreements?: () => void; openPatientId?: number | null; onPatientOpened?: () => void }) {
+  const [alerts, setAlerts] = useState<AgreementAlerts>();
+  const [alertError, setAlertError] = useState(false);
   const [queue, setQueue] = useState<QueueRow[]>([]);
   const [contactContexts, setContactContexts] = useState<ContactContextRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
@@ -313,6 +319,13 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened }: { u
     try {
       const supabase = getSupabaseBrowserClient();
       const selectedCode = unit === "salto" ? "salto_de_pirapora" : unit;
+      void supabase.rpc("get_renegotiation_alerts", {
+        p_unit_code: selectedCode === "todas" ? undefined : selectedCode,
+      }).then(({ data, error }) => {
+        if (!current()) return;
+        setAlertError(Boolean(error || !data));
+        setAlerts(error || !data ? undefined : data as unknown as AgreementAlerts);
+      });
       const queueRows: QueueRow[] = [];
       const contactRows: ContactContextRow[] = [];
 
@@ -681,6 +694,11 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened }: { u
   }
 
   return <div className="space-y-5">
+    {alertError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm">Alertas de renegociação indisponíveis. Atualize a régua para conferir os acordos.</p>}
+    {alerts && alerts.late > 0 && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#fae8e3] p-4 text-sm text-[#843a2d]">
+      <span><strong>{alerts.late === 1 ? "1 parcela renegociada em atraso" : alerts.late + " parcelas renegociadas em atraso"}</strong> nas unidades selecionadas. Confira a baixa antes de cobrar.</span>
+      {onAgreements && <Button variant="outline" size="sm" onClick={onAgreements}>Ver renegociações</Button>}
+    </div>}
     <section className="surface-card flex flex-col justify-between gap-5 rounded-[24px] p-5 md:flex-row md:items-center md:p-6">
       <div className="flex items-start gap-4"><div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#e4f8ee] text-[#00884a]"><WalletCards className="size-5" /></div><div><div className="flex flex-wrap items-center gap-2"><p className="eyebrow">REGRA DE ENTRADA</p><Badge className="bg-[#183b32] text-white hover:bg-[#183b32]">Separação automática</Badge></div><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">1 boleto vencido para Duda, 2 ou mais para Daiane</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-[#718078]">O período filtra os títulos exibidos, mas a classificação considera todos os boletos vencidos e ainda abertos do paciente na unidade.</p></div></div>
       <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
@@ -829,7 +847,7 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened }: { u
       </aside>
     </section>
 
-    <NegotiationSheet patient={selected} onClose={() => setSelectedId(null)} onRegistered={refreshRegisteredCase} />
+    <NegotiationSheet key={selected?.id ?? "empty"} linked={selected ? alerts?.cases[selected.id] : undefined} patient={selected} onClose={() => setSelectedId(null)} onRegistered={refreshRegisteredCase} />
   </div>;
 }
 
@@ -870,9 +888,10 @@ function ProtestedBlock({ patients, onOpen, loading }: { patients: CollectionPat
   return <div className="grid gap-4 p-5 md:grid-cols-2 md:p-6">{patients.map((patient) => <article key={patient.id} className="rounded-[20px] border border-[#efd7d0] bg-[#fffafa] p-5"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-[#402d28]">{patient.name}</p><p className="mt-1 text-xs text-[#9b766c]">{patient.unit} • {patient.protestedAt ?? "Protesto registrado"}</p></div><Badge className="bg-[#fae8e3] text-[#934c3e] hover:bg-[#fae8e3]">Protestado</Badge></div><div className="mt-5 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.1em] text-[#a09089]">Valor em aberto</p><p className="mt-1 font-display text-xl font-semibold text-[#402d28]">{patient.amount}</p></div><Button onClick={() => onOpen(patient.id)} variant="outline" size="sm" className="border-[#e6cfc8] bg-white text-[#75483e] hover:bg-[#fff5f1]">Ver histórico</Button></div></article>)}</div>;
 }
 
-function NegotiationSheet({ patient, onClose, onRegistered }: { patient: CollectionPatient | null; onClose: () => void; onRegistered: (patient: CollectionPatient) => Promise<void> }) {
+function NegotiationSheet({ patient, onClose, onRegistered, linked }: { linked?: LinkedAgreement; patient: CollectionPatient | null; onClose: () => void; onRegistered: (patient: CollectionPatient) => Promise<void> }) {
   const { verification, retry: retryVerification } = useClinicorpCaseVerification(patient?.id ?? null);
   const [note, setNote] = useState("");
+  const [editor, setEditor] = useState<string>();
   const [outcome, setOutcome] = useState("contact");
   const [nextDate, setNextDate] = useState("");
   const [listening, setListening] = useState(false);
@@ -1001,6 +1020,11 @@ function NegotiationSheet({ patient, onClose, onRegistered }: { patient: Collect
     if (saving) return;
     if (!verified) return;
     if (performance.now() >= verified.expiresAt) { retryVerification(); return; }
+    if (patient && outcome === "renegotiated") {
+      stopListening();
+      setEditor(linked?.id ?? "c:" + patient.id);
+      return;
+    }
     if (!patient || !note.trim()) { toast.info("Conte o que foi negociado antes de registrar."); return; }
     if (note.trim().length < 2) { toast.info("Descreva o que aconteceu no contato."); return; }
     if (outcome === "promise" && !nextDate) { toast.info("Escolha a data combinada para o pagamento."); return; }
@@ -1039,8 +1063,8 @@ function NegotiationSheet({ patient, onClose, onRegistered }: { patient: Collect
       ? `Retorno criado para ${formattedDate}.`
       : outcome === "payment"
         ? "Pagamento informado. Em títulos do Clinicorp, a baixa acontece somente após a confirmação da integração."
-        : outcome === "renegotiated"
-          ? "Renegociação concluída. O título antigo foi encerrado na régua do LYVRA."
+        : outcome === "negotiation"
+          ? "Contato registrado. Acompanhe a proposta em Renegociações."
           : "O histórico real do paciente foi atualizado.";
     toast.success("Atualização registrada", { description: successDescription });
     setNote(""); setNextDate(""); setOutcome("contact"); stopListening();
@@ -1048,14 +1072,23 @@ function NegotiationSheet({ patient, onClose, onRegistered }: { patient: Collect
     void onRegistered(patient);
   };
 
-  return <Sheet open={Boolean(patient)} onOpenChange={(open) => { if (!open && !saving) { stopListening(); onClose(); } }}><SheetContent className="w-full gap-0 border-l-[#dfe5df] p-0 sm:max-w-[640px]">{patient && <><SheetHeader className="border-b border-[#e6ebe6] px-5 py-5 pr-12 md:px-6"><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-2xl bg-[#e4f8ee] text-sm font-bold text-[#16734a]">{patient.initials}</div><div className="min-w-0"><SheetTitle className="font-display text-xl text-[#192820]">{patient.name}</SheetTitle><SheetDescription>{patient.unit} • {patient.phone}</SheetDescription></div></div></SheetHeader><ScrollArea className="min-h-0 flex-1"><div className="space-y-6 px-5 py-5 md:px-6"><section className="grid grid-cols-3 gap-3"><MiniDetail label="Em aberto" value={verified ? brl(verified.amount) : verification.state === "closed" ? "—" : "Em conferência"} /><MiniDetail label="Vencimento" value={verified ? dateOnly(verified.dueDate) : patient.dueDate} /><MiniDetail label="Atraso" value={verified ? daysLate(verified.dueDate) : patient.delay} danger /></section><section><div className="flex items-center justify-between"><div><p className="eyebrow">HISTÓRICO DA NEGOCIAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Tudo que já foi conversado</h3></div><History className="size-5 text-[#829087]" /></div><div className="mt-5 space-y-5">{patient.history.map((entry, index) => <div key={entry.id} className="relative flex gap-3">{index < patient.history.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%+4px)] w-px bg-[#dfe6df]" />}<span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full ${entry.author === "LYVRA" ? "bg-[#edf2ed] text-[#627169]" : "bg-[#e4f8ee] text-[#00884a]"}`}>{entry.author === "LYVRA" ? <Clock3 className="size-3.5" /> : <UserRoundCheck className="size-3.5" />}</span><div className="min-w-0 flex-1 rounded-2xl border border-[#e6ebe6] bg-[#fbfcfa] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-[#405148]">{entry.author} • {entry.channel}</p><span className="text-[10px] text-[#929c96]">{entry.date}</span></div><p className="mt-2 text-sm leading-6 text-[#65736b]">{entry.text}</p></div></div>)}</div></section><section className="rounded-[22px] border border-[#dfe6df] bg-white p-4 md:p-5"><div className="flex items-start justify-between gap-3"><div><p className="eyebrow">NOVA ATUALIZAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Registrar negociação</h3>{verification.state !== "ready" && (
+  if (editor && patient) return <RenegotiationEditor id={editor} initialAction="close" initialNote={note}
+    onClose={() => setEditor(undefined)} onSaved={() => {
+      setEditor(undefined);
+      onClose();
+      void onRegistered(patient);
+    }} />;
+  return <Sheet open={Boolean(patient)} onOpenChange={(open) => { if (!open && !saving) { stopListening(); onClose(); } }}><SheetContent className="w-full gap-0 border-l-[#dfe5df] p-0 sm:max-w-[640px]">{patient && <><SheetHeader className="border-b border-[#e6ebe6] px-5 py-5 pr-12 md:px-6"><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-2xl bg-[#e4f8ee] text-sm font-bold text-[#16734a]">{patient.initials}</div><div className="min-w-0"><SheetTitle className="font-display text-xl text-[#192820]">{patient.name}</SheetTitle><SheetDescription>{patient.unit} • {patient.phone}</SheetDescription></div></div></SheetHeader><ScrollArea className="min-h-0 flex-1"><div className="space-y-6 px-5 py-5 md:px-6">{linked && <div role="alert" className="space-y-2 rounded-xl bg-[#fae8e3] p-4 text-sm text-[#843a2d]">
+      <p><strong>Boleto já renegociado.</strong> {linked.late ? "Há parcelas em atraso neste acordo. " : ""}Não é possível renegociá-lo outra vez.</p>
+      <Button size="sm" variant="outline" onClick={() => { stopListening(); setEditor(linked.id); }}>Consultar acordo</Button>
+    </div>}<section className="grid grid-cols-3 gap-3"><MiniDetail label="Em aberto" value={verified ? brl(verified.amount) : verification.state === "closed" ? "—" : "Em conferência"} /><MiniDetail label="Vencimento" value={verified ? dateOnly(verified.dueDate) : patient.dueDate} /><MiniDetail label="Atraso" value={verified ? daysLate(verified.dueDate) : patient.delay} danger /></section><section><div className="flex items-center justify-between"><div><p className="eyebrow">HISTÓRICO DA NEGOCIAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Tudo que já foi conversado</h3></div><History className="size-5 text-[#829087]" /></div><div className="mt-5 space-y-5">{patient.history.map((entry, index) => <div key={entry.id} className="relative flex gap-3">{index < patient.history.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%+4px)] w-px bg-[#dfe6df]" />}<span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full ${entry.author === "LYVRA" ? "bg-[#edf2ed] text-[#627169]" : "bg-[#e4f8ee] text-[#00884a]"}`}>{entry.author === "LYVRA" ? <Clock3 className="size-3.5" /> : <UserRoundCheck className="size-3.5" />}</span><div className="min-w-0 flex-1 rounded-2xl border border-[#e6ebe6] bg-[#fbfcfa] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-[#405148]">{entry.author} • {entry.channel}</p><span className="text-[10px] text-[#929c96]">{entry.date}</span></div><p className="mt-2 text-sm leading-6 text-[#65736b]">{entry.text}</p></div></div>)}</div></section><section className="rounded-[22px] border border-[#dfe6df] bg-white p-4 md:p-5"><div className="flex items-start justify-between gap-3"><div><p className="eyebrow">NOVA ATUALIZAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Registrar negociação</h3>{verification.state !== "ready" && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <p role="status" className="text-xs text-[#8a651f]">{verificationMessages[verification.state]}</p>
           {["slow", "failed", "missing_reference"].includes(verification.state) && (
             <Button type="button" variant="outline" size="sm" onClick={retryVerification}>Tentar novamente</Button>
           )}
         </div>
-      )}</div>{listening && <Badge className="animate-pulse bg-[#fae8e3] text-[#9b4d3e] hover:bg-[#fae8e3]"><span className="mr-1.5 size-1.5 rounded-full bg-[#c25e4c]" />Ouvindo</Badge>}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="collection-outcome" className="text-xs font-semibold text-[#53645a]">Resultado do contato</Label><Select value={outcome} onValueChange={setOutcome}><SelectTrigger id="collection-outcome" className="h-10 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="contact">Aguardando resposta</SelectItem><SelectItem value="negotiation">Em negociação</SelectItem><SelectItem value="promise">Promessa de pagamento</SelectItem><SelectItem value="payment">Pagamento informado</SelectItem><SelectItem value="renegotiated">Renegociação concluída</SelectItem><SelectItem value="no-contact">Não atendeu</SelectItem><SelectItem value="protest">Título protestado</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label htmlFor="collection-date" className="text-xs font-semibold text-[#53645a]">Próxima data combinada</Label><Input id="collection-date" type="date" value={nextDate} onChange={(event) => setNextDate(event.target.value)} className="h-10 rounded-xl shadow-none" disabled={["protest", "payment", "renegotiated"].includes(outcome)} /></div></div><div className={`mt-4 overflow-hidden rounded-[20px] border bg-[#fafbf9] transition ${listening ? "border-[#00BF63] ring-3 ring-[#00BF63]/10" : "border-[#dfe5df]"}`}><Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Escreva o que foi negociado ou toque no microfone para falar…" className="min-h-28 resize-none border-0 bg-transparent px-4 py-4 shadow-none focus-visible:ring-0" /><div className="flex items-center justify-between gap-3 border-t border-[#e6ebe6] px-3 py-2"><div className="flex items-center gap-2"><Button type="button" onClick={toggleListening} variant={listening ? "default" : "ghost"} size="icon" className={`rounded-full ${listening ? "bg-[#c85d4b] text-white hover:bg-[#b64f3e]" : "bg-white text-[#35483e] shadow-sm hover:bg-[#eef5ef]"}`} aria-label={listening ? "Parar gravação" : "Ditar observação"}>{listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}</Button><span className="hidden text-[11px] text-[#89958e] sm:inline">{listening ? "Fale agora. Toque para parar." : "Ditar observação"}</span></div><Button type="button" onClick={() => void register()} disabled={saving || !verified} size="sm" className="rounded-xl bg-[#00BF63] font-semibold text-[#10221f] hover:bg-[#00d56e]">{saving ? <LoaderCircle className="animate-spin" /> : <>Registrar <Send /></>}</Button></div></div><p className="mt-3 flex items-center gap-2 text-[11px] leading-5 text-[#8a958e]"><CircleAlert className="size-3.5 shrink-0" />A voz é transcrita antes de salvar. O registro final fica permanente no histórico.</p></section></div></ScrollArea></>}</SheetContent></Sheet>;
+      )}</div>{listening && <Badge className="animate-pulse bg-[#fae8e3] text-[#9b4d3e] hover:bg-[#fae8e3]"><span className="mr-1.5 size-1.5 rounded-full bg-[#c25e4c]" />Ouvindo</Badge>}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="collection-outcome" className="text-xs font-semibold text-[#53645a]">Resultado do contato</Label><Select value={outcome} onValueChange={setOutcome}><SelectTrigger id="collection-outcome" className="h-10 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="contact">Aguardando resposta</SelectItem><SelectItem disabled={Boolean(linked)} value="negotiation">Em negociação</SelectItem><SelectItem value="promise">Promessa de pagamento</SelectItem><SelectItem value="payment">Pagamento informado</SelectItem><SelectItem disabled={Boolean(linked)} value="renegotiated">Renegociação concluída</SelectItem><SelectItem value="no-contact">Não atendeu</SelectItem><SelectItem value="protest">Título protestado</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label htmlFor="collection-date" className="text-xs font-semibold text-[#53645a]">Próxima data combinada</Label><Input id="collection-date" type="date" value={nextDate} onChange={(event) => setNextDate(event.target.value)} className="h-10 rounded-xl shadow-none" disabled={["protest", "payment", "renegotiated"].includes(outcome)} /></div></div><div className={`mt-4 overflow-hidden rounded-[20px] border bg-[#fafbf9] transition ${listening ? "border-[#00BF63] ring-3 ring-[#00BF63]/10" : "border-[#dfe5df]"}`}><Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Escreva o que foi negociado ou toque no microfone para falar…" className="min-h-28 resize-none border-0 bg-transparent px-4 py-4 shadow-none focus-visible:ring-0" /><div className="flex items-center justify-between gap-3 border-t border-[#e6ebe6] px-3 py-2"><div className="flex items-center gap-2"><Button type="button" onClick={toggleListening} variant={listening ? "default" : "ghost"} size="icon" className={`rounded-full ${listening ? "bg-[#c85d4b] text-white hover:bg-[#b64f3e]" : "bg-white text-[#35483e] shadow-sm hover:bg-[#eef5ef]"}`} aria-label={listening ? "Parar gravação" : "Ditar observação"}>{listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}</Button><span className="hidden text-[11px] text-[#89958e] sm:inline">{listening ? "Fale agora. Toque para parar." : "Ditar observação"}</span></div><Button type="button" onClick={() => void register()} disabled={saving || !verified || Boolean(linked && ["negotiation","renegotiated"].includes(outcome))} size="sm" className="rounded-xl bg-[#00BF63] font-semibold text-[#10221f] hover:bg-[#00d56e]">{saving ? <LoaderCircle className="animate-spin" /> : <>{outcome === "renegotiated" ? "Conferir acordo" : "Registrar"} <Send /></>}</Button></div></div><p className="mt-3 flex items-center gap-2 text-[11px] leading-5 text-[#8a958e]"><CircleAlert className="size-3.5 shrink-0" />A voz é transcrita antes de salvar. O registro final fica permanente no histórico.</p></section></div></ScrollArea></>}</SheetContent></Sheet>;
 }
 
 function MiniDetail({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {

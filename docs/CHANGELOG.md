@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-22 — Renegociações por acordo e boleto
+
+- A [aba de renegociações](renegociacoes.md) separa contatos, propostas, acordos e caixa. A ficha vincula títulos, protege contra reuso e registra baixas justificadas. O relatório da régua usa o primeiro boleto de cada acordo.
+- O [banco](../supabase/migrations/20261222163300_renegotiation_tracking.sql) acompanha cada parcela. A [conferência de baixa e atraso](../supabase/migrations/20261222165207_renegotiation_review_signals.sql) destaca possíveis retomadas sem incluir os valores na arrecadação. A [importação](../supabase/migrations/20261222163646_renegotiation_history.sql) reúne indícios desde janeiro de 2026 sem atribuir automaticamente o resultado.
+- Passaram os 113 testes de projeto, as compilações Vinext e Next.js, a verificação TypeScript e os testes isolados de PostgreSQL em [PGlite](../tests/run-renegotiations.mjs). As verificações de tela e de exportação usaram dados fictícios no Chromium.
+
 ## 2026-12-18 — Rotina unificada do Financeiro
 
 - O [painel do LYVRA](../components/lyvra-app.tsx) reúne Lembretes de boleto, Régua de cobrança e Notas fiscais para membros das unidades autorizadas. O [perfil Financeiro](06-regras-permissoes.md#perfil-financeiro) mantém o papel `membro`, usa a área `financeiro` em novos cadastros e preserva a compatibilidade com as três áreas anteriores.

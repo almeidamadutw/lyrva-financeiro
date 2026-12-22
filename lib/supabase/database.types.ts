@@ -2035,6 +2035,26 @@ export type Database = {
         Args: { p_record: Json }
         Returns: Json
       }
+      get_renegotiation_patients: {
+        Args: { p_search: string; p_unit_code?: string }
+        Returns: Json
+      }
+      get_renegotiations: {
+        Args: { p_unit_code?: string }
+        Returns: Json
+      }
+      get_renegotiation: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      get_renegotiation_alerts: {
+        Args: { p_unit_code?: string }
+        Returns: Json
+      }
+      save_renegotiation: {
+        Args: { p_id: string; p_revision: number; p_change: Json }
+        Returns: string
+      }
       get_collection_payment_returns: {
         Args: { p_unit_code?: string }
         Returns: Json

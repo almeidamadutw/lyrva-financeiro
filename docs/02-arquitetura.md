@@ -53,3 +53,7 @@ O [menu](../components/lyvra-app.tsx) carrega a [lista de distratos](../componen
 ## Conciliação da Entrada Programada
 
 O serviço do AVERA consulta a [confirmação de recebimentos](entrada-de-vendas.md#conciliação-com-o-clinicorp) já importados pelo LYVRA. O LYVRA faz uma leitura do espelho local. A atribuição da baixa à parcela e o histórico da negociação ficam no AVERA.
+
+## Renegociações
+
+O menu carrega [Renegociações](../components/renegotiations.tsx) sob demanda. O painel consulta o resumo e carrega a ficha individual ao abrir. O editor é compartilhado com a régua. A conferência do histórico externo é separada da leitura diária.
