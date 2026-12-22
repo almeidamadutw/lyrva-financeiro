@@ -107,6 +107,9 @@ try {
   await db.exec(migration);
   await db.exec(history);
   await db.exec(history);
+  const signals = await readFile(new URL("../supabase/migrations/20261222165207_renegotiation_review_signals.sql",import.meta.url),"utf8");
+  await db.exec(signals);
+  await db.exec(signals);
   await db.exec("set role anon");
   await assert.rejects(list(), { code: "42501" });
   await assert.rejects(scalar("select private.ra_import_history()"), { code: "42501" });
@@ -217,6 +220,7 @@ try {
       ('h:1',1,'P4','Externo','review','2026-01-01',array['51']),
       ('h:2',1,'P4','Externo','review','2026-01-03',array['51']);
   `);
+  assert.equal((await list()).rows.find(row=>row.id==="h:1").suggestedPaidDay,"2026-01-15");
   const review = await get("h:1");
   assert.equal(review.row.status,"review");
   assert.equal(review.row.received,0);
@@ -264,6 +268,7 @@ try {
   assert.equal(recovered.row.responsible,null);
   assert.equal(recovered.originals[0].id,"prior:70");
   assert.equal(recovered.choices.find(t => t.id==="70").suggested,true);
+  assert.equal((await list()).rows.find(row=>row.id===recovered.row.id).suggestedLate,1);
   const search = await scalar("select public.get_renegotiation_patients('histórico','sorocaba')");
   assert.equal(search.length,1);
   assert.equal(search[0].count,1);

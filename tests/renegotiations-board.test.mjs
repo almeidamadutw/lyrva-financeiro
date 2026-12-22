@@ -76,3 +76,13 @@ test("PDF e Excel exportam a seleção toda, sem misturar o histórico em confer
   assert.throws(() => boardReport([clue], "paid", "A"));
   assert.throws(() => boardReport([paid], "review", "A"));
 });
+
+test("Baixas e atrasos de boletos sugeridos ficam fora dos acordos e do caixa", () => {
+  const row = { ...clue, suggestedPaidDay: "2026-01-10", suggestedLate: 2 };
+  assert.equal(matchesView(row, "reviewPaid"),true);
+  assert.equal(matchesView(row, "reviewLate"),true);
+  assert.equal(matchesView(row, "paid"),false);
+  assert.equal(boardSummary([row]).received,0);
+  assert.equal(boardSheets([row], "reviewPaid", "Todas").length,1);
+  assert.match(boardReport([row], "reviewLate","Todas").rows[0].at(-1),/10\/01\/2026/);
+});

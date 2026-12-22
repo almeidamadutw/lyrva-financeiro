@@ -10,6 +10,8 @@ export const views = {
   later: "Outras parcelas em atraso",
   pending: "Vínculos a conferir",
   review: "Histórico a conferir",
+  reviewPaid: "Indícios com baixa",
+  reviewLate: "Indícios com atraso",
 };
 export type BoardView = keyof typeof views;
 export type BoardFilters = {
@@ -46,7 +48,9 @@ export function filterBoard(rows: Renegotiation[], filters: BoardFilters) {
 
 export function matchesView(row: Renegotiation, view: BoardView) {
   // Pistas históricas nunca se misturam com acordos registrados, nem na exportação.
-  if (row.status === "review") return view === "review";
+  if (row.status === "review") return view === "review" ||
+    (view === "reviewPaid" && Boolean(row.suggestedPaidDay)) ||
+    (view === "reviewLate" && Boolean(row.suggestedLate));
   if (view === "later") return closed(row) && laterOverdue(row);
   if (view === "pending") return row.review;
   return view === "all" || row.status === view;
@@ -110,7 +114,7 @@ function reportRows(rows: Renegotiation[], view: BoardView) {
 export function boardReport(rows: Renegotiation[], view: BoardView, scope: string): FinanceReport {
   const selection = reportRows(rows, view);
   const summary = boardSummary(selection);
-  const review = view === "review";
+  const review = view.startsWith("review");
   return {
     title: "Renegociações · " + views[view],
     filename: review ? "LYVRA-historico-a-conferir.pdf" : "LYVRA-renegociacoes.pdf",
@@ -124,7 +128,8 @@ export function boardReport(rows: Renegotiation[], view: BoardView, scope: strin
     columns: review ? ["Paciente", "Unidade", "Registro", "Responsável", "Indício"]
       : ["Paciente e unidade", "Responsável", "Registro e prazo", "Dívida e proposta", "1º boleto e baixa", "Recebido e alertas"],
     rows: selection.map(r => review
-      ? [r.patient, r.unit, date(r.day), owner(r), r.reason ?? "Conferir no Clinicorp"]
+      ? [r.patient, r.unit, date(r.day), owner(r), [r.reason ?? "Conferir no Clinicorp", r.suggestedPaidDay && "Boleto com baixa em " + date(r.suggestedPaidDay),
+        r.suggestedLate ? countLabel(r.suggestedLate, "boleto") + " em atraso" : ""].filter(Boolean).join(" · ")]
       : [r.patient + "\n" + r.unit, owner(r),
         date(r.day) + (r.promised ? "\nPrazo " + date(r.promised) : ""),
         countLabel(r.count, "parcela") + "\n" + money(r.original) + (r.offered === null ? "" : "\nProposta " + money(r.offered)),
@@ -141,7 +146,7 @@ export type BoardSheet = {
 
 export function boardSheets(rows: Renegotiation[], view: BoardView, scope: string): BoardSheet[] {
   const selection = reportRows(rows, view);
-  if (view === "review") {
+  if (view.startsWith("review")) {
     const review = boardReport(selection, view, scope);
     return [{ name: "Histórico a conferir", rows: [review.columns, ...review.rows], currency: [] }];
   }

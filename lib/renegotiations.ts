@@ -38,6 +38,8 @@ export type Renegotiation = {
   late: number; // parcelas vencidas em aberto, incluindo a primeira
   review: boolean; // possível inconsistência ou parcela sem vínculo
   reason: string | null;
+  suggestedPaidDay?: string | null;
+  suggestedLate?: number;
   parts: AgreementPart[];
   canEdit: boolean;
 };

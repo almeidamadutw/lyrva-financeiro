@@ -19,7 +19,7 @@ A régua sinaliza os atrasos dos acordos mesmo quando a parcela não consta no f
 
 ## Recuperar históricos externos
 
-Em **Histórico a conferir**, confira o motivo da seleção, as datas e os boletos. Uma prorrogação de vencimento pode ser apenas uma correção. Para o mesmo boleto prorrogado, escolha a linha de vencimento original como origem e a referência atual como parcela do acordo. Só confirme com evidência do acordo, data, valor, promessa e boletos corretos. Descarte um indício incorreto com justificativa. Se faltarem documentos, mantenha a ficha para conferência.
+Use **Indícios com baixa** para localizar boletos com recebimento após o indício e **Indícios com atraso** para revisar os vencidos. Esses filtros podem se sobrepor quando há várias parcelas. As listas e os arquivos ficam separados do caixa. Em **Histórico a conferir**, confira o motivo da seleção, as datas e os boletos. Uma prorrogação de vencimento pode ser apenas uma correção. Para o mesmo boleto prorrogado, escolha a linha de vencimento original como origem e a referência atual como parcela do acordo. Só confirme com evidência do acordo, data, valor, promessa e boletos corretos. Descarte um indício incorreto com justificativa. Se faltarem documentos, mantenha a ficha para conferência.
 
 Para acordos ausentes da lista, escolha **Localizar no Clinicorp**, pesquise o nome e verifique a unidade e os títulos. A consulta acessa os dados sincronizados. Só a confirmação cria um acordo. O conferente fica registrado no histórico. Sem identificação documentada do negociador, o acordo permanece sem autoria.
 

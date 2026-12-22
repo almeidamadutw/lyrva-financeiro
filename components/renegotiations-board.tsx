@@ -142,6 +142,8 @@ function ListItem({ row, open }: { row: Renegotiation; open: () => void }) {
       </>}
       <span className="grid min-w-0 gap-1.5 text-xs">
         <span className={"w-fit rounded-full px-2.5 py-1 font-semibold " + tones[row.status]}>{views[row.status]}</span>
+        {review && row.suggestedPaidDay && <strong className="text-[#146640]">Boleto com baixa em {date(row.suggestedPaidDay)}</strong>}
+        {review && Boolean(row.suggestedLate) && <span className="font-medium text-[#983a2c]">{countLabel(row.suggestedLate ?? 0, "boleto")} em atraso</span>}
         {row.promised && <span className="text-[#52685a]">Combinado para {date(row.promised)}</span>}
         {first && <span className="text-[#146640]">Baixa em {date(first)}</span>}
         {row.late > 0 && <span className="font-semibold text-[#983a2c]">
@@ -249,7 +251,7 @@ export function RenegotiationsBoard({ rows, unit, today, onOpen, onRefresh, busy
           <div role="group" aria-label="Filtrar a lista e os arquivos" className="flex flex-wrap gap-1.5">
             {counts.map(({ key, count }) => <Button type="button" key={key} variant="ghost" size="sm" aria-pressed={view === key}
               onClick={() => { setView(key); setPage(0); }}
-              className={"rounded-xl text-xs aria-pressed:bg-[#183b32] aria-pressed:text-white " + (key === "review" ? tones.review
+              className={"rounded-xl text-xs aria-pressed:bg-[#183b32] aria-pressed:text-white " + (key.startsWith("review") ? tones.review
                 : count > 0 && (key === "unpaid" || key === "later") ? tones.unpaid : "bg-[#f1f4f0]")}>
               {views[key]} · {count}
             </Button>)}
@@ -257,8 +259,8 @@ export function RenegotiationsBoard({ rows, unit, today, onOpen, onRefresh, busy
           <p className="text-xs leading-5 text-[#52685a]" role="status">
             {countLabel(selection.length, "registro")} na seleção. Os arquivos incluem todas as páginas desta lista.
           </p>
-          {view === "review" ? <p className="rounded-xl bg-[#f0ebff] p-3 text-sm text-[#55418b]">
-            Possíveis acordos do histórico. Confira os boletos de origem e da renegociação antes de incluir o caso nos resultados.
+          {view.startsWith("review") ? <p className="rounded-xl bg-[#f0ebff] p-3 text-sm text-[#55418b]">
+            A baixa ou o atraso pertencem ao boleto sugerido. Confira se houve acordo antes de incluir o caso nos resultados.
           </p> : selection.some(r => r.late > 0) && <p className="flex items-start gap-2 rounded-xl bg-[#fff1ec] p-3 text-sm text-[#8a3926]">
             <CircleAlert className="mt-0.5 size-4 shrink-0" />Há parcelas em atraso. Confira as baixas antes de cobrar. Boletos de um acordo não podem ser renegociados de novo.
           </p>}
