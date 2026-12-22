@@ -11,6 +11,7 @@ import type { FormEvent } from "react";
 import {
   AlertCircle,
   ChartNoAxesCombined,
+  Handshake,
   Bell,
   Building2,
   CalendarDays,
@@ -98,6 +99,7 @@ import { configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClien
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
+const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
 const SalesEntries = dynamic(() => import("@/components/sales-entries").then((module) => module.SalesEntries), { loading: loadingView });
 const CollectionsJourney = dynamic(() => import("@/components/collections-journey").then((module) => module.CollectionsJourney), { loading: loadingView });
@@ -118,7 +120,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "terminations" | "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "renegotiations" | "terminations" | "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -198,6 +200,7 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
   { id: "invoices", label: "Notas fiscais", icon: FileText },
   { id: "terminations", label: "Distratos", icon: FileX2 },
   { id: "collections", label: "Régua de cobrança", icon: WalletCards },
+  { id: "renegotiations", label: "Renegociações", icon: Handshake },
   { id: "analytics", label: "Gráficos", icon: ChartNoAxesCombined },
   { id: "professionalPay", label: "Diárias", icon: ClipboardCheck },
   { id: "patients", label: "Pacientes", icon: Users },
@@ -211,6 +214,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
   invoices: { eyebrow: "Emissão e envio ao paciente", title: "Notas fiscais" },
   terminations: { eyebrow: "Acompanhe os pagamentos, estornos e assinaturas", title: "Distratos" },
+  renegotiations: { eyebrow: "Propostas, acordos e pagamentos por parcela", title: "Renegociações" },
   collections: { eyebrow: "Registre cada contato antes de seguir para o próximo", title: "Régua de cobrança" },
   analytics: { eyebrow: "Acompanhe a evolução da cobrança por período", title: "Gráficos" },
   professionalPay: { eyebrow: "Confira a folha de ponto dos profissionais", title: "Diárias" },
@@ -235,7 +239,7 @@ function operationalAreaFor(role: Role, area: unknown): OperationalArea {
 const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.operationalArea === "support";
 
 const allowedViewsFor = (user: UserAccount) => {
-  const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "terminations", "analytics", "patients"];
+  const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
   if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("salesEntries");
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
@@ -782,7 +786,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
               />
             )}
             {view === "terminations" && allowedViews.has("terminations") && <PatientTerminations key={currentUser.id + unit} unit={unit} />}
-            {view === "collections" && allowedViews.has("collections") && <CollectionsJourney unit={unit} />}
+            {view === "collections" && allowedViews.has("collections") && <CollectionsJourney key={currentUser.id + unit} unit={unit} onAgreements={() => setView("renegotiations")} />}
+            {view === "renegotiations" && allowedViews.has("renegotiations") && <Renegotiations key={currentUser.id + unit} unit={unit} />}
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}

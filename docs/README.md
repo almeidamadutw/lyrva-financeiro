@@ -14,6 +14,7 @@ Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` i
 10. [Política de atualização](CONTRIBUTING.md)
 
 ## Documentos especializados preservados
+- [Renegociações](renegociacoes.md) explica o registro na régua, a conferência do histórico desde janeiro de 2026 e a leitura dos indicadores.
 - [Conferência financeira Clinicorp](clinicorp-financial-recovery.md): detalhes do processamento de histórico, identidade, limites e reconciliação.
 - [Lembretes no dia do vencimento](lembretes-vencimento.md): regra de data, seleção do telefone, envio diário e conferência da entrega.
 

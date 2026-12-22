@@ -22,10 +22,9 @@ O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é
 
 ### Retomadas de pagamento
 
-- A conta deve estar ativa, ter acesso financeiro e vínculo com a unidade ativa. O suporte e sessões anônimas ficam bloqueados.
-- A lista confirmada exige **Renegociação concluída**, pagamento efetivo vinculado desde o dia do acordo e ausência de qualquer caso elegível na régua atual daquela unidade. Quem voltar à régua deixa de aparecer, mesmo que o novo atraso esteja fora do período escolhido.
-- Cada parcela confirmada entra uma vez na soma do primeiro dia. O valor representa o que o paciente pagou naquele dia. O saldo renegociado e a quitação integral têm critérios próprios.
-- A lista para conferência tem PDF separado. Promessas, observações e pagamentos informados por telefone, isoladamente, não comprovam retomada.
+O acesso exige perfil financeiro ou de gestão ativo, unidade autorizada e ausência de papel de suporte. A gravação também exige permissão operacional na régua. Consultas e alterações validam a unidade no servidor. O usuário autenticado registra o contato e o fechamento. A autoria do acordo antigo fica separada da pessoa que o conferiu.
+
+Uma baixa manual precisa de data e justificativa. O primeiro boleto pago identifica a retomada por acordo. As parcelas seguintes alimentam os recebimentos e atrasos. A restrição de uso único vale para os títulos de origem e destino dentro da unidade. Veja [Renegociações](renegociacoes.md).
 
 ## Unidade e identidade
 - Separação obrigatória por unidade.

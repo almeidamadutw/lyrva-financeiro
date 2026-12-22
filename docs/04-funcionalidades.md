@@ -8,6 +8,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Jornada financeira | Tarefas operacionais por prazo e responsável | Implementada |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
+| [Renegociações](renegociacoes.md) | Acompanhar contatos, acordos, boletos, baixas, atrasos e histórico externo | Implementada |
 | Régua de cobrança | Separar carteiras, contatos, negociações e promessas | Implementada |
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
 | Diárias | Conferir folha de ponto mensal, regras de remuneração, pendências e pagamentos de profissionais | Implementada para perfis autorizados por unidade |
@@ -70,9 +71,7 @@ Em **Parcelas**, confira a baixa vinculada pelo AVERA após a importação do Cl
 
 ## Relatório de retomadas
 
-No topo de **Régua de cobrança**, clique em **Relatório de retomadas**. A janela abre o histórico da unidade selecionada ou de todas as unidades permitidas. Busque pelo nome e filtre pelo dia do primeiro pagamento a partir da renegociação, inclusive no dia do acordo. Os filtros de vencimento da régua são independentes.
-
-**Confirmadas** mostra uma linha por paciente e unidade, o dia do acordo mais recente, o primeiro pagamento vinculado e o valor pago nesse dia. **Para conferir** separa observações sem acordo formal e pagamentos cujo vínculo com o acordo precisa ser verificado. **Baixar PDF** gera somente a lista selecionada, inclusive quando o resultado for zero. Veja os [critérios](06-regras-permissoes.md#retomadas-de-pagamento).
+Em **Régua de cobrança**, abra **Relatório de retomadas**. A seleção começa em 01/01/2026. A lista confirmada considera cada acordo com primeiro boleto pago, mostra a origem da baixa e permanece visível mesmo que outro boleto entre na régua. A leitura anterior fica em uma lista separada para conferência. Veja os [critérios](06-regras-permissoes.md#retomadas-de-pagamento) e as [opções de exportação](renegociacoes.md#gestão-e-relatórios).
 
 ## Baixar relatórios financeiros
 
