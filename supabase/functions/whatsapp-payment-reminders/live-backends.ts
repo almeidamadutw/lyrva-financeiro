@@ -18,6 +18,8 @@ type RecipientVerification = {
   patient_document: string | null;
   payer_phone_source?: "clinicorp_patient" | "clinicorp_boleto";
   payer_phone?: string;
+  approval_id?: string | null;
+  approved_payer?: Record<string, string | null> | null;
 };
 
 export function reminderRpc(admin: SupabaseClient): ReminderRpc {
@@ -59,7 +61,7 @@ export function liveReminderBackends(
       const [{ data: connection, error }, documents] = await Promise.all([
         admin.from("integration_connections").select("status,non_secret_config")
           .eq("unit_id", unitId).eq("provider", "clinicorp").maybeSingle(),
-        rpc(mode === "daily" ? "get_payment_reminder_recipient_verification" : "get_payment_reminder_patient_documents", {
+        rpc(mode === "daily" ? "get_payment_reminder_target_verification" : "get_payment_reminder_patient_documents", {
           p_unit_code: unit,
           p_day: reminderDate(),
           p_task_ids: candidates.map(candidate => candidate.task_id),
@@ -89,7 +91,10 @@ export function liveReminderBackends(
           return candidate;
         }
         patientDocuments.set(candidate.task_id, row.patient_document);
-        return { ...candidate, payer_phone_source: row.payer_phone_source };
+        return {
+          ...candidate, payer_phone_source: row.payer_phone_source,
+          approval_id: row.approval_id, approved_payer: row.approved_payer,
+        };
       });
       return await verifyClinicorpCandidates({
         subscriberId: subscriberId.trim(), username, token, candidates: verifiedCandidates, patientDocuments,

@@ -5,7 +5,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Tela | Objetivo | Estado |
 | --- | --- | --- |
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
-| Jornada financeira | Tarefas operacionais por prazo e responsável | Implementada |
+| Visão geral → Tarefas | Acompanhar a antiga Jornada financeira por prazo e responsável | Acessível também pelo sino |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
 | [Renegociações](renegociacoes.md) | Acompanhar contatos, acordos, boletos, baixas, atrasos e histórico externo | Implementada |
@@ -23,7 +23,7 @@ Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **R
 
 ### Lembretes de boleto
 
-A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. **Conferir no Clinicorp** consulta a situação e a identidade do pagador. A rotina diária prioriza o celular da ficha e pode usar o [telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) após confirmar o pagador. Outro pagador fica no filtro **Conferir pagador**. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
+A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. **Conferir no Clinicorp** consulta a situação e a identidade do pagador. A rotina diária prioriza o celular da ficha e pode usar o [telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) após confirmar o pagador. Outro pagador fica no filtro **Conferir pagador**. O Financeiro pode [aprovar o envio automático por boleto](lembretes-vencimento.md#aprovar-o-lembrete-de-um-boleto). Após 12 horas sem confirmação da fonte, a lista oferece **Atualizar pagamento no LYVRA**. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
 
 O valor continua disponível para conferência interna na tabela. A mensagem ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Veja [a regra e os limites](lembretes-vencimento.md).
 
@@ -94,3 +94,11 @@ Em **Distratos → Novo distrato**, preencha unidade, nome, data e motivo do can
 Escolha **Paciente paga à clínica**, **Clínica estorna ao paciente** ou **Sem valor a acertar**. Se houver valor, informe o total, a forma de pagamento e a condição à vista ou parcelada. Para acompanhar o acordo, veja [como baixar parcelas](05-fluxos.md#acompanhar-um-distrato).
 
 A lista está em ordem alfabética. A busca por nome e os filtros de acerto e situação também atualizam os saldos a receber e a estornar e as contagens de distratos sem assinatura e concluídos. A atualização manual recarrega alterações de outros usuários.
+
+## Pacientes e tarefas do financeiro
+
+Em **Visão geral**, **Resumo** mostra os indicadores e **Tarefas** reúne a antiga Jornada financeira. A equipe acompanha lembretes, cobranças, promessas, notas e conferências por vencimento e responsável. O perfil CEO encontra as mesmas opções no **Painel da direção**. O sino continua abrindo a régua para as cobranças.
+
+Na tabela de pendências, posicione o ponteiro em **Com divergência**, navegue com Tab ou toque no aviso. O motivo também aparece em **Ver detalhes**. Quando faltam informações, confira a autorização, a unidade e o paciente no Clinicorp.
+
+**Pacientes** consulta 50 vínculos por vez. A busca por nome ignora acentos e maiúsculas e considera todas as páginas. Os filtros separam ativos, baixas solicitadas e quitados. Falhas oferecem **Tentar novamente** e uma busca sem resultados informa que o filtro está vazio.

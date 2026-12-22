@@ -70,11 +70,12 @@ Deno.serve(async request => {
         if (!Array.isArray(candidates)) throw new Error("daily_batch_unavailable");
         return candidates as ReminderCandidate[];
       },
-      reserve: async (candidate, recipient, requestId, channel) => await rpc("reserve_payment_reminder_daily_dispatch", {
+      reserve: async (candidate, recipient, requestId, channel) => await rpc("reserve_verified_reminder_daily_dispatch", {
         ...run, p_task_id: candidate.task_id, p_request_id: requestId,
         p_waba_id: channel.wabaId, p_phone_number_id: channel.phoneNumberId,
         p_payer_phone: recipient.phone, p_payer_first_name: recipient.firstName,
         p_payer_phone_source: recipient.phoneSource ?? "clinicorp_patient",
+        p_approval_id: recipient.approvalId ?? null,
       }) === true,
       recordCheck: async (taskId, outcome, reason) => await rpc("record_payment_reminder_daily_check", {
         ...run, p_task_id: taskId, p_outcome: outcome, p_reason: reason,

@@ -1,9 +1,12 @@
-import { LyvraApp } from "@/components/lyvra-app";
 import { redirect } from "next/navigation";
-import { hubOnly, hubWorkspace, storedHubSession } from "@/lib/hub-entry";
+import { formerSupportUrl, hubApp } from "@/lib/hub-support";
 
-export default async function Home() {
-  if (await storedHubSession()) redirect("/painel");
-  if (await hubOnly()) redirect(hubWorkspace);
-  return <LyvraApp />;
+export default async function Home({ searchParams }: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
+  // Do not carry over patient searches, codes or other legacy parameters.
+  const { view } = await searchParams;
+  const root = new URL("/", hubApp);
+  if (typeof view === "string") root.searchParams.set("view", view);
+  redirect(formerSupportUrl(root) ?? hubApp);
 }

@@ -62,6 +62,7 @@ export function FinancialNotifications({ userId, unit, onOpenJourney, onOpenColl
   const [units, setUnits] = useState<UnitRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+  const [now, setNow] = useState(Date.now);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,6 +94,7 @@ export function FinancialNotifications({ userId, unit, onOpenJourney, onOpenColl
       const [taskResult, countResult] = await Promise.all([listQuery, countQuery]);
       if (taskResult.error) throw taskResult.error;
       if (countResult.error) throw countResult.error;
+      setNow(Date.now());
       setTasks((taskResult.data ?? []) as FinancialTask[]);
       setUnits(unitRows);
       setTotalCount(countResult.count ?? taskResult.data?.length ?? 0);
@@ -105,14 +107,13 @@ export function FinancialNotifications({ userId, unit, onOpenJourney, onOpenColl
   }, [unit, userId]);
 
   useEffect(() => {
-    void load();
+    const first = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => void load(), 5 * 60 * 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
   }, [load]);
-
-  useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
 
   const unitById = useMemo(() => new Map(units.map((item) => [item.id, item])), [units]);
   const visible = useMemo(() => tasks.filter((task) => {
@@ -120,7 +121,6 @@ export function FinancialNotifications({ userId, unit, onOpenJourney, onOpenColl
     return taskUnit ? unitMatches(unit, taskUnit.code) : unit === "todas";
   }), [tasks, unit, unitById]);
 
-  const now = Date.now();
   const attention = visible.filter((task) => new Date(task.due_at).getTime() <= now).length;
   const onlyCollection = visible.length > 0 && visible.every((task) => collectionKinds.has(task.kind));
 
@@ -130,7 +130,7 @@ export function FinancialNotifications({ userId, unit, onOpenJourney, onOpenColl
     else onOpenJourney();
   };
 
-  return <Popover open={open} onOpenChange={setOpen}>
+  return <Popover open={open} onOpenChange={next => { setOpen(next); if (next) void load(); }}>
     <PopoverTrigger asChild>
       <Button variant="outline" size="icon" className="relative size-10 rounded-xl border-[#dfe5df] bg-white shadow-none" aria-label="Notificações financeiras">
         <Bell className="size-4" />
@@ -158,7 +158,7 @@ export function FinancialNotifications({ userId, unit, onOpenJourney, onOpenColl
         })}
       </div> : <div className="grid min-h-44 place-items-center px-6 text-center"><div><CheckCircle2 className="mx-auto size-8 text-[#83a88d]" /><p className="mt-3 text-sm font-medium text-[#425249]">Nada pendente para você</p><p className="mt-1 text-xs leading-5 text-[#87928c]">Quando uma tarefa entrar no seu prazo, ela aparece aqui.</p></div></div>}
 
-      <div className="border-t border-[#e7ebe7] bg-[#fafbf8] p-3"><Button variant="ghost" className="h-10 w-full justify-center rounded-xl text-[#32634e]" onClick={() => { setOpen(false); if (onlyCollection) onOpenCollections(); else onOpenJourney(); }}>{onlyCollection ? "Abrir régua de cobrança" : "Abrir Jornada financeira"}</Button></div>
+      <div className="border-t border-[#e7ebe7] bg-[#fafbf8] p-3"><Button variant="ghost" className="h-10 w-full justify-center rounded-xl text-[#32634e]" onClick={() => { setOpen(false); if (onlyCollection) onOpenCollections(); else onOpenJourney(); }}>{onlyCollection ? "Abrir régua de cobrança" : "Abrir tarefas do financeiro"}</Button></div>
     </PopoverContent>
   </Popover>;
 }

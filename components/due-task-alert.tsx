@@ -76,7 +76,7 @@ export function DueTaskAlert({ userId, onOpenJourney, onOpenCollections }: Props
         id: `lyvra-due-${first.id}`,
         description: extra > 0
           ? `${first.title}${first.description ? ` • ${first.description}` : ""} e mais ${extra}.`
-          : first.description ?? (collectionTask ? "Esta cobrança chegou ao horário definido na régua." : "Esta tarefa chegou ao horário definido na Jornada financeira."),
+          : first.description ?? (collectionTask ? "Esta cobrança chegou ao horário definido na régua." : "Esta tarefa chegou ao horário definido pelo financeiro."),
         duration: Infinity,
         action: {
           label: collectionTask ? "Abrir cobrança" : "Abrir jornada",

@@ -6,7 +6,7 @@ O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é
 ### Perfil Financeiro
 
 - O perfil **Financeiro** mantém o papel interno `membro`. Ele reúne as rotinas de Lembretes, Cobranças e Notas fiscais nas unidades ativas concedidas à conta. Os [códigos anteriores de área](03-dados-integracoes.md#perfil-operacional-do-financeiro) continuam válidos para os membros dessas rotinas.
-- A mesma conta pode consultar vencimentos, trabalhar a régua e anexar o comprovante de envio de uma nota autorizada. Cada ação mantém o registro de quem a realizou. A regra de seleção de destinatários e os horários dos [lembretes](lembretes-vencimento.md) permanecem os mesmos.
+- A mesma conta pode consultar vencimentos, trabalhar a régua e anexar o comprovante de envio de uma nota autorizada. Cada ação mantém o registro de quem a realizou. Só o Financeiro ativo e vinculado à unidade pode [aprovar outro pagador](lembretes-vencimento.md#aprovar-o-lembrete-de-um-boleto) ou solicitar uma nova consulta de pagamento na lista. A autorização se restringe ao boleto e ao celular da ficha conferida.
 - O perfil não concede poderes de Gestora, CEO ou Suporte. As decisões em **Aprovações** continuam restritas a Gestora e CEO. **Diárias** preserva a liberação específica da conta por unidade.
 
 ## Parcela e cobrança
@@ -74,3 +74,7 @@ Convite e recuperação de contas operacionais pelo Hub exigem um chamado aprova
 - Um acerto com valor exige forma de pagamento e de 1 a 360 parcelas positivas. Os centavos excedentes vão para as primeiras parcelas. A soma deve corresponder ao total. A baixa é individual e o saldo soma as parcelas em aberto.
 - As datas de cancelamento, assinatura e baixa não podem ser futuras. Apenas parcelas em aberto com vencimento anterior ao dia atual de São Paulo contam como vencidas. Sem valor a acertar, basta a assinatura para concluir.
 - O registro manual não executa transação bancária, não muda a régua de cobrança e não dispara mensagens.
+
+## Pacientes e conferência
+
+A consulta paginada usa `security invoker` e mantém as políticas de acesso por unidade. O papel anônimo não tem permissão para executar a função. O motivo fiscal é informativo. Consultar o aviso ou concluir uma tarefa não confirma um pagamento, não emite nota e não autoriza o envio de um lembrete.

@@ -103,7 +103,7 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
       setUnits(unitRows);
       setProfiles((profileResult.data ?? []) as ProfileRow[]);
     } catch (error) {
-      toast.error("Não foi possível carregar a jornada financeira", {
+      toast.error("Não foi possível carregar as tarefas", {
         description: error instanceof Error ? error.message : "Tente novamente.",
       });
     } finally {
@@ -112,7 +112,8 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
   }, [unit]);
 
   useEffect(() => {
-    void load();
+    const first = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(first);
   }, [load]);
 
   useEffect(() => {
@@ -168,8 +169,8 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
     {
       eyebrow: "DIA DO VENCIMENTO",
       title: "Lembrete do boleto",
-      description: "No dia do vencimento, confira o paciente e a situação do boleto. A aba de lembretes prepara a lista; os disparos automáticos continuam bloqueados.",
-      owner: "Maria Eduarda",
+      description: "Em Lembretes de boleto, confira o pagamento e quem deve receber a mensagem. Se o pagador for outra pessoa, revise a pendência antes de aprovar.",
+      owner: "Financeiro",
       icon: BellRing,
     },
     {
@@ -182,15 +183,15 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
     {
       eyebrow: "D+3 DIAS ÚTEIS",
       title: "Entrada na régua de cobrança",
-      description: "Se o boleto continuar em aberto, o caso entra automaticamente na régua e a primeira tarefa de cobrança fica com a Daiane.",
-      owner: "Daiane",
+      description: "Se o boleto continuar em aberto, a cobrança aparece na régua. Confira o responsável e o próximo contato.",
+      owner: "Financeiro",
       icon: PhoneCall,
     },
     {
       eyebrow: "APÓS O CONTATO",
       title: "Negociação e desfecho",
       description: "O caso permanece acompanhado até pagamento, negociação, promessa, protesto ou encerramento, sem perder o histórico do paciente.",
-      owner: "Daiane",
+      owner: "Financeiro",
       icon: CircleDollarSign,
     },
   ];
@@ -202,10 +203,10 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
           <div>
             <Badge className="border border-white/12 bg-white/8 text-white hover:bg-white/8">COMO COMEÇAR</Badge>
             <h2 className="font-display mt-4 text-3xl font-medium tracking-tight md:text-[38px]">Faça primeiro o que está vencido ou vence hoje.</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">Abra a tarefa, confira o paciente, execute o contato indicado e marque como concluída somente depois de terminar.</p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">Aqui você acompanha lembretes, cobranças, notas e conferências por prazo e responsável. Marcar uma tarefa como concluída não envia mensagens nem confirma pagamentos.</p>
           </div>
           <Button variant="outline" onClick={() => void load()} disabled={loading} className="h-11 rounded-xl border-white/15 bg-white/8 text-white shadow-none hover:bg-white/14 hover:text-white">
-            {loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />} Atualizar jornada
+            {loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />} Atualizar tarefas
           </Button>
         </div>
       </section>
@@ -214,7 +215,7 @@ export function FinancialJourney({ unit, mode = "management" }: FinancialJourney
         <JourneyMetric label="Vencidas" value={overdue} detail="Faça primeiro" />
         <JourneyMetric label="Para hoje" value={todayCount} detail="Faça em seguida" />
         <JourneyMetric label="Lembretes no vencimento" value={reminderCount} detail="Sua fila" />
-        {mode === "management" && <JourneyMetric label="Em cobrança" value={collectionCount} detail="Régua da Daiane" />}
+        {mode === "management" && <JourneyMetric label="Em cobrança" value={collectionCount} detail="Régua de cobrança" />}
       </section>
 
       {mode === "management" ? <>

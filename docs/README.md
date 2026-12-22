@@ -13,11 +13,18 @@ Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` i
 9. [Histórico da documentação](CHANGELOG.md)
 10. [Política de atualização](CONTRIBUTING.md)
 
+## Navegação e avisos
+
+- [Entrada pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub). Os favoritos operacionais abrem o aplicativo dentro da área de trabalho.
+- Para os sistemas do CEO Club, um status de divergência deve explicar o motivo registrado ao passar o mouse, focar com teclado ou tocar. Se faltar a justificativa, indique o que conferir sem presumir a causa.
+
 ## Documentos especializados preservados
 - [Renegociações](renegociacoes.md) explica o registro na régua, a conferência do histórico desde janeiro de 2026 e a leitura dos indicadores.
 - [Conferência financeira Clinicorp](clinicorp-financial-recovery.md): detalhes do processamento de histórico, identidade, limites e reconciliação.
-- [Lembretes no dia do vencimento](lembretes-vencimento.md): regra de data, seleção do telefone, envio diário e conferência da entrega.
+- [Lembretes no dia do vencimento](lembretes-vencimento.md): [aprovação por boleto](lembretes-vencimento.md#aprovar-o-lembrete-de-um-boleto), [consulta a cada 12 horas](lembretes-vencimento.md#conferência-de-pagamento-a-cada-12-horas), envio diário e entrega.
 
 **Escopo da revisão:** documentação, não homologação operacional. Uma página, rotina ou migração presente no código não comprova que a API externa e os dados da instância estejam corretos.
 
 - [Entrada de Vendas e conciliação com o AVERA](entrada-de-vendas.md) reúne as regras de baixa automática e conferência pela equipe.
+
+- [Pacientes e tarefas do financeiro](04-funcionalidades.md#pacientes-e-tarefas-do-financeiro) inclui a conferência das divergências de NFS-e e a busca por unidade.

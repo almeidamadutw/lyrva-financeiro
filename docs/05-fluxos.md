@@ -15,11 +15,13 @@
 5. Se importar planilha, revise cada unidade incerta antes de confirmar.
 
 ## 2. Lembrete de boleto
-1. Abra **Jornada financeira** ou **Lembretes de boleto**.
+1. Abra **Visão geral → Tarefas** para consultar a agenda ou **Lembretes de boleto** para conferir os títulos.
 2. Em **Lembretes de boleto**, selecione a data para conferir apenas os boletos que vencem nesse dia. A regra é o próprio dia do vencimento, no fuso de São Paulo.
 3. Revise internamente destinatário, unidade, vencimento e situação no Clinicorp. O valor da tabela serve para a conferência da equipe.
 4. Confira a prévia: ela lembra que o boleto vence hoje, sem valor, número da parcela, arquivo ou link. O boleto e seus dados ficam para o atendimento somente se o paciente pedir.
-5. Títulos pagos, cancelados ou excluídos não devem receber lembrete. O envio continua bloqueado nesta etapa; marcar ou desmarcar apenas simula a seleção.
+5. A caixa **Simular** apenas controla a prévia. Títulos pagos, cancelados ou excluídos ficam fora do envio.
+6. Para outro pagador, use **Conferir pagador → Aprovar envio automático** após validar o lançamento e o consentimento para o celular da ficha. [Confira o procedimento](lembretes-vencimento.md#aprovar-o-lembrete-de-um-boleto).
+7. Se a consulta tiver mais de 12 horas, use **Atualizar pagamento no LYVRA** e aguarde a sincronização antes de decidir.
 
 O [fluxo técnico do piloto](lembretes-vencimento.md#fluxo-técnico-do-piloto) descreve a reconferência no Clinicorp, as permissões, a seleção e o histórico do disparo.
 
@@ -97,3 +99,9 @@ Após o pagamento no Clinicorp, aguarde a importação e a consulta do AVERA. Ab
 3. Clique em **Abrir**, marque **Pago** ou **Estornado** em cada parcela confirmada e, se souber, informe a data. Clique em **Salvar alterações**. Confira a quantidade baixada e o saldo restante.
 4. Atualize a assinatura quando o documento voltar assinado. O distrato fica **Concluído** com assinatura confirmada e saldo zero.
 5. Para corrigir uma baixa, desmarque a parcela, confirme a reabertura e salve. Para mudar o total, o tipo de acerto ou a quantidade de parcelas após uma baixa, reabra todas as parcelas baixadas e salve antes de ajustar o acordo.
+
+## Conferir pendências da visão geral
+
+1. Em **Resumo**, abra o motivo da divergência pelo aviso ou pelo menu de detalhes. Confira no Clinicorp antes de tentar emitir outra nota.
+2. Em **Tarefas**, selecione a unidade, consulte os prazos e conclua a tarefa depois da execução. Para aprovar um pagador, use **Lembretes de boleto**.
+3. Em **Pacientes**, busque o nome e confira a unidade antes de solicitar a baixa. Após a solicitação, use **Baixa solicitada** até a confirmação no Clinicorp.

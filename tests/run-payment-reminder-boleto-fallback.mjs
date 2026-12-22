@@ -97,6 +97,21 @@ try {
   [day, operator]);
 
   await db.exec(await source("20261211153136_allow_verified_boleto_reminder_fallback"));
+  await db.exec(`
+    create schema cron;
+    create table cron.job(jobname text primary key, schedule text, command text);
+    create function cron.schedule(text,text,text) returns void language sql as $$
+      insert into cron.job values ($1,$2,$3) on conflict (jobname) do update set schedule=excluded.schedule, command=excluded.command;
+    $$;
+    create table private.clinicorp_sync_days (
+      unit_id bigint, posting_day date, priority int, refresh_requested_at timestamptz, updated_at timestamptz,
+      next_attempt_at timestamptz default now(), status text default 'pending', primary key(unit_id,posting_day)
+    );
+    update public.profiles set role = 'membro', operational_area = 'financeiro';
+  `);
+  const reviewMigration = await source("20261222170819_reminder_payment_refresh_and_payer_approval");
+  await db.exec(reviewMigration);
+  await db.exec(reviewMigration);
   const preview = (taskId = null, unit = "sorocaba") => query(`
     select task_id::int, payer_phone from public.get_payment_reminder_daily_preview($1, $2, $3) order by task_id
   `, [unit, day, taskId]);
@@ -196,9 +211,107 @@ try {
   await query(`select public.apply_payment_reminder_delivery_status('100001', '100002', 'wamid.test114', 'delivered', now(), $1, null)`, [recoveringId]);
   assert.deepEqual(await reserve(114, recoveringRun, randomUUID(), boleto, "clinicorp_boleto"), [{ ok: false }],
     "A entrega confirmada depois da seleção cancela a alternativa antes da reserva");
+  await db.exec("reset role");
+  await db.exec("update private.payment_reminder_daily_checks set available_at=now() where task_id=114");
+  await task(115, { payerDocument: "98765432100" });
+  await task(116, { payerDocument: "98765432100", unit: 2 });
+  await task(117, { payerDocument: "98765432100" });
+  await task(118);
+  await db.exec(`
+    update public.clinicorp_payment_snapshot set source_presence_checked_at = now() - interval '12 hours 1 minute'
+      where clinicorp_payment_id = 'installment-118';
+    update public.clinicorp_payment_snapshot set raw = raw || '{"PayerName":"Outra pessoa"}'::jsonb,
+      posting_day = posting_day - 365 where clinicorp_payment_id = 'installment-115';
+    update public.clinicorp_payment_snapshot set raw = raw || '{"PayerName":"Outra pessoa NÃO MANDAR SCRIPT"}'::jsonb
+      where clinicorp_payment_id = 'installment-117';
+  `);
+  assert.deepEqual(await query("select schedule from cron.job"), [{ schedule: "0 9,21 * * *" }]);
+  await query("select set_config('request.jwt.claim.sub', $1, false)", [operator]);
+  await db.exec("set role authenticated");
+  const refreshTitle = id => query("select public.request_reminder_payment_refresh($1, 'sorocaba', $2) ok", [id, day]);
+  assert.deepEqual(await refreshTitle(null), [{ ok: false }]);
+  assert.deepEqual(await refreshTitle(115), [{ ok: false }]);
+  assert.deepEqual(await query("select status from public.get_payment_reminder_dispatch_overview($1, null) where task_id=118", [day]), [{ status: "clinicorp_source_expired" }]);
+  assert.deepEqual(await refreshTitle(118), [{ ok: true }]);
+  assert.deepEqual(await refreshTitle(118), [{ ok: false }]);
+  await db.exec("reset role");
+  assert.deepEqual(await query("select private.queue_due_reminder_payments() n"), [{ n: 3 }]);
+  await db.exec("update private.clinicorp_sync_days set status = 'working', next_attempt_at='infinity'");
+  await query("select private.queue_due_reminder_payments()");
+  assert.deepEqual(await query("select count(*)::int n from private.clinicorp_sync_days where status='working' and next_attempt_at='infinity'"), [{ n: 3 }]);
+  const reviews = () => query(`select task_id::int, patient_phone_last4, payer_name, review_key, approved_at
+    from public.get_payment_reminder_payer_reviews($1, null) where task_id>=115`, [day]);
+  const approve = (key, confirmed = true, unit = "sorocaba", taskId = 115) =>
+    query("select public.approve_payment_reminder_payer($1, $2, $3, $4, $5) ok", [taskId,unit,day,key,confirmed]);
+  const verified = () => query(`select task_id::int, approval_id, approved_payer, payer_phone
+    from public.get_payment_reminder_target_verification('sorocaba', $1, array[115]::bigint[])`, [day]);
+  await db.exec("set role anon");
+  await assert.rejects(reviews(), { code: "42501" });
+  await assert.rejects(approve("invalid"), { code: "42501" });
+  await db.exec("set role authenticated");
+  await assert.rejects(verified(), { code: "42501" });
+  await assert.rejects(query("select * from private.payment_reminder_payer_approvals"), { code: "42501" });
+  await assert.rejects(query("select private.queue_due_reminder_payments()"), { code: "42501" });
+  const review = await reviews();
+  assert.equal(review.length, 1, "Somente os casos elegíveis na unidade do Financeiro");
+  const [{ task_id, patient_phone_last4, payer_name, review_key, approved_at }] = review;
+  assert.equal(task_id, 115);
+  assert.equal(patient_phone_last4, ficha.slice(-4));
+  assert.equal(payer_name, "Outra pessoa");
+  assert.equal(approved_at, null);
+  assert.deepEqual(await approve(review_key, false), [{ ok: false }]);
+  assert.deepEqual(await approve(review_key, true, "salto_de_pirapora", 116), [{ ok: false }]);
+  assert.deepEqual(await approve("invalid"), [{ ok: false }]);
+  await db.exec("reset role; update public.profiles set role='suporte'; set role authenticated");
+  assert.deepEqual(await reviews(), []);
+  assert.deepEqual(await approve(review_key), [{ ok: false }]);
+  await db.exec("reset role; update public.profiles set role='membro', operational_area='invoices'; set role service_role");
+  assert.deepEqual(await preview(115), []);
+  assert.deepEqual(await preview(118), [], "O retrato com mais de 12h não habilita o envio");
+  await db.exec("set role authenticated");
+  assert.deepEqual(await approve(review_key), [{ ok: true }]);
+  assert.deepEqual(await approve(review_key), [{ ok: false }]);
+  assert.ok((await reviews())[0].approved_at);
+  await db.exec("reset role");
+  assert.deepEqual(await query("select approved_by from private.payment_reminder_payer_approvals"), [{ approved_by: operator }]);
+  assert.deepEqual(await query("select count(*)::int n from private.payment_reminder_dispatches where task_id=115"), [{ n: 0 }]);
+  await db.exec("set role service_role");
+  assert.deepEqual(await preview(115), [{ task_id: 115, payer_phone: ficha }]);
+  assert.deepEqual(await query("select task_id from public.get_payment_reminder_dispatch_candidates('sorocaba', $1) where task_id = 115", [day]), []);
+  const [target] = await verified();
+  assert.ok(target.approval_id);
+  assert.equal(target.payer_phone, ficha);
+  assert.equal(target.approved_payer.PayerName, "Outra pessoa");
+  const reviewRun = randomUUID();
+  assert.deepEqual(await claim(reviewRun), [{ task_id: 115, payer_phone: ficha }]);
+  const reserveReviewed = (id) => query(`select public.reserve_verified_reminder_daily_dispatch('sorocaba', $1, 115,
+    $2, $3, '100001', '100002', 'Pessoa', $4, 'clinicorp_patient', $5) ok`, [day,reviewRun,randomUUID(),ficha,id]);
+  assert.deepEqual(await reserve(115,reviewRun,randomUUID(),ficha), [{ ok: false }]);
+  assert.deepEqual(await reserveReviewed(randomUUID()), [{ ok: false }]);
+  await db.exec("reset role; update private.clinicorp_patient_reminder_contacts set phone='5511991004321' where patient_unit_id=115");
+  assert.deepEqual(await preview(115), []);
+  assert.deepEqual(await approve(review_key), [{ ok: false }]);
+  await query("update private.clinicorp_patient_reminder_contacts set phone=$1 where patient_unit_id=115", [ficha]);
+  await db.exec(`update public.clinicorp_payment_snapshot set raw=raw || '{"PayerName":"Outro responsável"}'::jsonb where clinicorp_payment_id='installment-115'`);
+  assert.deepEqual(await reserveReviewed(target.approval_id), [{ ok: false }]);
+  assert.deepEqual(await preview(115), []);
+  const [changed] = await reviews();
+  assert.equal(changed.approved_at, null);
+  assert.deepEqual(await approve(changed.review_key), [{ ok: true }]);
+  const [newTarget] = await verified();
+  assert.notEqual(newTarget.approval_id, target.approval_id);
+  await db.exec("update public.installments set status='paid' where id=115");
+  assert.deepEqual(await reserveReviewed(newTarget.approval_id), [{ ok: false }]);
+  await db.exec("update public.installments set status='pending' where id=115; set role service_role");
+  assert.deepEqual(await reserveReviewed(newTarget.approval_id), [{ ok: true }]);
+  assert.deepEqual(await reserveReviewed(newTarget.approval_id), [{ ok: false }]);
+  await db.exec("reset role");
+  assert.deepEqual(await query("select payer_approval_id from private.payment_reminder_dispatches where task_id=115"),
+    [{ payer_approval_id: newTarget.approval_id }]);
+  console.log("Revisão em 12h, acesso, consentimento, mudança de pagador e telefone, pagamento e reserva única validados.");
   console.log("Alternativa do boleto verificada em PostgreSQL com falha confirmada, deduplicação, permissões e histórico.");
 } catch (error) {
-  console.error(error.message, error.detail ?? "", error.where ?? "");
+  console.error(error.stack, error.detail ?? "", error.where ?? "");
   process.exitCode = 1;
 } finally {
   await db.close();

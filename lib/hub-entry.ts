@@ -14,19 +14,6 @@ export function hubAuthorize() {
   return new URL("/api/hub", hubOrigin);
 }
 
-export async function hubOnly() {
-  if (process.env.LYVRA_HUB_ONLY === "true") return true;
-  try {
-    const response = await fetch(new URL("/rest/v1/rpc/lyvra_hub_only", projectUrl), {
-      headers: { apikey: publishableKey }, cache: "no-store", signal: AbortSignal.timeout(4500),
-    });
-    if (response.status === 404) return false;
-    return !response.ok || (await response.json()) === true;
-  } catch {
-    return true;
-  }
-}
-
 export async function readHubSession() {
   const cookieStore = await cookies();
   for (const name of [embeddedSessionCookie, sessionCookie]) {

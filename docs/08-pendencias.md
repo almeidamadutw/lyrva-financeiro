@@ -19,10 +19,10 @@ A aba cobre folha mensal por unidade e profissional, assinatura de presença no 
 | Item | Estado | Próxima ação |
 | --- | --- | --- |
 | [Perfil Financeiro](06-regras-permissoes.md#perfil-financeiro) | A unificação de Lembretes, Cobranças e Notas fiscais aguarda homologação | [Conferir o acesso pelo Hub](07-operacao-testes.md#validar-o-perfil-financeiro) em contas novas e antigas, o isolamento por unidade e a preservação das aprovações e da autoria, sem disparos reais. |
-| Entrada operacional do LYVRA pelo Hub | Painel incorporado e provisionamento do primeiro acesso validados localmente | Publicar a migração e o frontend, testar uma conta aprovada no painel do Hub e acompanhar os vínculos operacionais pendentes. |
+| Entrada operacional do LYVRA pelo Hub | [Favoritos encaminhados ao aplicativo no Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub) | Validar o acesso autenticado aos favoritos e acompanhar vínculos operacionais pendentes. O controle de sessões no banco é independente. |
 | Ordem de nomes no uso diário | A ordem alfabética está implementada nas listas de pacientes, acessos e profissionais de Diárias. Na cobrança, vale entre casos com as mesmas prioridades. | Conferir a navegação com os perfis autorizados. |
 | Novos tipos na fila de aprovações | Diárias disponíveis | Integrar outros fluxos conforme suas regras de aprovação entrarem em operação |
-| Regra de lembretes no dia do vencimento | Prioriza o contato confirmado na ficha. A rotina diária pode usar outro telefone do mesmo pagador após falha confirmada. Títulos com outro pagador aguardam conferência | Acompanhar a cobertura da revisão semanal, a entrega de novas tentativas e a fila **Conferir pagador**. Ver [especificação](lembretes-vencimento.md#telefone-do-boleto) |
+| Regra de lembretes no dia do vencimento | Prioriza o contato confirmado na ficha. A rotina diária pode usar outro telefone do mesmo pagador após falha confirmada. O Financeiro aprova cada boleto com outro pagador individualmente. A fonte precisa de confirmação nas últimas 12 horas | Acompanhar a cobertura da revisão semanal, a entrega de novas tentativas e a fila **Conferir pagador**. Ver [especificação](lembretes-vencimento.md#telefone-do-boleto) |
 | Integração WhatsApp Meta para disparos | Prioridade de consulta às 09h aplicada nas duas unidades, com retorno programado para 11/12 após a validação sem disparo. Bloqueio de “não mandar script” e rechecagem antes de enviar | Acompanhar a primeira execução com prioridade nas duas unidades e conferir a entrega registrada |
 | [Distratos de pacientes](04-funcionalidades.md#distratos-de-pacientes) | Cadastro manual, parcelas, assinatura e histórico implementados | Conferir o primeiro uso pelo financeiro em cada unidade. A assinatura é confirmada manualmente. |
 | [Renegociações](renegociacoes.md) | Acompanhamento por título e conferência implementados | Validar documentos de acordos antigos e vincular boletos ainda não emitidos. Indícios sem documentação permanecem fora dos indicadores. |
@@ -37,3 +37,12 @@ Uma pendência só vira concluída com código publicado, verificação e regist
 A [consulta de correspondências](entrada-de-vendas.md#conciliação-com-o-clinicorp) foi ativada e respondeu à primeira consulta do AVERA. Conferir o primeiro ciclo com um pagamento coincidente em cada unidade. Registros ambíguos ou históricos de planilha exigem conferência com os comprovantes.
 
 - Validar no ambiente publicado um convite e uma recuperação com contas de teste autorizadas. As duas ações exigem correspondência entre o chamado, o usuário e a unidade.
+
+## Pacientes e tarefas
+
+- Validar a paginação, os alertas da visão geral e a duração da primeira leitura em uma sessão real do Financeiro nas duas unidades. Os testes locais usam dados sintéticos.
+- O cadastro manual depende de `import_patients`, restrita ao serviço na [migração da fonte operacional](../supabase/migrations/20260921180344_make_clinicorp_the_only_operational_source.sql). Para novos cadastros, use o Clinicorp e aguarde a sincronização. A nova consulta não altera permissões de gravação.
+
+## Acompanhamento dos lembretes
+
+Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decisão real da equipe, acompanhar o histórico do boleto aprovado. [O teste de aprovação](07-operacao-testes.md#validar-a-aprovação-por-boleto) usa dados fictícios.
