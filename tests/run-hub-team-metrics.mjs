@@ -125,6 +125,23 @@ try {
   assert.equal(Date.parse(data[0].lastAt), Date.parse("2026-12-02T02:00Z"));
   assert.ok(data.every(e=>e.unit==="salto" && e.subject===actor && Object.keys(e).length===6));
   assert.deepEqual((await db.query(query,args.with(3,[support]))).rows[0].value,[]);
+  await db.exec(`
+    reset role;
+    create table private.finance_routine_events(actor_id uuid,unit_id bigint,recorded_at timestamptz,version integer);
+    create table private.collection_reviews(actor_id uuid,unit_id bigint,recorded_at timestamptz);
+    insert into private.finance_routine_events values
+      ('${actor}',1,'2026-12-23 14:00Z',1),('${actor}',1,'2026-12-23 14:02Z',2),
+      ('${other}',1,'2026-12-23 14:04Z',3),('${actor}',1,'2026-12-23 15:04Z',5);
+    insert into private.collection_reviews values
+      ('${actor}',1,'2026-12-23 14:05Z'),('${actor}',2,'2026-12-23 14:05Z');
+  `);
+  await db.exec(await readFile(new URL("../supabase/migrations/20261223190625_routine_metrics.sql",import.meta.url),"utf8"));
+  await db.exec("set role anon");
+  const latest=(await db.query(query,args)).rows[0].value;
+  assert.deepEqual(latest.filter(e=>e.day<"2026-12-23"),data);
+  assert.deepEqual(latest.filter(e=>e.day==="2026-12-23").map(e=>[e.action,e.count]).sort(),[
+    ["Análise de boleto registrada",1],["Rotina financeira concluída",1],
+  ]);
   await db.exec("set role authenticated");
   await assert.rejects(db.query(query,args),{code:"42501"});
   console.log("LYVRA • Métricas do Hub verificadas com eventos de teste.");

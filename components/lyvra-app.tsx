@@ -105,6 +105,7 @@ const PatientsView = dynamic(() => import("@/components/patient-directory").then
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
 const CollectionsJourney = dynamic(() => import("@/components/collections-journey").then((module) => module.CollectionsJourney), { loading: loadingView });
+const FinanceRoutines = dynamic(() => import("@/components/finance-routines").then((module) => module.FinanceRoutines), { loading: loadingView });
 const FinancialJourney = dynamic(() => import("@/components/financial-journey").then((module) => module.FinancialJourney), { loading: loadingView });
 const PaymentReminderReview = dynamic(() => import("@/components/payment-reminder-review").then((module) => module.PaymentReminderReview), { loading: loadingView });
 
@@ -122,7 +123,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "dre" | "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "dre" | "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "routines" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -216,6 +217,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   dre: { eyebrow: "Resultado gerencial por competência", title: "DRE mensal" },
   closing: { eyebrow: "Conferência por unidade e competência", title: "Fechamento mensal" },
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
+  routines: { eyebrow: "Conferências por unidade e acompanhamento da cobrança", title: "Visão geral" },
   journey: { eyebrow: "Consulte os prazos e responsáveis", title: "Visão geral" },
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
   checkouts: { eyebrow: "Conferência de orçamentos", title: "Checkouts" },
@@ -246,10 +248,10 @@ function operationalAreaFor(role: Role, area: unknown): OperationalArea {
 const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.operationalArea === "support";
 
 const allowedViewsFor = (user: UserAccount) => {
-  if (user.beta) return new Set<View>([...navItems.map(item => item.id), "journey"]);
+  if (user.beta) return new Set<View>([...navItems.map(item => item.id), "journey", "routines"]);
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals", "dre");
-  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts", "closing");
+  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts", "closing", "routines");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
 
@@ -678,7 +680,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const visibleNavItems = navItems.filter((item) => allowedViews.has(item.id));
   const userInitials = initials(currentUser.name);
   const isExecutive = currentUser.role === "ceo" || Boolean(currentUser.beta && previewDirection);
-  const inOverview = view === "dashboard" || view === "journey";
+  const inOverview = view === "dashboard" || view === "journey" || view === "routines";
   const pageTitle = isExecutive && inOverview ? executiveDashboardTitle : viewTitles[view];
 
   return (
@@ -761,10 +763,11 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           <div className="lyvra-page-inner">
             {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && view !== "closing" && view !== "dre" && <ClinicorpSyncStatus unit={unit} />}
             {inOverview && allowedViews.has("dashboard") && (
-              <Tabs value={view} onValueChange={value => setView(value === "journey" ? "journey" : "dashboard")} className="gap-4">
-                <TabsList aria-label="Visão geral do financeiro" className="h-10 rounded-xl">
-                  <TabsTrigger value="dashboard" className="px-4">Resumo</TabsTrigger>
-                  {allowedViews.has("journey") && <TabsTrigger value="journey" className="px-4">Tarefas</TabsTrigger>}
+              <Tabs value={view} onValueChange={value => setView(value === "routines" ? "routines" : value === "journey" ? "journey" : "dashboard")} className="gap-4">
+                <TabsList aria-label="Visão geral do financeiro" className="h-auto max-w-full flex-wrap rounded-xl gap-1">
+                  <TabsTrigger value="dashboard" className="px-2 sm:px-4">Resumo</TabsTrigger>
+                  {allowedViews.has("journey") && <TabsTrigger value="journey" className="px-2 sm:px-4">Tarefas</TabsTrigger>}
+                  {allowedViews.has("routines") && <TabsTrigger value="routines" className="px-2 sm:px-4">Metas e rotinas</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="dashboard">
                   {isExecutive
@@ -773,6 +776,15 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                       retry={() => { void loadFinancialData().catch(() => undefined); }} />
                     : <DashboardView unit={unit} obligations={obligations} reminderCount={reminderCounts[unit] ?? reminderCounts.todas} goTo={setView} />}
                 </TabsContent>
+                {allowedViews.has("routines") && <TabsContent value="routines">
+                  <FinanceRoutines key={currentUser.id + unit} unit={unit} beta={Boolean(currentUser.beta)}
+                    goTo={(target,code)=>{
+                      if(code)setSelectedUnit(code==="sorocaba"?"sorocaba":"salto");
+                      setReviewMonth(undefined);
+                      setRenegotiationTab(target==="agreements"?"agreements":"queue");
+                      setView(target==="agreements"?"renegotiations":target);
+                    }}/>
+                </TabsContent>}
                 {allowedViews.has("journey") && <TabsContent value="journey">
                   <FinancialJourney key={currentUser.id + unit} unit={unit} mode="management" />
                 </TabsContent>}

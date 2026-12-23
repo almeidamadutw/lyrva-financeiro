@@ -139,3 +139,20 @@ O registro preserva o relatório daquela consulta. Ele não paga diárias, alter
 A [consulta da DRE](../supabase/migrations/20261223183555_automatic_revenue.sql) exige sessão autenticada, perfil ativo de gestora ou CEO e área `management`. O servidor aplica `checkout_units` e `ra_allowed` para cada unidade ativa. Quem tem vínculo com uma unidade vê apenas essa unidade, inclusive no PDF. A comparação e o consolidado exigem acesso às duas.
 
 O perfil comum do Financeiro e o suporte técnico não podem consultar a DRE real. No [modo beta](04-funcionalidades.md#modo-beta), o suporte testa o fluxo com dados fictícios. A DRE é somente leitura. Revisões de receita, custos e exclusões seguem as [regras do fechamento](#base-gerencial-e-histórico). A consulta omite autoria, justificativas, saldo inicial, procedimentos individuais e conteúdo das versões salvas. A [tabela de produção](03-dados-integracoes.md#receita-automática-do-clinicorp) tem acesso direto revogado para os perfis do aplicativo. A sincronização usa as funções restritas ao serviço.
+
+## Metas e calendário do Financeiro
+
+O Financeiro, a gestora e a CEO consultam e registram apenas nas respectivas unidades autorizadas. O suporte simula as funções no beta. O relógio de referência é o de São Paulo. Conclusão e reabertura exigem uma unidade, uma data já alcançada e a versão atual do item. O histórico conserva as ações anteriores. Marcar uma rotina apenas atesta o trabalho no calendário, sem pagar contas, enviar relatórios ou alterar o fechamento.
+
+O calendário diário inclui fins de semana. A regra de primeiro dia útil pula sábados, domingos e os feriados fixos de 1º de janeiro, 1º de maio e 2 de novembro que podem coincidir com o primeiro dia de semana. Confira feriados locais e móveis separadamente. O último dia é o último dia corrido do mês.
+
+| Objetivo de 100% | Critério verificável |
+| --- | --- |
+| Pacientes acompanhados | Pacientes com ao menos um boleto liberado e registro de acompanhamento com autoria em título aberto elegível. Inclui análise, interação de cobrança ou evento de AR e protesto associado. |
+| Dois ou mais vencidos | Pacientes com ao menos um boleto liberado e dois ou mais vencidos em aberto na unidade. O numerador exige análise explícita em título elegível desde segunda-feira. |
+| Mais de 90 dias | Pacientes com um título elegível além de 90 dias e análise explícita em pelo menos um desses títulos desde o respectivo 91º dia. |
+| Contatos com canal | Tentativas e contatos registrados com autoria no mês e canal de atendimento válido, sobre o total dessas tentativas e contatos salvos, inclusive em títulos já fechados. |
+
+As três primeiras metas contam cada paciente uma vez por unidade. Os pacientes que ainda aguardam liberação de todos os títulos aparecem à parte. Uma análise exige título aberto com saldo conferido. A primeira análise do dia no boleto preserva a autoria mesmo que outra pessoa clique depois. Ela mantém a situação, o saldo e a próxima ação. As metas ficam sem resultado quando o denominador é zero. Uma única pendência impede mostrar 100%.
+
+A equipe confere os contatos feitos fora do sistema, a quitação dos acordos, a evolução da inadimplência e a classificação dos encargos evitáveis. A ausência de registros não comprova que houve zero encargos ou que todas as ações externas foram registradas.

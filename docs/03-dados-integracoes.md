@@ -203,3 +203,9 @@ A [consulta mensal da DRE](../supabase/migrations/20261223183555_automatic_reven
 | `private.monthly_closing_events` | A última ação indica se o mês está fechado. O relatório salvo continua disponível no fechamento. |
 
 O banco verifica a cobertura de todo o histórico de pagamentos desde janeiro de 2026 até hoje, pois lançamentos posteriores podem alterar o resultado de um mês anterior. A resposta distingue histórico incompleto, falha de leitura da competência selecionada, divergência nas entradas e lançamento profissional externo. Consulte [como conferir a origem](clinicorp-financial-recovery.md#conferir-a-dre-com-o-clinicorp).
+
+## Dados de metas e rotinas
+
+- [finance_routines](../supabase/migrations/20261223190622_finance_routines.sql) recebe competência, unidade opcional para leitura e alteração opcional. A chave de `private.finance_routine_events` inclui unidade, prazo, tipo e versão. O banco confere a versão, data, transição e identidade. A primeira conclusão recebe versão 1. Reabrir preserva o histórico.
+- [collection_review e collection_goals](../supabase/migrations/20261223190623_collection_goals.sql) separam as análises do histórico de contatos. A tabela `private.collection_reviews` aceita uma análise por unidade, boleto e dia local. O histórico fica restrito à ficha elegível. A consulta de metas usa a base da carteira completa antes da paginação e devolve apenas totais por unidade. Os [critérios](06-regras-permissoes.md#metas-e-calendário-do-financeiro) distinguem mês, semana e idade da dívida.
+- A [contagem do Hub](../supabase/migrations/20261223190625_routine_metrics.sql) soma uma primeira conclusão por item e as análises diárias por boleto. O Hub recebe agregados por autora, dia, unidade e ação. Os eventos operacionais não são expostos diretamente ao cliente.

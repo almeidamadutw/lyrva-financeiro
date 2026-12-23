@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { CollectionReview } from "@/components/collection-review";
 import { CollectionSchedule, FollowupPanel } from "@/components/collection-followup";
 import { contactChannels, defaultFilters, delayDays, filterProblem, followup, followupSummary,
   installmentGroup, localDate, matchesFollowup, milestones, type Followup } from "@/lib/collection-followup";
@@ -1220,6 +1221,7 @@ function NegotiationSheet({ patient, onClose, onRegistered, linked, events, onNo
       <p><strong>Boleto já renegociado.</strong> {linked.late ? "Há parcelas em atraso neste acordo. " : ""}Não é possível renegociá-lo outra vez.</p>
       <Button size="sm" variant="outline" onClick={() => { stopListening(); setEditor(linked.id); }}>Consultar acordo</Button>
     </div>}<section className="grid grid-cols-2 gap-2 sm:grid-cols-3"><MiniDetail label="Em aberto" value={verified ? brl(verified.amount) : verification.state === "closed" ? "—" : "Em conferência"} /><MiniDetail label="Vencimento" value={verified ? dateOnly(verified.dueDate) : patient.dueDate} /><MiniDetail label="Atraso" value={verified ? daysLate(verified.dueDate) : patient.delay} danger /></section>
+      <CollectionReview key={patient.id} caseId={patient.id} />
       <CollectionSchedule due={patient.dueDateIso} eligibleAt={patient.eligibleAt} step={patient.follow.step} action={patient.nextAction}/>
       {events && <CollectionNotices caseId={patient.id} events={events}
         verified={Boolean(verified)} protested={patient.stage === "protested" || patient.notice === "protested"}

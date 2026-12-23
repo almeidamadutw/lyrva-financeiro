@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { FinanceReport } from "@/lib/finance-report-pdf";
 
-export function FinanceReportButton({ report, disabled }: { report: () => FinanceReport; disabled?: boolean }) {
+export function FinanceReportButton({ report, disabled, label="Baixar PDF" }: { report: () => FinanceReport; disabled?: boolean; label?: string }) {
   const [busy, setBusy] = useState(false);
   async function download() {
     setBusy(true);
@@ -21,6 +21,6 @@ export function FinanceReportButton({ report, disabled }: { report: () => Financ
     }
   }
   return <Button type="button" variant="outline" className="rounded-xl" disabled={disabled || busy} onClick={download}>
-    {busy ? <LoaderCircle className="animate-spin" /> : <Download />} {busy ? "Gerando PDF…" : "Baixar PDF"}
+    {busy ? <LoaderCircle className="animate-spin" /> : <Download />} {busy ? "Gerando PDF…" : label}
   </Button>;
 }
