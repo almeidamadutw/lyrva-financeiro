@@ -14,6 +14,8 @@ assert.ok(file, "Migração _checkout_review.sql não encontrada");
 const migration = await readFile(process.env.LYVRA_CHECKOUT_MIGRATION || new URL(file, migrations), "utf8");
 const optimization = await readFile(new URL("20261223131136_checkout_changes_online.sql", migrations), "utf8");
 const latestApply = optimization.slice(optimization.indexOf("create or replace function private.apply_checkout_window"));
+const priority = await readFile(new URL("20261223132043_checkout_report_months.sql", migrations), "utf8");
+const report = await readFile(process.env.LYVRA_REPORT_SQL || new URL("20261223132309_checkout_report.sql", migrations), "utf8");
 const db = new PGlite();
 const sql = async (expression, values = []) => (await db.query("select " + expression + " as result", values)).rows[0].result;
 const admin = (command = "") => db.exec("reset role; " + command);
@@ -57,7 +59,7 @@ try {
     select u,'900',i::text,current_date+30,1,jsonb_build_object('ReceiverBusinessId',u*100)
       from generate_series(1,2) u cross join generate_series(1,5) i;
   `);
-  for (let i = 0; i < 2; i++) await db.exec("begin;\n" + migration + "\n" + latestApply + "\ncommit;");
+  for (let i = 0; i < 2; i++) await db.exec("begin;\n" + migration + "\n" + latestApply + "\n" + priority + "\n" + report + "\ncommit;");
   const start = await sql("date_trunc('month',now() at time zone 'America/Sao_Paulo')::date::text");
   const draft = { patient: "81", business: "100", approved: start, name: "Paciente de teste", cents: 30001 };
   const rows = [
@@ -136,6 +138,40 @@ try {
   assert.equal((await find("93")).checkout_cents, 0);
   assert.equal((await find("94")).checkout_cents, 0);
   assert.equal((await find("94")).notes, null);
+  // Reconcile a named export without assigning the legacy header to an unrelated estimate.
+  const salt = randomBytes(10).toString("hex");
+  const line = (name) => {
+    const k = createHash("sha256").update(salt + name).digest("hex");
+    return { posted: start, paid: start, full_key: k, short_key: k };
+  };
+  const ingest = input => sql("private.import_checkout_report($1,$2,$3,$4)", [unit, start, salt, JSON.stringify(input)]);
+  const entries = [line("teste"),line("antigo")];
+  await denied(ingest(entries));
+  await admin(`begin;
+    alter table clinicorp_payment_snapshot add patient_name text;
+    update clinicorp_payment_snapshot set posting_day='${start}', patient_name='TÉSTE',
+      raw=raw||jsonb_build_object('TotalPostAmount',300.01,'CheckOutDate','${start}T14:00:00Z')
+      where unit_id=1 and clinicorp_payment_id='11';
+    insert into clinicorp_payment_snapshot(unit_id,clinicorp_payment_id,clinicorp_patient_id,patient_name,
+      due_date,amount,posting_day,raw) values (1,'999','72','ANTIGO',current_date,10,'${start}',
+      jsonb_build_object('ReceiverBusinessId',100,'PaymentHeaderId',415,'TotalPostAmount',100,
+        'CheckOutDate','${start}T14:00:00Z','PaymentHeader',jsonb_build_object('IsPartialPayment','X',
+          'PartialPayment','X','PartialPaymentHeaderId',415)));
+    savepoint incomplete;`);
+  await invalid(ingest([entries[0],line("inexistente")]));
+  await db.exec("rollback to incomplete;");
+  await invalid(ingest([entries[0],entries[0]]));
+  await db.exec("rollback to incomplete;");
+  assert.deepEqual(await ingest(entries), {linked:1,legacy:1,written:2});
+  assert.deepEqual(await ingest(entries), {linked:1,legacy:1,written:0});
+  await login(1);
+  const tagged = (await page()).items.filter(x=>x.report_on===start);
+  assert.equal(tagged.length, 2);
+  assert.equal(tagged.filter(x=>!x.estimate_found).length, 1);
+  assert.ok(tagged.every(x=>x.stage==="open" && x.posted_on===start && x.paid_on===start));
+  assert.equal(tagged.find(x=>!x.estimate_found).notes,null);
+  await admin("rollback;");
+  await login(1);
   await invalid(record(partial, "contract", "paid"));
   await invalid(record(partial, "notes", "changed"));
   await login(2);

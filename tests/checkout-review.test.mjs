@@ -8,6 +8,7 @@ const sorocaba = { code: "sorocaba", name: "Sorocaba", since: null, updated_at: 
 function item(overrides = {}) {
   return {
     id: randomUUID(), unit_code: salto.code, unit_name: salto.name, patient_name: "Teste Á", approved_on: "2026-11-19",
+    report_on: null, posted_on: null, paid_on: null, estimate_found: true,
     treatment_id: "9123456789123456", amount_cents: 24500, checkout_cents: 0, notes: null, contract: "unknown",
     nezva_signed: null, nezva_at: null, stage: "review", revision: 0, ...overrides,
   };
@@ -56,9 +57,29 @@ test("descarta resposta incompleta, repetida, de outra unidade ou com alteraçã
     { items: [] }, { items: [rows[0]] }, { items: [item({ unit_code: sorocaba.code })] },
     { items: [item()], units: [sorocaba] }, { items: [item()], total: 252 },
     { items: [item()], units: [{ ...salto, updated_at: "2026-12-23T12:35:00Z" }] },
+    { items: [item({ paid_on: "2026-02-31" })] }, { items: [item({ estimate_found: null })] },
     { items: [item({ amount_cents: 0.22 })] }, { items: [item({ stage: "paid" })] },
   ]) {
     await assert.rejects(readCheckoutPages("salto", async (_, offset) => offset ? { ...page, ...invalid } : page));
   }
   await assert.rejects(readCheckoutPages("sorocaba", async () => ({ items: [], units: [salto], total: 0 })));
+});
+
+test("mantém a situação conferida do relatório e distingue observação indisponível de um campo vazio", async () => {
+  const report = { report_on: "2026-12-23", posted_on: "2026-11-19", paid_on: "2026-11-20" };
+  const missing = item({ ...report, treatment_id: "interno", estimate_found: false, stage: "open" });
+  const matched = item({ ...report, paid_on: null, stage: "open" });
+  const toReview = item({ ...report, stage: "review" });
+  const closed = item({ ...report, stage: "closed", notes: "  anotação  " });
+  const items = [missing, matched, toReview, closed];
+  const page = await readCheckoutPages("salto", async () => ({ items, units: [salto], total: items.length }));
+  const groups = (filters = {}) => filterCheckouts(page.items, { ...emptyFilters, ...filters });
+  assert.deepEqual(groups().open, [missing, matched]);
+  assert.deepEqual(groups().review, [toReview]);
+  assert.deepEqual(groups().closed, [{ ...closed, notes: "anotação" }]);
+  assert.deepEqual(groups({ notes: "unavailable", month: "2026-11" }).open, [missing]);
+  assert.deepEqual(groups({ notes: "no" }).open, [matched]);
+  assert.deepEqual(groups({ notes: "yes" }).open, []);
+  assert.deepEqual(groups({ search: "interno" }).open, []);
+  assert.deepEqual(groups({ month: "2026-12" }).open, []);
 });

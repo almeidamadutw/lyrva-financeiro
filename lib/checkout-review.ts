@@ -7,8 +7,8 @@ export const contractLabels = {
 } as const;
 
 export const stageLabels = {
-  review: "Para conferir",
   open: "Em aberto",
+  review: "Para conferir",
   closed: "Concluídos",
 } as const;
 
@@ -26,6 +26,10 @@ const pageSchema = z.object({
     unit_name: text,
     patient_name: text,
     approved_on: z.string().date(),
+    report_on: z.string().date().nullable(),
+    posted_on: z.string().date().nullable(),
+    paid_on: z.string().date().nullable(),
+    estimate_found: z.boolean(),
     treatment_id: text,
     amount_cents: count,
     checkout_cents: count,
@@ -72,6 +76,13 @@ export async function readCheckoutPages(unit: string, fetchPage: (code: string |
   }
 }
 
+export const noteLabels = { yes: "Com observação", no: "Sem observação", unavailable: "Observação indisponível" } as const;
+
+export function noteState(row: Checkout) {
+  if (!row.estimate_found) return "unavailable";
+  return row.notes?.trim() ? "yes" : "no";
+}
+
 export const emptyFilters = { search: "", month: "", notes: "", contract: "" };
 const normalize = (value: string) => value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -81,8 +92,8 @@ export function filterCheckouts(rows: Checkout[], filters: typeof emptyFilters) 
   for (const row of rows) {
     if (filters.month && row.approved_on.slice(0, 7) !== filters.month) continue;
     if (filters.contract && row.contract !== filters.contract) continue;
-    if (filters.notes && (filters.notes === "yes") !== Boolean(row.notes?.trim())) continue;
-    if (search && !normalize(row.patient_name).includes(search) && !row.treatment_id.includes(search)) continue;
+    if (filters.notes && filters.notes !== noteState(row)) continue;
+    if (search && !normalize(row.patient_name).includes(search) && !(row.estimate_found && row.treatment_id.includes(search))) continue;
     grouped[row.stage].push(row);
   }
   return grouped;
