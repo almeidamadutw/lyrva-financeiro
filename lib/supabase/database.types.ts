@@ -2184,6 +2184,25 @@ export type Database = {
           patient_contact_outcome: string | null
         }[]
       }
+      get_collection_followup: {
+        Args: { p_case_ids: number[] }
+        Returns: {
+          collection_case_id: number
+          latest_interaction: Json | null
+          last_action_outcome: string | null
+          last_action_next_at: string | null
+          has_patient_contact: boolean
+          patient_contact_outcome: string | null
+          last_collection: {
+            id: number
+            collection_case_id: number
+            performed_by: string
+            channel: string
+            outcome: string
+            occurred_at: string
+          } | null
+        }[]
+      }
       get_clinicorp_collection_reconciliation: {
         Args: { p_unit_code: string | null; p_date_from: string | null; p_date_to: string | null; p_month: number | null; p_year: number | null }
         Returns: Json

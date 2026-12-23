@@ -1,4 +1,5 @@
 import { createMonthlyBeta } from "./monthly-beta.ts";
+import { contactChannels } from "../collection-followup.ts";
 import type { CollectionPortfolioRow } from "./database.types";
 import type { Termination } from "../patient-terminations";
 import type { AgreementChange, Renegotiation } from "../renegotiations";
@@ -11,6 +12,52 @@ type Row = Record<string, unknown>;
 const localDay = (delta = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" })
   .format(new Date(Date.now() + delta * 86400000));
 const unavailable = () => Response.json({ message: "Operação indisponível no modo beta." }, { status: 403 });
+
+const channels = Object.keys(contactChannels);
+const attempts = ["contact", "no_contact", "negotiation", "promise", "payment_reported", "payment"];
+type Interaction = {
+  collection_case_id: number; id: number; channel: string; performed_by: string | null;
+  occurred_at: string; notes: string; outcome: string; next_action_at: string | null;
+};
+const active = (row: CollectionPortfolioRow) => !["closed", "paid"].includes(row.status);
+const siblings = (a: CollectionPortfolioRow, b: CollectionPortfolioRow) =>
+  a.unit_id === b.unit_id && a.patient_id === b.patient_id;
+
+// Match private.add_business_days for the demo's D+3 contact window.
+function eligibleDay(due: string) {
+  const day = new Date(due + "T00:00:00Z");
+  for (let remaining = 3; remaining;) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) remaining--;
+  }
+  return day.toISOString().slice(0, 10);
+}
+
+function exampleCases(today: string, stamp: string): CollectionPortfolioRow[] {
+  return units.flatMap(u => {
+    const prefix = u.id * 10;
+    const group = (start: number, patient: number, label: string, delays: number[], first = 1) =>
+      delays.map((delay, i) => {
+        const due = localDay(-delay), eligible = eligibleDay(due);
+        return {
+          id: start + i, unit_id: u.id, unit_name: u.name, unit_code: u.code,
+          patient_id: patient, patient_name: "Paciente Beta " + label, phone: null,
+          installment_id: start + i, installment_number: first + i, open_amount: 150,
+          due_date: due, eligible_at: eligible, is_eligible: eligible <= today, overdue_count: delays.length,
+          status: "pending_contact", installment_status: "open", source_verified_at: stamp, updated_at: stamp,
+          responsible_user_id: null, responsible_name: "Equipe Beta", next_action_at: null, notes: null, protested_at: null,
+        };
+      });
+    return [
+      ...group(prefix + 1, prefix + 1, u.id + "A", [10]),
+      ...group(prefix + 2, prefix + 2, u.id + "B", [20, 30], 2),
+      // The same fictional patient at both clinics tests isolation by unit.
+      ...group(100 + prefix, 100, "C", [70, 40, 10]),
+      ...group(200 + prefix, prefix + 4, u.id + "D", [91, 61, 31, 1]),
+      ...group(300 + prefix, prefix + 5, u.id + "E", [1]),
+    ];
+  }).sort((a,b) => a.id - b.id);
+}
 
 // A new instance lives for one preview document. There is no network fallback
 // and no production key. Unknown operations fail instead of simulating success.
@@ -29,16 +76,44 @@ export function createBetaFetch(): typeof fetch {
     amount_cents: 50000, checkout_cents: 15000, notes: "Exemplo de pagamento parcial",
     contract: "unknown", nezva_signed: null, nezva_at: null, stage: "open", revision: 1,
   }));
-  const cases: CollectionPortfolioRow[] = units.flatMap(u => [1, 2, 3].map(i => ({
-    id: u.id * 10 + i, unit_id: u.id, unit_name: u.name, unit_code: u.code,
-    patient_id: u.id * 10 + Math.min(i, 2), patient_name: "Paciente Beta " + u.id + (i === 1 ? "A" : "B"),
-    phone: null, installment_id: u.id * 10 + i, installment_number: i, open_amount: 150,
-    due_date: localDay(-10 * i), eligible_at: localDay(-10 * i + 5), is_eligible: true, overdue_count: i === 1 ? 1 : 2,
-    status: "pending_contact", installment_status: "open", source_verified_at: stamp, updated_at: stamp,
-    responsible_user_id: null, responsible_name: "Equipe Beta", next_action_at: null, notes: null, protested_at: null,
-  })));
+  const cases = exampleCases(today, stamp);
   const terminations = new Map<string, Termination>();
-  const contacts: Row[] = [];
+  const contacts: Interaction[] = [];
+  function register(item: CollectionPortfolioRow, channel: string, outcome: string, notes: string, next: string | null) {
+    const occurred_at = new Date().toISOString();
+    const next_action_at = ["payment", "renegotiated"].includes(outcome) ? null : next;
+    contacts.unshift({ id: contacts.length + 1, collection_case_id: item.id, occurred_at, notes, next_action_at,
+      outcome: outcome === "payment" ? "payment_reported" : outcome, channel, performed_by: channel === "system" && outcome!=="protest" ? null : "beta" });
+    item.updated_at = occurred_at;
+    item.next_action_at = next_action_at;
+    item.status = outcome === "protest" ? "protested" : outcome === "renegotiated" ? "closed"
+      : ["promise", "payment"].includes(outcome) ? "promise" : outcome === "no_contact" ? "pending_contact" : "negotiating";
+    if (outcome === "protest") item.protested_at ??= occurred_at;
+    return contacts.length;
+  }
+
+  function context(item: CollectionPortfolioRow, followup: boolean) {
+    // History is newest first. Only the patient's stage crosses open bills at the same clinic.
+    const ids = new Set(cases.filter(r => siblings(item, r) && active(r) && r.is_eligible).map(r => r.id));
+    const own = contacts.filter(c => c.collection_case_id === item.id);
+    const actions = contacts.filter(c => ids.has(c.collection_case_id) &&
+      (c.outcome !== "note" || (!followup && c.channel !== "system")));
+    const action = actions.find(c => c.collection_case_id === item.id);
+    const patient = actions[0];
+    const hasContact = !!patient || cases.some(r => ids.has(r.id) && r.status !== "pending_contact");
+    const protested = cases.some(r => r.id === patient?.collection_case_id && r.status === "protested");
+    const data = {
+      collection_case_id: item.id, latest_interaction: own[0] ?? null, has_patient_contact: hasContact,
+      last_action_outcome: action?.outcome ?? null, last_action_next_at: action?.next_action_at ?? null,
+      patient_contact_outcome: protested ? null : patient?.outcome ?? null,
+    };
+    if (!followup) return data;
+    const last = own.find(c => c.performed_by && channels.includes(c.channel) && attempts.includes(c.outcome));
+    return { ...data, last_collection: last ? {
+      id: last.id, collection_case_id: last.collection_case_id, performed_by: last.performed_by,
+      channel: last.channel, outcome: last.outcome, occurred_at: last.occurred_at,
+    } : null };
+  }
   const notices: Row[] = [];
   const agreements = new Map<string, Renegotiation>();
   const sent = new Map<number,string>();
@@ -183,29 +258,48 @@ export function createBetaFetch(): typeof fetch {
           settlement_state: "open", plan_amount: row.planAmountCents / 100 });
         return Response.json([{ error_count: 0 }]);
       }
-      case "get_collection_portfolio_page":
-        return Response.json(cases.filter(r => inUnit(r) && r.status !== "closed" && (r.overdue_count === 1) === (args.p_portfolio === "one")));
-      case "get_collection_contact_context":
-        return Response.json(args.p_case_ids.map((id: number) => {
-          const c = contacts.find(r => r.collection_case_id === id);
-          return { collection_case_id: id, latest_interaction: c ?? null, has_patient_contact: Boolean(c),
-            last_action_outcome: c?.outcome, last_action_next_at: c?.next_action_at, patient_contact_outcome: c?.outcome };
-        }));
-      case "get_clinicorp_case_verification":
-        return Response.json({ state: "ready", open_amount: 150, due_date: cases.find(r => r.id === args.p_case_id)?.due_date, valid_for_ms: 300000 });
-      case "register_collection_interaction":
-        contacts.unshift({ id: contacts.length + 1, collection_case_id: args.p_case_id, occurred_at: new Date().toISOString(),
-          notes: args.p_notes, next_action_at: args.p_next_action_at, outcome: args.p_outcome, channel: "call", performed_by: "beta" });
-        return Response.json(contacts.length);
+      case "get_collection_portfolio_page": {
+        if (!["one", "multiple"].includes(args.p_portfolio)) return unavailable();
+        const open = cases.filter(r => active(r) && (args.p_unit_code === "todas" || inUnit(r)));
+        const rows = open.map(r => ({ ...r, overdue_count: open.filter(s => siblings(r, s)).length }));
+        return Response.json(rows.filter(r => r.id > (args.p_after_id ?? 0) &&
+          (r.overdue_count === 1) === (args.p_portfolio === "one")).slice(0, Math.min(300, Math.max(1, args.p_limit ?? 300))));
+      }
+      case "get_collection_followup":
+      case "get_collection_contact_context": {
+        const followup = name === "get_collection_followup";
+        if (!Array.isArray(args.p_case_ids) ||
+          (followup && (args.p_case_ids.length > 500 || args.p_case_ids.some(Array.isArray)))) {
+          return Response.json({ code: "22023", message: "Consulte até 500 boletos por vez." }, { status: 400 });
+        }
+        const requested = new Set(args.p_case_ids.slice(0, 500));
+        return Response.json(cases.filter(r => inUnit(r) && requested.has(r.id) && (!followup || (active(r) && r.is_eligible)))
+          .map(r => context(r, followup)));
+      }
+      case "get_clinicorp_case_verification": {
+        const item = cases.find(r => inUnit(r) && r.id === args.p_case_id);
+        if (!item) return unavailable();
+        if (!active(item)) return Response.json({ state: "closed" });
+        return Response.json({ state: "ready", open_amount: item.open_amount, due_date: item.due_date, valid_for_ms: 300000 });
+      }
+      case "register_collection_interaction": {
+        const item = cases.find(r => inUnit(r) && r.id === args.p_case_id);
+        const channel = args.p_channel === undefined ? "call" : args.p_channel;
+        if (!item?.is_eligible || !active(item) || !(channels.includes(channel) || (channel==="system" && args.p_outcome==="protest")) ||
+            !["contact", "no_contact", "promise", "negotiation", "payment", "note", "protest", "renegotiated"].includes(args.p_outcome)
+            || typeof args.p_notes !== "string" || args.p_notes.trim().length < 2) return unavailable();
+        return Response.json(register(item, channel, args.p_outcome, args.p_notes.trim(), args.p_next_action_at ?? null));
+      }
       case "get_collection_notices": return Response.json(notices.filter(inUnit));
       case "record_collection_notice": {
-        const item = cases.find(c => c.id === args.p_case_id);
-        if (!item) return unavailable();
+        const item = cases.find(c => inUnit(c) && c.id === args.p_case_id);
+        if (!item?.is_eligible || !active(item)) return unavailable();
+        if (args.p_kind === "protested") register(item, "system", "protest", args.p_note ?? "Protesto confirmado.", null);
         notices.push({ id: notices.length + 1, unit_id: item.unit_id, case_id: item.id, patient_id: item.patient_id,
           author: "Equipe Beta", occurred_at: stamp, kind: args.p_kind, note: args.p_note, channel: args.p_channel });
         return Response.json(notices.length);
       }
-      case "get_renegotiation_alerts": return Response.json({ late: 0 });
+      case "get_renegotiation_alerts": return Response.json({ late: 0, cases: {} });
       case "get_renegotiations": return Response.json({ rows: [...agreements.values()].filter(a => a.revision > 0 && selected.some(u => u.code === a.unitCode)), today });
       case "get_renegotiation": {
         const item = cases.find(c => "c:" + c.id === args.p_id);
@@ -215,8 +309,8 @@ export function createBetaFetch(): typeof fetch {
           unitCode: item.unit_code!, responsible: "Equipe Beta", day: today, promised: null, original: 150, count: 1,
           offered: null, received: 0, status: "negotiating", late: 0, review: false, reason: null, parts: [], canEdit: true,
         };
-        const choices = cases.filter(r => r.patient_id === item.patient_id).map(r => ({
-          id: String(r.id), caseId: r.id, amount: 150, due: r.due_date, paidDay: null, state: "open", blocked: false,
+        const choices = cases.filter(r => siblings(item, r) && active(r)).map(r => ({
+          id: String(r.id), caseId: r.id, amount: Number(r.open_amount), due: r.due_date, paidDay: null, state: "open", blocked: false,
         }));
         agreements.set(row.id,row);
         return Response.json({ row, choices, originals: choices.filter(c => c.caseId === item.id), events: [], today });
@@ -225,6 +319,14 @@ export function createBetaFetch(): typeof fetch {
         const row = agreements.get(args.p_id);
         const change: AgreementChange = args.p_change;
         if (!row || (change.action !== "contact" && change.action !== "close")) return unavailable();
+        if (change.action === "contact") {
+          const item = cases.find(c => "c:" + c.id === row.id && inUnit(c));
+          const channel = change.channel === undefined ? "call" : change.channel;
+          if (!item?.is_eligible || !active(item) || !channels.includes(channel) ||
+            typeof change.note !== "string" || change.note.trim().length < 3 ||
+            (change.originals && (change.originals.length !== 1 || change.originals[0] !== String(item.id)))) return unavailable();
+          register(item, channel, "negotiation", change.note.trim(), null);
+        }
         row.revision++;
         row.offered = change.offered ?? row.offered;
         row.promised = change.promised ?? row.promised;
@@ -235,13 +337,27 @@ export function createBetaFetch(): typeof fetch {
         return Response.json(row.id);
       }
       case "get_collection_analytics": {
-        const count = selected.length * 3;
-        return Response.json({ period: { from: args.p_date_from, to: args.p_date_to }, generatedAt: stamp,
-          pending: { amount: 150 * count, count, unverifiedCount: 0, oldestVerifiedAt: stamp },
+        const from = args.p_date_from ?? today.slice(0, 8) + "01", to = args.p_date_to ?? today;
+        const pending = cases.filter(r => inUnit(r) && active(r) && r.is_eligible && r.due_date >= from && r.due_date <= to);
+        const amount = (rows: CollectionPortfolioRow[]) => rows.reduce((sum, r) => sum + Number(r.open_amount), 0);
+        const aging = ["Até 30 dias", "31 a 60 dias", "61 a 90 dias", "Mais de 90 dias"].map((label, bucket) => {
+          const rows = pending.filter(r => r.due_date < localDay(-30 * bucket) &&
+            (bucket === 3 || r.due_date >= localDay(-30 * (bucket + 1))));
+          return { label, count: rows.length, amount: amount(rows) };
+        });
+        const monthly = [];
+        const cursor = new Date(from.slice(0, 7) + "-01T00:00:00Z");
+        while (Number.isFinite(cursor.getTime()) && cursor.toISOString().slice(0, 10) <= to && monthly.length < 12) {
+          const month = cursor.toISOString().slice(0, 7);
+          const bills = pending.filter(r => r.due_date.startsWith(month));
+          monthly.push({ month, pending: amount(bills), pendingCount: bills.length, renegotiated: 0,
+            renegotiatedCount: 0, received: 0, receivedCount: 0 });
+          cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        }
+        return Response.json({ period: { from, to }, generatedAt: stamp, monthly, aging,
+          pending: { amount: amount(pending), count: pending.length, unverifiedCount: 0, oldestVerifiedAt: pending.length ? stamp : null },
           renegotiated: { amount: 0, count: 0, historicalCount: 0 }, received: { amount: 0, count: 0, unverifiedCount: 0 },
-          monthly: [{ month: args.p_date_to.slice(0,7), pending: 150 * count, pendingCount: count,
-            renegotiated: 0, renegotiatedCount: 0, received: 0, receivedCount: 0 }],
-          aging: [{ label: "Até 30 dias", amount: count * 150, count }] });
+        });
       }
       case "get_fiscal_paid_boleto_queue":
         return Response.json(selected.map(u => ({

@@ -31,10 +31,12 @@ Na [rotina diária](lembretes-vencimento.md#telefone-do-boleto), quando o WhatsA
 ## 3. Cobrança e negociação
 
 1. Selecione a unidade. Abra **Régua de cobrança** para um vencido ou **Renegociações → Para renegociar** para dois ou mais.
-2. Em **Carteira**, busque o nome ou filtre o vencimento. Em **Para renegociar**, use **Exatamente 2 vencidos** ou filtre por **Carta de AR e protesto**. **Limpar** restaura a carteira atual com todos os meses.
-3. Confira o saldo geral e o subtotal da seleção. Em **Primeiro contato**, escolha **Negociar** na régua ou expanda o paciente e selecione **Abrir ficha** em renegociações.
-4. Aguarde a conferência do boleto e registre o resultado. Acompanhe retornos em **Hoje** e pagamentos combinados em **Promessas**. Se não conseguir contato, consulte o [fluxo de AR e protesto](renegociacoes.md#carta-de-ar-e-protesto).
-5. Após uma baixa confirmada, atualize a carteira. Se restar um vencido, ele aparece na régua. Sem vencidos, o paciente sai das duas listas daquela unidade.
+2. Em **Carteira**, busque o nome ou filtre o vencimento. Em **Para renegociar**, filtre por **Exatamente 2 vencidos**, **Exatamente 3 vencidos** ou **4 ou mais vencidos**. Para localizar uma notificação, use **Carta de AR e protesto**. **Limpar** restaura a carteira atual com todos os meses.
+3. Abra [Filtros de cobrança](04-funcionalidades.md#filtros-de-cobrança). Para organizar o dia, selecione a responsável, o intervalo de atraso e o saldo mínimo. Em **Para renegociar**, escolha entre o total do paciente na unidade e o valor de cada boleto. Confira o subtotal da seleção e o saldo de toda a carteira.
+4. Em [Ações até hoje](04-funcionalidades.md#ações-até-hoje), confira o histórico, a última cobrança e a próxima ação. Para localizar alguém sem tentativa registrada no título, use **Sem cobrança**. Se constar contato em outro boleto, verifique o histórico do paciente na mesma unidade antes de abordar novamente.
+5. Escolha **Negociar** na régua ou expanda o paciente e selecione **Abrir ficha** em renegociações. Aguarde a conferência do boleto. Após a tentativa, escolha **Ligação**, **WhatsApp**, **E-mail** ou **Presencial** conforme o canal usado. Selecione o resultado, anote o ocorrido e informe a data combinada quando houver. A promessa de pagamento exige uma data. Clique em **Registrar** e confira o canal e o resultado no histórico.
+6. Acompanhe quem aguarda resposta em **Hoje** e pagamentos combinados em **Promessas**. Para conferir envios e respostas de uma notificação, consulte o [fluxo de AR e protesto](renegociacoes.md#carta-de-ar-e-protesto). Para exportar a seleção, clique em [Baixar PDF](04-funcionalidades.md#baixar-relatórios-financeiros).
+7. Após uma baixa confirmada, atualize a carteira. Se restar um vencido, ele aparece na régua. Sem vencidos, o paciente sai das duas listas daquela unidade.
 
 ### Consultar quem voltou a pagar
 

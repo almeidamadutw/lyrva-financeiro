@@ -36,6 +36,21 @@ A [migração de AR e protesto](../supabase/migrations/20261223125016_collection
 
 `get_collection_notices` retorna os eventos da carteira de dois ou mais vencidos. Cada registro de AR acompanha as dívidas abrangidas enquanto alguma delas continuar aberta na unidade. O protesto acompanha um único boleto. A confirmação grava o evento e a interação de cobrança na mesma transação.
 
+### Acompanhamento das cobranças
+
+A [consulta de acompanhamento](../supabase/migrations/20261223185723_collection_followup.sql) recebe até 500 identificadores de casos por chamada a `get_collection_followup`. A função privada confere perfil, vínculo, unidade ativa, origem Clinicorp, plano, boleto, saldo em aberto e liberação para contato. As datas seguem o horário de São Paulo. A consulta mantém os boletos do mesmo paciente em unidades diferentes separados.
+
+| Campo | Uso |
+| --- | --- |
+| `latest_interaction` | Último registro do boleto, inclusive uma anotação. |
+| `last_action_outcome` e `last_action_next_at` | Resultado e data da última ação, ignorando anotações posteriores para preservar uma promessa ou um pagamento informado. |
+| `last_collection` | Última tentativa com autoria e canal de atendimento, com identificadores, data e resultado, sem texto da conversa. |
+| `has_patient_contact` e `patient_contact_outcome` | Contexto dos outros boletos liberados do paciente na mesma unidade, inclusive fora do lote consultado. O contexto permite acompanhar a etapa sem copiar a data, o canal ou a promessa de outro título. |
+
+A última tentativa considera contato, tentativa sem resposta, negociação, promessa e informação de pagamento. Eventos do sistema, observações, conclusão de acordo e protesto ficam fora desse indicador. Para novos atendimentos, a ficha grava o canal escolhido em `register_collection_interaction`. O filtro lê o canal gravado. Uma [atualização na gravação de renegociações](../supabase/migrations/20261223185724_renegotiation_channel.sql) permite que a opção [Registrar contato](renegociacoes.md#como-registrar-um-acordo) do editor de acordos também informe o canal. Versões anteriores do aplicativo que omitem o canal mantêm o padrão de ligação. O histórico antigo permanece intacto.
+
+A [contagem por canal do Hub](../supabase/migrations/20261223185726_collection_metrics.sql) preserva os rótulos das interações existentes. A tabela privada `lyvra_metrics.collection_cutoff` registra o maior identificador encontrado na primeira aplicação. Acima dele, tentativas e contatos usam o canal gravado. Versões antigas ainda abertas podem gravar o padrão de ligação. A contagem de um protesto manual com autoria exclui o registro duplicado do fluxo de AR. O Hub recebe totais por pessoa, dia, unidade e ação.
+
 ## Pagamentos após renegociação
 
 A [migração de acompanhamento](../supabase/migrations/20261222163300_renegotiation_tracking.sql) guarda acordos, reservas de títulos, cronogramas e eventos no esquema privado. As consultas públicas usam a sessão da unidade para ler as baixas pelo ID do título e paciente, com controle de versão nas gravações. O [histórico](../supabase/migrations/20261222163646_renegotiation_history.sql) reúne indícios por unidade, paciente e dia. O processamento é independente da sincronização financeira e não escreve no Clinicorp. Consulte [as regras da aba](renegociacoes.md).

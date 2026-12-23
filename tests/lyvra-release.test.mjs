@@ -116,7 +116,7 @@ test("separates Duda and Daiane by total overdue boletos, not only the selected 
   assert.match(renegotiations, /<CollectionsJourney .*portfolio="multiple"/);
   assert.match(renegotiations, /Acordos e histórico/);
   assert.match(collections, /p_portfolio: portfolio/);
-  assert.match(collections, /collectionOwner: overdueCount === 1 \? "Duda" : "Daiane"/);
+  assert.match(collections, /owner: row\.responsible_user_id \? row\.responsible_name \|\| "Equipe" : overdueCount === 1 \? "Duda" : "Daiane"/);
   assert.match(collections, /overdueFilter === "two" && patient\.overdueCount !== 2/);
   assert.match(collections, /queueRows\.filter\(row => row\.is_eligible\)/);
   assert.match(collections, /get_collection_notices/);
@@ -261,7 +261,9 @@ test("shows the date of the latest collection contact in the queue", async () =>
 
   assert.match(collections, /const contactDate = /);
   assert.match(collections, /date: contactDate\(latestInteraction\.occurred_at\)/);
-  assert.match(collections, /Último contato \{patient\.lastInteraction\.date\}:/);
+  assert.match(collections, /const last=contact\?\.last_collection/);
+  assert.match(collections, /dateTime\(last\.occurred_at\),channelLabels\[last\.channel\]/);
+  assert.match(collections, /Última cobrança · \{patient\.lastCharge\}/);
 });
 
 test("shows the latest collection conversation and who registered it", async () => {
@@ -271,7 +273,7 @@ test("shows the latest collection conversation and who registered it", async () 
   assert.match(collections, /const latestInteraction = contact\?\.latest_interaction/);
   assert.match(collections, /lastInteraction: latestInteraction/);
   assert.match(collections, /patient\.lastInteraction\.label} · \{patient\.lastInteraction\.author/);
-  assert.match(collections, /Último contato \{patient\.lastInteraction\.date\}:/);
+  assert.match(collections, /Último registro \{patient\.lastInteraction\.date\} ·/);
 });
 
 test("scopes settlement and operational blocking to the patient unit", async () => {

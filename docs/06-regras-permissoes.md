@@ -20,6 +20,24 @@ O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é
 - Cancelados, quitados e status externos conflitantes exigem conferência e não cobrança automática.
 - Um título pago cancela tarefas futuras de cobrança e lembrete daquele título.
 
+### Prazos e próxima ação
+
+O primeiro contato respeita a data de liberação registrada no caso, em **D+3 dias úteis**. Os demais prazos usam dias corridos a partir do vencimento, sempre respeitando a data de liberação. O relógio segue São Paulo. A [fila de ações](04-funcionalidades.md#ações-até-hoje) orienta a equipe. Nenhuma dessas sugestões envia mensagem ou carta, registra contato, cria acordo ou encaminha um boleto a protesto.
+
+| Prazo | Orientação interna |
+| --- | --- |
+| D+3 úteis | Iniciar a primeira cobrança. |
+| D+7 | Retomar a cobrança ou iniciá-la se ainda faltar a primeira tentativa. |
+| D+15 | Ligar para o paciente. |
+| D+30 | Avaliar a necessidade de notificação formal. |
+| D+45 | Rever a proposta de renegociação. |
+| D+60 | Conferir o histórico e os canais da carta com AR. |
+| D+90 | Revisar a documentação e o contrato com o jurídico. Após 90 dias, acompanhar o caso individualmente. |
+
+A data combinada de retorno ou promessa prevalece sobre o calendário sugerido. Um pagamento informado aguarda a confirmação no Clinicorp. Um saldo sem conferência, uma negociação, um acordo vinculado, um contato em outro boleto ou uma etapa de AR ou protesto exigem acompanhamento próprio. Confira a situação na ficha. Uma tentativa registrada na faixa atual permite avançar para o próximo prazo quando não houver uma dessas situações.
+
+O filtro de responsável não muda a atribuição do caso nem concede acesso à unidade. A equipe só registra interações nas unidades autorizadas e com o título conferido. Os prazos preservam as condições específicas de [carta de AR e protesto](#carta-de-ar-e-protesto).
+
 ### Carta de AR e protesto
 
 As carteiras exigem conta ativa de membro, gestora ou CEO com vínculo à unidade. Suporte fica fora desse acesso. Para registrar [AR e protesto](renegociacoes.md#carta-de-ar-e-protesto) em **Para renegociar**, o servidor também confere a permissão de cobrança, a existência de pelo menos dois vencidos, o prazo do boleto escolhido e a validação desse título no Clinicorp nos últimos cinco minutos.

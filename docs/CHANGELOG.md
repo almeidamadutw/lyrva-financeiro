@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Acompanhamento e filtros da cobrança
+
+- A [régua e a renegociação](../components/collections-journey-real.tsx) mostram as [ações com prazo até hoje](../lib/collection-followup.ts), os [filtros](../components/collection-followup.tsx), o último registro e a última tentativa. A equipe escolhe o canal também no [editor de acordos](../components/renegotiation-detail.tsx). As sugestões são internas e a liberação segue D+3 úteis.
+- Aplicadas e verificadas as funções de [leitura](../supabase/migrations/20261223185723_collection_followup.sql), [canal dos acordos](../supabase/migrations/20261223185724_renegotiation_channel.sql) e [métricas](../supabase/migrations/20261223185726_collection_metrics.sql). A nova leitura recusou a chamada sem identidade. A publicação preserva o histórico e as permissões. Não houve envio a pacientes.
+- Passaram os 181 testes Node, o TypeScript, o ESLint dos arquivos alterados, as compilações Vinext e Next.js e os testes PostgreSQL isolados de carteiras, [acompanhamento](../tests/run-collection-followup.mjs), AR, acordos e [métricas](../tests/run-hub-team-metrics.mjs). Em Chromium com dados fictícios do beta, conferi a seleção em quatro larguras de tela, o registro de WhatsApp, o histórico, os limites de valor por paciente e por boleto, a faixa de 90 dias e os PDFs de ambas as carteiras.
+
 ## 2026-12-23 — Receita automática nas duas unidades
 
 - O [serviço de checkouts](../supabase/functions/clinicorp-checkout-sync/production.mjs) separa os procedimentos executados durante a consulta aos orçamentos aprovados. O [registro privado](../supabase/migrations/20261223182914_clinicorp_production.sql) substitui a lista por orçamento e mantém as rotinas de autorização, revisão e sincronização. A [apuração](../supabase/migrations/20261223183555_automatic_revenue.sql) agrupa pelo mês de execução em São Paulo e considera os preços com desconto.

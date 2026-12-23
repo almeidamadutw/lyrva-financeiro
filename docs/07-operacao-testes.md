@@ -176,6 +176,16 @@ node --test tests/collection-portfolio.test.mjs tests/collection-notices.test.mj
 
 Para reverter, suspenda as gravações de AR e protesto nas funções pública e privada `record_collection_notice`, preserve a tabela e o histórico e restaure uma interface compatível. As regras de transição pertencem à nova rotina de AR e protesto. A função anterior de interação e a importação histórica continuam independentes.
 
+### Validar as ações de cobrança
+
+1. Com as migrações das carteiras, de AR e de [renegociações](#renegociações-e-histórico) instaladas, aplique a [consulta de acompanhamento](../supabase/migrations/20261223185723_collection_followup.sql) e a [gravação do canal no editor de acordos](../supabase/migrations/20261223185724_renegotiation_channel.sql) antes de publicar a interface.
+2. Execute `node --test tests/collection-followup.test.mjs tests/support-beta.test.mjs`. Em banco isolado com o PGlite configurado, execute `node tests/run-collection-followup.mjs` e `node tests/run-renegotiations.mjs`. Verifique a seleção de títulos elegíveis, os limites de 500 e 501 casos por chamada, a restrição por perfil e unidade e a preservação da promessa após uma anotação.
+3. No [beta](04-funcionalidades.md#modo-beta), compare os exemplos de um, dois, três e quatro vencidos. Confira a separação das unidades para o mesmo paciente, o prazo de três dias úteis, os [marcos seguintes](06-regras-permissoes.md#prazos-e-próxima-ação) e o acompanhamento individual após 90 dias. Use dados fictícios para testar uma promessa futura, um retorno vencido, um pagamento informado e uma resposta ao AR. As sugestões devem respeitar o histórico e não gerar envios.
+4. Na carteira e no editor de acordos, confira se o canal escolhido fica salvo no contato. Verifique uma tentativa sem resposta, uma anotação posterior e um acordo fechado. Confira o canal da última tentativa e a autoria no histórico. Verifique se fechar o acordo preserva a data da tentativa anterior.
+5. Compare os filtros de saldo por paciente e por título com vencimentos em meses diferentes. Simule um valor em conferência, limites invertidos e datas de início e fim iguais. Confira a lista, o subtotal e o [PDF](#conferência-dos-relatórios-em-pdf). Verifique as duas opções de limpeza dos filtros. Em produção, limite a validação à leitura autorizada.
+
+Para reverter a atualização da fila, restaure a interface anterior. A consulta anterior de contexto continua disponível e a gravação aceita o formato antigo de contato. Se necessário, revogue a execução de `public.get_collection_followup(bigint[])` e `private.collection_followup(bigint[])` para `authenticated` após a troca da interface. Preserve as interações, os acordos e os registros de AR e protesto.
+
 ## Renegociações e histórico
 
 Aplique [acompanhamento](../supabase/migrations/20261222163300_renegotiation_tracking.sql) antes da interface e depois [histórico](../supabase/migrations/20261222163646_renegotiation_history.sql). Inclua a [consulta dos indícios](../supabase/migrations/20261222165207_renegotiation_review_signals.sql) para habilitar os filtros de baixa e atraso. Em conexão administrativa, execute `select private.ra_import_history()` uma vez para carregar as pistas. A consulta pode ser repetida para buscar novos indícios, preservando decisões anteriores. Ela não roda a cada abertura da aba.
@@ -226,6 +236,8 @@ A exportação é uma referência opcional para conferência pontual. A sincroni
 2. Execute `npm test` e, com o módulo local de PGlite disponível, `node tests/run-hub-team-metrics.mjs`. Para usar o módulo de outro diretório, informe o caminho absoluto em `LYVRA_PGLITE_MODULE`. O [teste em PostgreSQL isolado](../tests/run-hub-team-metrics.mjs) cobre permissões, fuso, intervalo, autoria, unidade e deduplicação.
 3. Valide [a sessão e o isolamento](../tests/support-beta.test.mjs) com conta comum e suporte. Confira as abas, a troca de unidade e a saída. Faça os testes com dados fictícios e confirme que a contagem do Hub ficou igual.
 4. Para reverter, publique primeiro a interface anterior e depois a ponte anterior. Suspenda as consultas do Hub antes de revogar a execução de `public.hub_team_metrics` para `anon`. Preserve o histórico das tarefas.
+
+Ao publicar os canais de cobrança, aplique a [atualização das métricas](../supabase/migrations/20261223185726_collection_metrics.sql) junto com o formulário e recarregue as sessões. Confira a preservação do período anterior, as quatro opções de canal, a primeira tentativa com autoria e a contagem única de protesto no teste isolado. Em caso de reversão, restaure a definição anterior de `lyvra_metrics.daily` e preserve o marco de transição.
 
 ## Validar o fechamento mensal
 

@@ -4,13 +4,14 @@ export type FinanceReport = {
   title: string;
   subtitle: string;
   columns: string[];
+  columnWeights?: number[];
   rows: string[][];
   filename: string;
   summary?: boolean;
   supplement?: { title: string; subtitle: string; rows: string[][] };
 };
 
-export async function downloadFinanceReport({ title, subtitle, columns, rows, filename, summary = false, supplement }: FinanceReport) {
+export async function downloadFinanceReport({ title, subtitle, columns, columnWeights, rows, filename, summary = false, supplement }: FinanceReport) {
   const allRows = [...rows,...(supplement?.rows ?? [])];
   if (!columns.length || allRows.some(row => row.length !== columns.length)) {
     throw new Error("Confira as colunas e as linhas do relatório.");
@@ -68,7 +69,10 @@ export async function downloadFinanceReport({ title, subtitle, columns, rows, fi
   }
 
   const sample = allRows.slice(0, 100);
-  const weights = columns.map((label, i) => {
+  if (columnWeights && (columnWeights.length !== columns.length || columnWeights.some(n => !Number.isFinite(n) || n <= 0))) {
+    throw new Error("Confira as larguras das colunas do relatório.");
+  }
+  const weights = columnWeights ?? columns.map((label, i) => {
     const lengths = sample.map(row => row[i].length).sort((a, b) => a - b);
     return Math.max(8, Math.min(45, Math.max(label.length, lengths[Math.floor(lengths.length * 0.8)] ?? 0)));
   });

@@ -60,7 +60,9 @@ O CRC controla as vendas exclusivamente no AVERA. O serviço do AVERA consulta a
 
 A [Régua de cobrança](../components/collections-journey-real.tsx) e **Para renegociar** compartilham a lista e o editor. Cada tela solicita uma carteira ao banco. O [cálculo de saldos](../lib/collection-portfolio.ts) confere as páginas e agrupa as parcelas por paciente e unidade antes de apresentar os totais.
 
-Em [Renegociações](../components/renegotiations.tsx), **Acordos e histórico** consulta as propostas e os acordos separadamente. A [ficha de AR e protesto](../components/collection-notices.tsx) apresenta as [ações disponíveis](../lib/collection-notices.ts). O [banco](03-dados-integracoes.md#carteiras-e-histórico-de-ar) valida cada transição.
+A [consulta de acompanhamento](03-dados-integracoes.md#acompanhamento-das-cobranças) distingue o último registro da última tentativa humana em cada boleto liberado. A [regra de acompanhamento](../lib/collection-followup.ts) calcula a faixa de atraso e a próxima ação, aplica os filtros e prepara o resumo da seleção para o PDF. A lista e o relatório usam a mesma carteira filtrada. A [tela de filtros e prazos](../components/collection-followup.tsx) apresenta as sugestões calculadas na consulta. Essa leitura não cria tarefas ou disparos.
+
+Em [Renegociações](../components/renegotiations.tsx), **Acordos e histórico** consulta as propostas e os acordos separadamente. O [editor de acordos](../components/renegotiation-detail.tsx) e a ficha da carteira usam as mesmas opções de canal para registrar uma tentativa. A [ficha de AR e protesto](../components/collection-notices.tsx) apresenta as [ações disponíveis](../lib/collection-notices.ts). O [banco](03-dados-integracoes.md#carteiras-e-histórico-de-ar) valida cada transição.
 
 ## Consulta de pacientes
 
