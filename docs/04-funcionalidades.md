@@ -100,7 +100,9 @@ A Central de Suporte permite testar a conexão com o Clinicorp, consultar a amos
 
 ### Acessos e suporte
 
-O link **Falar com suporte** abre um chamado do LYVRA no Hub. Ativação e recuperação de senha também abrem no Hub, com os códigos já enviados pelo e-mail responsável. A equipe abre o LYVRA pelo CEO Club Hub com a própria conta. A área **Diárias** segue disponível às contas com liberação por unidade.
+No LYVRA aberto pelo CEO Club Hub, o rodapé do menu mostra as iniciais, o nome e a área da pessoa. Ao recolher o menu, ficam as iniciais. Use os controles do Hub para solicitar suporte, voltar à área de trabalho ou sair da conta. A área **Diárias** segue disponível às contas com liberação por unidade.
+
+O componente em modo autônomo conserva **Falar com suporte** e **Sair do LYVRA**. A ativação e a recuperação de senha continuam no Hub. Veja [como conferir a navegação](07-operacao-testes.md#conferir-o-rodapé-do-menu).
 
 ## Distratos de pacientes
 

@@ -2,7 +2,7 @@
 
 import { accessAuth } from "@/lib/access-auth";
 import { financeArea } from "@/supabase/functions/_shared/finance-role";
-import { hubSupportUrl, hubWorkspace, notifyHub } from "@/lib/hub-support";
+import { hubSupportUrl, notifyHub } from "@/lib/hub-support";
 import { invoiceReason } from "@/lib/invoice-reason";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -611,13 +611,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     return null;
   };
 
-  const logout = async () => {
-    if (hubManaged) {
-      await fetch("/api/hub/logout", { method: "POST", cache: "no-store" }).catch(() => {});
-      configureHubAccess(false);
-      if (!notifyHub("workspace")) window.location.replace(hubWorkspace);
-      return;
-    }
+  const logoutStandalone = async () => {
     await getLegacySupabaseBrowserClient().auth.signOut();
     setCurrentUser(null);
     setProfessionalPayAccess(undefined);
@@ -689,11 +683,15 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter className="p-3">
-          <a href={hubSupportUrl("newTicket")} onClick={event => { if (notifyHub("support")) event.preventDefault(); }} className="px-1 text-xs text-white/75 hover:text-white group-data-[collapsible=icon]:hidden">Falar com suporte</a>
+          {!hubManaged && (
+            <a href={hubSupportUrl("newTicket")} onClick={event => { if (notifyHub("support")) event.preventDefault(); }} className="px-1 text-xs text-white/75 hover:text-white group-data-[collapsible=icon]:hidden">Falar com suporte</a>
+          )}
           <div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.045] p-3 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-1">
             <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00BF63] text-xs font-bold text-[#10221f]">{userInitials}</div>
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-medium text-white">{currentUser.name}</p><p className="truncate text-xs text-white/42">{areaLabels[currentUser.operationalArea]}</p></div>
-            <Button onClick={logout} variant="ghost" size="icon-sm" className="rounded-lg text-white/35 hover:bg-white/10 hover:text-white" aria-label={hubManaged ? "Voltar ao CEO Club Hub" : "Sair do LYVRA"}><LogOut /></Button>
+            {!hubManaged && (
+              <Button onClick={logoutStandalone} variant="ghost" size="icon-sm" className="rounded-lg text-white/35 hover:bg-white/10 hover:text-white" aria-label="Sair do LYVRA"><LogOut /></Button>
+            )}
           </div>
         </SidebarFooter>
       </Sidebar>

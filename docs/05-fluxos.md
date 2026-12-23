@@ -6,6 +6,7 @@
 2. Confira a unidade antes de abrir uma tarefa. Ao trocar de unidade, confira também o paciente e o título.
 3. No mesmo menu, escolha [Checkouts](#conferir-checkouts) para conferir lançamentos parciais, **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** ou **Renegociações** para acompanhar atrasos ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
 4. Registre as ações com a conta de quem as executou. Se faltar uma unidade, solicite a conferência do vínculo pelo Hub.
+5. Confira seu nome e sua área no [rodapé do menu do LYVRA](04-funcionalidades.md#acessos-e-suporte). Para abrir um chamado, use a Central de Suporte do Hub e escolha LYVRA. Para trocar de aplicativo ou encerrar a sessão, use o menu do Hub.
 
 ## 1. Conferir pacientes e unidade
 1. Entre com perfil autorizado.

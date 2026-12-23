@@ -135,6 +135,14 @@ Aplique a [migração de provisionamento](../supabase/migrations/20261209145021_
 
 O modo de homologação instala a migração com `private.lyvra_hub_cutover.required = false`. Confira o redirecionamento, a sessão real em um perfil autorizado e suas unidades, a revogação e os fluxos de notas fiscais, recebimentos e cobrança. A desativação das sessões legadas no banco fica pendente enquanto houver contas operacionais sem vínculo aprovado ou serviços dependentes que ainda aceitem sessões legadas. A homologação do acesso independe da rotina de lembretes.
 
+### Conferir o rodapé do menu
+
+1. Abra o LYVRA pelo Hub com uma conta de teste. No computador e no menu lateral do celular, confirme as iniciais, o nome e a área da conta. O rodapé deve ficar sem links ou botões de suporte, retorno e saída. Confira as iniciais com a barra recolhida.
+2. Verifique as rotinas autorizadas e use a navegação do Hub para pedir suporte, voltar à área de trabalho e sair. Mantenha os testes de [entrada e encerramento da sessão](../tests/rendered-html.test.mjs).
+3. Em ambiente isolado, monte o [painel](../components/lyvra-app.tsx) com `hubManaged={false}` e uma sessão simulada. Confira **Falar com suporte** e **Sair do LYVRA**, incluindo o retorno à tela de login. O acesso direto por favorito continua redirecionando ao Hub.
+
+Essa alteração de interface dispensa migração. Para revertê-la, publique a versão anterior do painel.
+
 ## Validar o perfil Financeiro
 
 Em ambiente isolado, use perfis e títulos fictícios e simule os serviços externos. Para a implantação, aplique a migração de compatibilidade de áreas antes de habilitar o novo cadastro pelo Hub. Atualize as funções afetadas e a interface em conjunto.
