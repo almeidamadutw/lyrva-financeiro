@@ -65,3 +65,8 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 - As abas de [despesas, caixa e resultado](04-funcionalidades.md#despesas-gerais) usam os relatórios do Clinicorp. Homologar os totais diários e as categorias com a equipe. Revisar as divergências de entradas e os lançamentos profissionais externos indicados na tela. Conferir se o histórico importado cobre os meses esperados desde janeiro de 2026.
 - O resultado gerencial depende da receita reconhecida pela gestão e das despesas com competência identificada. Conferir os custos ainda ausentes e os pagamentos sem competência. Uma despesa paga depois pode mudar a posição atual de uma competência já fechada. Comparar com a versão salva antes de decidir sobre reabertura.
 - A carteira mostra a posição na data da consulta. O banco preserva as versões que a gestão fechar. Não há reconstrução retroativa dos saldos do último dia de cada mês. A baixa em lote de diárias permanece separada.
+
+## DRE mensal
+
+- Homologar a [DRE gerencial](04-funcionalidades.md#dre-mensal) com a gestão de cada unidade. Conferir a receita reconhecida, os ajustes, o agrupamento das categorias do Clinicorp e os pagamentos sem competência.
+- Validar o [comparativo](05-fluxos.md#comparar-as-unidades-na-dre) e o PDF com sessões reais de uma e duas unidades. Conferir eventuais diferenças entre a posição atual e o histórico antes de reabrir uma competência.

@@ -2110,6 +2110,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      monthly_dre: {
+        Args: { p_month: string }
+        Returns: Json
+      }
       monthly_closing: {
         Args: {
           p_unit_code: string

@@ -17,7 +17,7 @@ const unavailable = () => Response.json({ message: "Operação indisponível no 
 export function createBetaFetch(): typeof fetch {
   const today = localDay();
   const stamp = new Date().toISOString();
-  const monthlyClosing = createMonthlyBeta(stamp);
+  const monthlyClosing = createMonthlyBeta(stamp, units);
   const tasks = units.map(u => ({
     id: u.id, unit_id: u.id, patient_id: u.id, installment_id: u.id, kind: "payment_reminder",
     title: "Conferir boleto de teste", description: u.name, due_at: today + "T09:00:00-03:00",
@@ -95,6 +95,7 @@ export function createBetaFetch(): typeof fetch {
     }
 
     switch (name) {
+      case "monthly_dre":
       case "monthly_closing":
       case "set_month_basis":
         return monthlyClosing(name, args, selected.length === 1 ? selected[0] : undefined, localDay());

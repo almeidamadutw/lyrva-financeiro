@@ -141,3 +141,11 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 3. Informe a receita dos serviços prestados e das demais receitas do mês, descontando cancelamentos e descontos. Use **Usar vendas do Clinicorp** somente se o valor de vendas corresponder à receita reconhecida. Confira o valor preenchido antes de salvar.
 4. Em **Custos adicionais**, inclua apenas o que falta nas despesas da competência. Confira, por exemplo, se folha, impostos e taxas já entraram. Em **Excluir das despesas**, informe o valor das saídas que devem ficar fora do resultado, como retiradas de sócios. Os ajustes mantêm o movimento de caixa original.
 5. Justifique os ajustes sem incluir dados de pacientes. Clique em **Salvar base** e confira o cálculo atualizado. Se outra pessoa tiver salvo uma revisão enquanto o formulário estava aberto, feche a janela, atualize e confira a nova base antes de editar.
+
+## Comparar as unidades na DRE
+
+1. Abra **LYVRA → DRE mensal** ou clique em **Ver DRE atual** no [Fechamento mensal](#conferir-e-fechar-o-mês). Confirme a competência, a data da consulta e os avisos de cada unidade.
+2. Com acesso às duas unidades, use **Comparar**, **Sorocaba** ou **Salto**. Confira o resultado e a [margem consolidada](04-funcionalidades.md#demonstração-do-resultado). Em **Demonstração do resultado**, clique no grupo desejado ou em **Expandir categorias**.
+3. Em **Evolução mensal**, escolha o indicador e o período. Para investigar um gasto, selecione **Gastos por competência** e uma categoria. Toque na barra, passe o mouse ou use as setas do teclado para ver os valores. Selecione um mês anterior e clique em **Ver este mês** para abrir a DRE daquela competência.
+4. Se precisar revisar a base, use **Conferir receita e ajustes** no cartão da unidade. O atalho abre **Lucro líquido** no mês e unidade escolhidos. Siga [Conferir a base do mês](#conferir-a-base-do-mês) e use **Ver DRE atual** para voltar. Se aparecer **Ver fechamento**, confira a versão salva ou as pendências antes de decidir sobre uma correção.
+5. Use **Atualizar** para reler a posição local ou **Baixar PDF** para exportar o [demonstrativo e a evolução](04-funcionalidades.md#evolução-mensal). Para recuperar o relatório de uma versão fechada, use o histórico em **Fechamento mensal**.

@@ -226,3 +226,74 @@ test("divergência do Clinicorp fica visível na prévia e no PDF e impede um re
   assert.match(pdf.supplement.subtitle,/123,45.*bloqueado/);
   assert.ok(pdf.supplement.rows.some(row=>row[1]==="Lucro líquido gerencial" && row[2]==="Pendente"));
 });
+
+const dre = async (app, p_month = "2026-12-01") => {
+  const { data, error } = await app.rpc("monthly_dre", { p_month });
+  assert.equal(error, null);
+  assert.equal(data.month, p_month);
+  assert.equal(data.readAt, new Date().toISOString());
+  return data;
+};
+
+test("a DRE beta compara as duas unidades com os dados do fechamento e os últimos 12 meses de São Paulo", async t => {
+  clock(t);
+  const app = client();
+  const statement = await dre(app);
+  assert.equal(statement.today, "2026-12-23");
+  assert.deepEqual(statement.units.map(unit => unit.code), ["sorocaba", "salto_de_pirapora"]);
+  const periods = availablePeriods().reverse();
+  for (const unit of statement.units) {
+    assert.deepEqual(unit.months.map(row => row.month), periods);
+    for (const row of unit.months) {
+      const { live } = await read(app, { p_unit_code: unit.code, p_month: row.month });
+      const { source, basis, throughDay, checkedAt } = live.finance;
+      assert.deepEqual(row, {
+        month: row.month, throughDay, checkedAt, available: true, failed: false, closed: false,
+        incomeReview: false, excludedAccount: false, partialHistory: false,
+        paidCents: source.outCents, salesCents: source.salesCents,
+        expenseCents: basis.expenseCents, undatedCents: basis.undatedCents,
+        revenueCents: basis.revenueCents, extraCostsCents: basis.extraCostsCents,
+        excludedCents: basis.excludedCents, categories: byCategory(source.expenses),
+      });
+    }
+  }
+  assert.notEqual(statement.units[0].months[0].paidCents, statement.units[1].months[0].paidCents);
+  assert.equal((await dre(app, "2026-01-01")).units[0].months.length, 1);
+  for (const p_month of ["2025-12-01", "2026-00-01", "2026-11-30", "2027-01-01", null]) {
+    assert.equal((await app.rpc("monthly_dre", { p_month })).error.code, "22023");
+  }
+  assert.equal((await app.rpc("monthly_dre", { p_month: "2026-11-01", p_action: "close" })).error.code, "22023");
+  t.mock.timers.setTime(Date.parse("2027-01-01T03:00:00Z"));
+  const next = await dre(app, "2027-01-01");
+  assert.equal(next.today, "2027-01-01");
+  assert.deepEqual(next.units[0].months.map(row => row.month), [...periods.slice(1), "2027-01-01"]);
+  assert.equal(next.units[0].months.at(-1).throughDay, "2027-01-01");
+});
+
+test("a DRE beta reflete ajustes, fechamento e reabertura sem notas, rede ou impacto em outra sessão", async t => {
+  clock(t);
+  const network = t.mock.method(globalThis, "fetch", () => { throw new Error("Acesso externo"); });
+  const app = client();
+  const initial = await dre(app);
+  const target = result => result.units[0].months.at(-2);
+  const review = (p_revision, p_revenue) => app.rpc("set_month_basis", {
+    p_unit_code: "sorocaba", p_month: "2026-11-01", p_opening: -7000, p_revision,
+    p_revenue, p_extra: 2400, p_excluded: 105, p_note: "Revisão interna",
+  });
+  assert.equal((await review(0, null)).data, true);
+  const draft = await read(app);
+  await read(app, { p_action: "close", p_preview: draft.live, p_note: "Fechado no teste" });
+  const closed = await dre(app);
+  assert.deepEqual(target(closed), { ...target(initial), revenueCents: null, extraCostsCents: 2400,
+    excludedCents: 105, closed: true });
+  assert.deepEqual(closed.units[1], initial.units[1]);
+  assert.deepEqual(closed.units[0].months.at(-1), initial.units[0].months.at(-1));
+  assert.doesNotMatch(JSON.stringify(closed), /Revisão interna|Fechado no teste|openingCents|note|actor/);
+  await read(app, { p_action: "reopen", p_revision: 1, p_note: "Correção" });
+  assert.equal((await review(1, 0)).data, true);
+  const revised = target(await dre(app));
+  assert.equal(revised.revenueCents, 0);
+  assert.equal(revised.closed, false);
+  assert.deepEqual(await dre(client()), initial);
+  assert.equal(network.mock.callCount(), 0);
+});

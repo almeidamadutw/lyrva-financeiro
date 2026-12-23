@@ -22,3 +22,7 @@ Código da UI em `components/`, lógica de domínio em `lib/`, worker/Edge Funct
 No [fechamento por unidade](04-funcionalidades.md#fechamento-mensal), a equipe confere os recebimentos dos pacientes, as despesas pagas e o movimento diário de caixa. O LYVRA importa os relatórios do Clinicorp. As correções dos lançamentos são feitas na origem.
 
 A gestão pode [conferir a base do mês](05-fluxos.md#conferir-a-base-do-mês) e apurar o resultado gerencial por competência. Uma despesa de novembro paga em dezembro, por exemplo, afeta o lucro de novembro e o caixa de dezembro. A confirmação preserva a versão consultada sem movimentar o caixa.
+
+## DRE mensal
+
+A [Demonstração do Resultado do Exercício](04-funcionalidades.md#dre-mensal) oferece à gestão uma visão mensal por competência. O LYVRA compara gastos, lucro ou prejuízo e margem líquida das unidades autorizadas. A posição atual pode mudar com novos pagamentos ou revisões da base. O histórico do fechamento preserva os valores salvos em cada versão.

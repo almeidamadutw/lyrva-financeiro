@@ -237,7 +237,7 @@ try {
   assert.deepEqual(next.history[2].report, live);
   // Apply the financial report upgrade over an existing history, then reapply it.
   await db.exec("reset role");
-  for (const suffix of ["_clinicorp_month_books.sql", "_finance_book.sql", "_month_book_review.sql", "_month_book_cutoff.sql"]) {
+  for (const suffix of ["_clinicorp_month_books.sql", "_finance_book.sql", "_month_book_review.sql", "_month_book_cutoff.sql", "_monthly_dre.sql"]) {
     const upgrade = (await readdir(migrations)).find(name => name.endsWith(suffix));
     assert.ok(upgrade,suffix);
     const sql = await readFile(new URL(upgrade, migrations), "utf8");
@@ -260,13 +260,41 @@ try {
     extra=1200,excluded=200,note="Conferência de teste"} = {}) =>
     (await db.query("select public.set_month_basis($1,$2,$3,$4,$5,$6,$7,$8) as ok",
       [unit,period,revision,opening,revenue,extra,excluded,note])).rows[0].ok;
+  const dre = async (date=month) =>
+    (await db.query("select public.monthly_dre($1) result",[date])).rows[0].result;
+  const sorocaba = async (date=month) => (await dre(date)).units[0].months.at(-1);
   await db.exec("set role anon");
+  await assert.rejects(dre(),{code:"42501"});
+  await db.exec("reset role; set role service_role");
+  await assert.rejects(dre(),{code:"42501"});
+  await db.exec("reset role; set role authenticated; set request.jwt.claim.sub=''");
+  await assert.rejects(dre(),{code:"42501"});
+  await db.exec("reset role; set role anon");
   await assert.rejects(basis(),{code:"42501"});
   for (const id of [2,3,4,5]) { // Other unit, inactive, finance member, support.
     await login(id);
     await assert.rejects(basis(),{code:"42501"});
+    await assert.rejects(dre(),{code:"42501"});
+    await assert.rejects(db.query("select private.monthly_dre(prev_month())"),{code:"42501"});
   }
   await login(1);
+  for (const invalid of [null,"infinity","-infinity","2025-12-01",month.slice(0,8)+"02","9999-01-01"]) {
+    await assert.rejects(dre(invalid),{code:"22023"});
+  }
+  const first = await dre("2026-01-01");
+  assert.deepEqual(first.units.map(u=>u.code),["sorocaba"]);
+  assert.equal(first.month,"2026-01-01");
+  assert.equal(first.today.slice(0,7),current.slice(0,7));
+  assert.ok(Number.isFinite(Date.parse(first.readAt)));
+  assert.equal(first.units[0].months.length,1);
+  const missing=first.units[0].months[0];
+  assert.equal(missing.month,first.month);
+  assert.equal(missing.available,false);
+  assert.equal(missing.failed,true);
+  assert.equal(missing.partialHistory,true);
+  for (const key of ["paidCents","salesCents","revenueCents","checkedAt","throughDay"]) assert.equal(missing[key],null);
+  assert.deepEqual(missing.categories,[]);
+  assert.equal((await sorocaba()).closed,true);
   await assert.rejects(basis({unit:"salto_de_pirapora"}),{code:"42501"});
   await assert.rejects(db.query("select * from private.clinicorp_month_books"),{code:"42501"});
   await assert.rejects(db.query("select * from private.month_basis"),{code:"42501"});
@@ -281,6 +309,7 @@ try {
   const open = await call("reopen",3,null,"Conferir o relatório do Clinicorp");
   assert.equal(open.revision,4);
   assert.ok(open.blocked.includes("finance"));
+  assert.equal((await sorocaba()).closed,false);
   await assert.rejects(call("close",4,open.live),{code:"22023"});
 
   // An expense paid in the next month still belongs to the original competence.
@@ -329,19 +358,27 @@ try {
   assert.ok(disputed.blocked.includes("finance"));
   assert.equal(disputed.live.finance.failed,true);
   assert.equal(disputed.live.finance.source.outCents,paid.outCents);
+  const disputedDre=await sorocaba();
+  assert.equal(disputedDre.incomeReview,true);
+  assert.equal(disputedDre.failed,true);
+  assert.equal(disputedDre.available,true);
+  assert.equal(disputedDre.expenseCents,8204);
   await assert.rejects(call("close",4,disputed.live),{code:"22023"});
   await setup("update private.clinicorp_month_books set payload=payload-'incomeReview' where period=prev_month() and unit_id=1");
   await setup("update private.clinicorp_month_books set checked_at=(month_start()::timestamp at time zone 'America/Sao_Paulo')-interval '1 second' where period=prev_month() and unit_id=1");
   const tooEarly=await read();
   assert.ok(tooEarly.blocked.includes("finance"));
   assert.equal(tooEarly.live.finance.cutoffPending,true);
+  assert.equal((await sorocaba()).failed,true);
   await assert.rejects(call("close",4,tooEarly.live),{code:"22023"});
   await setup("update private.clinicorp_month_books set checked_at=now() where period=prev_month() and unit_id=1");
   await setup("update private.clinicorp_month_books set through_day=month_start()-2 where period=prev_month() and unit_id=1");
   assert.ok((await read()).blocked.includes("finance"));
+  assert.equal((await sorocaba()).failed,true);
   await setup("update private.clinicorp_month_books set through_day=month_start()-1,last_error='failed' where period=prev_month() and unit_id=1");
   const failed = await read();
   assert.equal(failed.live.finance.failed,true);
+  assert.equal((await sorocaba()).failed,true);
   assert.ok(failed.blocked.includes("finance"));
   await assert.rejects(call("close",4,failed.live),{code:"22023"});
   await setup("update private.clinicorp_month_books set last_error=null");
@@ -368,6 +405,7 @@ try {
   assert.deepEqual(posted.history[0].report,ready);
   assert.equal(posted.history[0].report.finance.source.salesCents,25100);
   assert.deepEqual(posted.history[2].report,next.history[0].report);
+  assert.equal((await sorocaba()).closed,true);
   await assert.rejects(basis({revision:1,revenue:23000}),{code:"22023"});
 
   await login(4);
@@ -387,5 +425,68 @@ try {
   assert.equal(revised.live.finance.basis.revision,2);
   assert.equal(revised.live.finance.basis.revenueCents,23000);
   assert.deepEqual(revised.history[1].report,ready);
-  console.log("LYVRA • Fechamento mensal e relatório do Clinicorp conferidos com dados sintéticos de duas unidades.");
+  // The DRE reads the latest figures, never historical closing details or review notes.
+  const comparison=await dre();
+  assert.deepEqual(comparison.units.map(u=>u.code),["sorocaba","salto_de_pirapora"]);
+  const [unitA,unitB]=comparison.units.map(u=>u.months.at(-1));
+  assert.doesNotMatch(JSON.stringify(comparison),/Conferência de teste|Fecho de teste|actor|note|openingCents|history|Gestão A/);
+  assert.deepEqual(unitA,{
+    month,checkedAt:ready.finance.checkedAt,throughDay:ready.finance.throughDay,closed:false,available:true,
+    failed:false,incomeReview:false,excludedAccount:false,partialHistory:ready.finance.basis.expected>2,
+    paidCents:7133,salesCents:25100,expenseCents:8204,undatedCents:130,revenueCents:23000,extraCostsCents:1200,
+    excludedCents:200,categories:[{category:"Aluguel",cents:6001},{category:"Material",cents:2203}],
+  });
+  for (const field of ["expenseCents","undatedCents","revenueCents","extraCostsCents","excludedCents"]) {
+    assert.equal(unitA[field],revised.live.finance.basis[field]);
+    assert.equal(unitB[field],secondUnit.basis[field]);
+  }
+  assert.deepEqual(unitB.categories,[{category:"Aluguel",cents:6001}]);
+  assert.equal(unitB.salesCents,25000);
+  assert.equal(unitB.revenueCents,null);
+  const comparisonNow=await dre(current);
+  const n=Math.min(12,ready.finance.basis.expected);
+  const expectedMonths=Array.from({length:n},(_,i)=>new Date(Date.UTC(
+    Number(current.slice(0,4)),Number(current.slice(5,7))-n+i,1)).toISOString().slice(0,10));
+  for (const unit of comparisonNow.units) assert.deepEqual(unit.months.map(row=>row.month),expectedMonths);
+  assert.equal(comparisonNow.units[0].months.at(-1).expenseCents,1002);
+  assert.deepEqual(comparisonNow.units[0].months.at(-1).categories,[{category:"Energia",cents:1002}]);
+  assert.equal(comparisonNow.units[1].months.at(-1).paidCents,0);
+  assert.equal(comparisonNow.units[1].months.at(-1).available,true);
+  assert.equal(await basis({unit:"salto_de_pirapora",revenue:0,extra:0,excluded:0}),true);
+  assert.equal((await dre()).units[1].months.at(-1).revenueCents,0);
+
+  // Backfill the missing history of only the first unit. Group a second
+  // payment in the same category across months, only once, by competence.
+  await setup(`insert into private.clinicorp_month_books(unit_id,period,payload,through_day,checked_at)
+    select 1,d::date,'{"expenses":[],"outCents":0,"salesCents":0,"inCents":0,"forecastInCents":0,
+      "forecastOutCents":0,"methods":{},"days":[]}',(d+interval '1 month')::date-1,now()
+      from generate_series(timestamp '2026-01-01',prev_month()::timestamp-interval '1 month',interval '1 month') m(d);
+    update private.clinicorp_month_books
+      set payload=jsonb_set(payload,'{days,0,outCents}','2403')||jsonb_build_object('excludedAccount',true,'outCents',2403,
+        'expenses', (payload->'expenses') || jsonb_build_array(jsonb_build_object(
+          'category','Aluguel','cents',200,'competence',prev_month(),'day',month_start())))
+      where period=month_start() and unit_id=1`);
+  const refreshed=await sorocaba();
+  assert.equal(refreshed.partialHistory,false);
+  assert.equal(refreshed.expenseCents,8404);
+  assert.equal(refreshed.paidCents,7133);
+  assert.deepEqual(refreshed.categories,[{category:"Aluguel",cents:6201},{category:"Material",cents:2203}]);
+  assert.equal((await sorocaba(current)).excludedAccount,true);
+  assert.equal((await dre()).units[1].months.at(-1).partialHistory,ready.finance.basis.expected>2);
+
+  // Re-validate the current profile and grants even within the same session.
+  await setup(`update public.profiles set role='gestora' where user_id='${actor(6)}';
+    insert into public.profile_units values ('${actor(6)}',3)`);
+  assert.deepEqual((await dre()).units.map(u=>u.code),["sorocaba","salto_de_pirapora"]);
+  await setup("update public.units set is_active=false where id=1");
+  assert.deepEqual((await dre()).units.map(u=>u.code),["salto_de_pirapora"]);
+  await login(1);
+  await assert.rejects(dre(),{code:"42501"});
+  await login(6);
+  for (const changes of ["operational_area='support'","operational_area='financeiro'",
+    "operational_area='management',role='membro'","role='gestora',is_active=false"]) {
+    await setup(`update public.profiles set ${changes} where user_id='${actor(6)}'`);
+    await assert.rejects(dre(),{code:"42501"});
+  }
+  console.log("LYVRA • Fechamento mensal, DRE e relatório do Clinicorp conferidos com dados sintéticos de duas unidades.");
 } finally { await db.close(); }

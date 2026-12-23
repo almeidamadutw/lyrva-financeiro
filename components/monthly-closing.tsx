@@ -13,16 +13,16 @@ import { availablePeriods, closingPdf, closingResult, currency, dateTime, notice
 import type { Closing, ClosingEvent, Statement } from "@/lib/monthly-closing";
 
 type Unit = { code: string; name: string; value: string };
-type Scope = { unit: Unit; month: string; beta: boolean };
-type Props = { units: Unit[]; selectedUnit: string; selectUnit: (value: string) => void; beta: boolean };
+type Scope = { unit: Unit; month: string; beta: boolean; openDre?: (month:string)=>void };
+type Props = { units: Unit[]; selectedUnit: string; selectUnit: (value: string) => void; beta: boolean; reviewMonth?:string; openDre?:Scope["openDre"] };
 
 const icons = [WalletCards, Handshake, FileText, ListChecks, FileX2, ClipboardCheck];
 const version = (event: ClosingEvent) => Math.ceil(event.revision / 2);
 
-export function MonthlyClosing({ units, selectedUnit, selectUnit, beta }: Props) {
-  const [tab,setTab] = useState("overview");
+export function MonthlyClosing({ units, selectedUnit, selectUnit, beta, reviewMonth, openDre }: Props) {
+  const [tab,setTab] = useState(reviewMonth?"profit":"overview");
   const periods = availablePeriods();
-  const [month, setMonth] = useState(periods[0]);
+  const [month, setMonth] = useState(reviewMonth && periods.includes(reviewMonth) ? reviewMonth : periods[0]);
   const index = periods.indexOf(month);
   const unit = units.find(item => item.value === selectedUnit) ?? units[0];
   if (!unit || !month) return <p>Nenhuma competência disponível para este acesso.</p>;
@@ -43,7 +43,7 @@ export function MonthlyClosing({ units, selectedUnit, selectUnit, beta }: Props)
         <Button variant="ghost" size="icon" aria-label="Mês seguinte" disabled={index <= 0} onClick={() => setMonth(periods[index-1])}><ArrowRight /></Button>
       </div>
     </div>
-    <Period key={unit.code + month} unit={unit} month={month} beta={beta} tab={tab} setTab={setTab} />
+    <Period key={unit.code + month} unit={unit} month={month} beta={beta} tab={tab} setTab={setTab} openDre={openDre} />
   </div>;
 }
 
@@ -129,6 +129,7 @@ function Period(scope: Scope & {tab:string;setTab:(tab:string)=>void}) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="rounded-xl" disabled={writing} onClick={refresh}><RefreshCw />Atualizar</Button>
+        {scope.openDre && data.canClose && <Button variant="outline" className="rounded-xl" disabled={writing} onClick={()=>scope.openDre?.(month)}>Ver DRE atual</Button>}
         <FinanceReportButton report={() => closingPdf(data,unit.name,saved,beta)} />
         {data.canClose && !historical && (!closed || saved) && <Decision key={data.revision} scope={scope} data={data} closed={closed} busy={writing} onSave={save} />}
       </div>

@@ -99,3 +99,12 @@ O [agendamento](../supabase/migrations/20261223164617_month_book_schedule.sql) v
 O [corte de calendário](../supabase/migrations/20261223165854_month_book_cutoff.sql) usa o início da reserva de leitura. À meia-noite de São Paulo, a consulta do dia anterior deixa de valer como cobertura do dia corrente. Na virada do mês, o período anterior volta à fila imediatamente e precisa de uma consulta iniciada após essa virada para ser fechado. A rotina respeita o controle geral da sincronização, as reservas dos lembretes e as pausas da unidade.
 
 Em erro comum, o mês aguarda 30 minutos e os demais podem avançar. Uma resposta HTTP 429 pausa a unidade nessa fila conforme `Retry-After`, entre dez minutos e sete dias. Sem prazo válido, a pausa é de uma hora. Em caso de falha, confira os [indicadores técnicos](07-operacao-testes.md#validar-despesas-caixa-e-resultado) antes de tratar uma ausência de dados como movimento zero.
+
+## Conferir a DRE com o Clinicorp
+
+A [DRE mensal](04-funcionalidades.md#dre-mensal) usa a mesma importação do fechamento. **Atualizar** relê os dados locais. Para investigar diferenças, compare a mesma unidade e o mesmo mês.
+
+- Confira **Despesas pagas** com as saídas do caixa. Uma conta paga neste mês pode pertencer a outra competência. Em **Gastos por competência**, selecione a categoria para conferir os valores originais antes dos ajustes gerais.
+- Pagamentos sem competência aparecem no caixa e ficam fora do resultado. Confira **Despesas gerais → Sem competência** no fechamento. Corrija a origem no Clinicorp e aguarde a importação.
+- O mês em andamento, a cobertura histórica incompleta e o lançamento profissional externo excluído sinalizam uma prévia parcial. A ausência de relatório, falha na atualização do mês ou divergência das entradas impede apurar seu resultado. Siga os [critérios de conciliação](#como-agir-diante-de-uma-divergência).
+- Se houver vendas e a receita continuar pendente, confira a [base gerencial](05-fluxos.md#conferir-a-base-do-mês). A gestão confirma a receita dos serviços e revisa exclusões que superem as despesas. Uma baixa tardia pode alterar a posição atual de um mês fechado sem substituir a versão salva.

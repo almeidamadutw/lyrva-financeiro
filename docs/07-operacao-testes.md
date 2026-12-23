@@ -253,3 +253,14 @@ order by unit_id, period desc;
 ```
 
 Para interromper apenas essa importação, suspenda o agendamento `lyvra_monthly_finance`. Preserve relatórios, revisões e eventos. Se for necessário voltar à interface anterior, mantenha a restrição de acesso à base da gestão nas versões salvas. Restaurar uma função de leitura antiga sem essa proteção pode expor os campos gerenciais do histórico.
+
+## Validar a DRE mensal
+
+Revisão de 23/12/2026.
+
+1. Após as [migrações do fechamento](#validar-despesas-caixa-e-resultado), aplique a [migração da DRE](../supabase/migrations/20261223175048_monthly_dre.sql) antes de publicar a interface. A função pública usa os privilégios do chamador e a função privada valida o acesso. A DRE reutiliza a importação existente.
+2. Execute `npm test`, `npx tsc --noEmit` e `npx next build --webpack`. Com o PGlite configurado, rode `node tests/run-monthly-closing.mjs`. Confira [a autorização e o agrupamento por competência](../tests/run-monthly-closing.mjs) e [o beta](../tests/monthly-beta.test.mjs). Inclua perfil inativo, área incompatível, vínculo único, acesso às duas unidades e competência inválida.
+3. No beta, siga [o roteiro de comparação](05-fluxos.md#comparar-as-unidades-na-dre). Confira o gráfico e o PDF com uma e duas unidades, meses em curso, resultados negativos, receita em branco e receita zero. Compare a margem consolidada com a divisão dos totais. Ao filtrar uma categoria, confira se os ajustes gerais permanecem apenas na apuração global.
+4. Em produção, valide por leitura os gastos e o resultado de cada unidade contra **Posição atual** no fechamento. Confira as datas da última importação e as ressalvas da [conciliação](clinicorp-financial-recovery.md#conferir-a-dre-com-o-clinicorp). Não registre ajustes ou fechamentos de teste.
+
+Para desativar a DRE, retire a tela e seu atalho publicando a interface anterior. Revogue a execução de `public.monthly_dre(date)` e `private.monthly_dre(date)` do papel `authenticated`. Preserve as tabelas, o histórico, as funções de fechamento e o agendamento financeiro compartilhado.
