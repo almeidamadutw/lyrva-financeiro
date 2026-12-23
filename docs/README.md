@@ -15,6 +15,8 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 
 ## Navegação e avisos
 
+- [Modo beta](04-funcionalidades.md#modo-beta) e [registro das ações da equipe](03-dados-integracoes.md#ações-da-equipe). Veja [como testar pelo Hub](05-fluxos.md#testar-com-a-conta-de-suporte).
+
 - [Entrada pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub). Os favoritos operacionais abrem o aplicativo dentro da área de trabalho.
 - [Menu e identificação da conta](04-funcionalidades.md#acessos-e-suporte). Use a navegação do Hub para pedir suporte, voltar à área de trabalho ou sair.
 - Para os sistemas do CEO Club, um status de divergência deve explicar o motivo registrado ao passar o mouse, focar com teclado ou tocar. Se faltar a justificativa, indique o que conferir sem presumir a causa.

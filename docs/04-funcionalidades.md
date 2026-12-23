@@ -119,3 +119,7 @@ Em **Visão geral**, **Resumo** mostra os indicadores e **Tarefas** reúne a ant
 Na tabela de pendências, posicione o ponteiro em **Com divergência**, navegue com Tab ou toque no aviso. O motivo também aparece em **Ver detalhes**. Quando faltam informações, confira a autorização, a unidade e o paciente no Clinicorp.
 
 **Pacientes** consulta 50 vínculos por vez. A busca por nome ignora acentos e maiúsculas e considera todas as páginas. Os filtros separam ativos, baixas solicitadas e quitados. Falhas oferecem **Tentar novamente** e uma busca sem resultados informa que o filtro está vazio.
+
+## Modo beta
+
+No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica a simulação. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos de Sorocaba e Salto são fictícios. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.

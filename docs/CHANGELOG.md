@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Métricas no Hub e modo beta do suporte
+
+- Apliquei a [migração de ações da equipe](../supabase/migrations/20261223142141_lyvra_hub_team_metrics.sql) e confirmei a recusa da credencial inválida e a restrição de acesso direto às tarefas. Os históricos existentes alimentam as contagens. A autoria da conclusão manual de tarefas passa a ser registrada a partir desta alteração.
+- A [ponte nativa](../supabase/functions/lyvra-hub-native/index.ts) publicada e verificada propaga a confirmação de suporte. A [API de sessão](../app/api/hub/session/route.ts) valida o beta e o [painel](../components/lyvra-app.tsx) disponibiliza todas as abas com [simulação local](../lib/supabase/support-beta.ts).
+- Passaram os 138 testes Node, o [teste PostgreSQL isolado](../tests/run-hub-team-metrics.mjs), TypeScript e as compilações Vinext e Next.js. ESLint manteve cinco avisos anteriores nos arquivos alterados, sem erros. Com sessão simulada em Chromium, foram conferidos o menu com 11 abas, Tarefas, Direção, aprovação de uma diária de teste e o painel inicial a 375 e 1380 px. A conferência com sessão real está nas [pendências](08-pendencias.md#métricas-e-beta).
+
 ## 2026-12-23 — Rodapé do LYVRA no Hub
 
 - No [painel incorporado](../components/lyvra-app.tsx), o rodapé mantém a identificação da conta. O Hub reúne os atalhos de suporte e retorno à área de trabalho. O modo autônomo conserva o suporte e a saída local. A mudança dispensa migração.

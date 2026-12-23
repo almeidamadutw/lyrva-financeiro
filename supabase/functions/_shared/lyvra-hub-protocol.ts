@@ -12,7 +12,7 @@ const roles = new Set(["membro", "gestora", "ceo", "suporte"]);
 
 type Provision = { kind: "new"; area?: string };
 export type HubIdentity = {
-  user: { id: string; displayName: string };
+  user: { id: string; displayName: string; isSupport: boolean };
   grant: { app: typeof app; subject: string; role: string; units: string[]; provision: Provision | null };
   expiresAt: number;
 };
@@ -45,7 +45,7 @@ export function identity(value: unknown): HubIdentity | null {
   if (grant.provision != null && (!provision || provision.kind !== "new" ||
       (grant.role === "membro" ? !financeArea(provision.area) : provision.area != null))) return null;
   return {
-    user: { id: user.id, displayName: user.displayName.trim() },
+    user: { id: user.id, displayName: user.displayName.trim(), isSupport: user.isSupport === true },
     grant: { app, subject: grant.subject, role: grant.role, units: [...new Set<string>(grant.units)].sort(), provision: provision as Provision | null },
     expiresAt,
   };

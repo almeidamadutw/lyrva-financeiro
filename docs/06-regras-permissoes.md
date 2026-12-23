@@ -90,3 +90,9 @@ A consulta paginada usa `security invoker` e mantém as políticas de acesso por
 A leitura e as marcações exigem conta ativa, unidade autorizada e perfil CEO, Gestora ou Financeiro, incluindo as áreas operacionais anteriores. Suporte fica sem acesso. O banco confere a revisão e registra autor, campo, horário e alteração. O contrato do orçamento exige conferência própria. Ausência de marcação na ficha do NEZVA significa que a assinatura ainda precisa de conferência.
 
 Uma diferença de valor isolada não basta para abrir o caso. Além da [classificação automática](03-dados-integracoes.md#classificação-automática), a lista **Em aberto** aceita confirmação do Financeiro ou correspondência validada com o relatório. A rotina respeita a alteração manual da situação. Conferir o contrato, por si só, não muda a classificação. A equipe pode corrigir a situação sem perder a referência ao relatório. A conferência preserva pagamentos, cobranças, acordos, notas fiscais e documentos originais.
+
+## Suporte e produtividade
+
+A autorização do beta depende de `user.isSupport` verdadeiro no Hub e da correspondência com a sessão nativa. A aplicação faz uma nova validação ao entrar e a cada minuto durante o teste. A URL, o nome e o papel local isolado não concedem acesso. A simulação não altera concessões, não recebe o token financeiro e não envia arquivos, mensagens ou solicitações de baixa ao Clinicorp.
+
+O Hub autoriza cada consulta da equipe. O banco do LYVRA exige a credencial do conector mesmo com chave pública, valida a unidade e o vínculo ativo de cada pessoa e exclui o papel nativo de suporte. O Hub também exclui contas de suporte com outro papel nativo. A leitura direta dos registros privados de tarefas fica bloqueada.

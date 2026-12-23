@@ -67,3 +67,7 @@ A [tela de pacientes](../components/patient-directory.tsx) carrega sob demanda. 
 ## Checkouts
 
 O [menu](../components/lyvra-app.tsx) carrega a [lista](../components/checkout-review.tsx) sob demanda. A [validação das páginas](../lib/checkout-review.ts) exige unidade, identificadores e contagens consistentes. O serviço de [orçamentos](../supabase/functions/clinicorp-checkout-sync/index.ts) usa as credenciais da unidade no servidor. Ao processar os orçamentos, o banco [concilia os lançamentos do Clinicorp](03-dados-integracoes.md#classificação-automática) separadamente em Sorocaba e Salto de Pirapora. A tela usa a sessão do membro para ler a situação e a origem pela função `get_checkout_review`. O filtro de origem atua sobre essa resposta. A integração de documentos transmite apenas a indicação de assinatura da ficha e a data vinculadas a uma chave opaca.
+
+## Métricas e beta do suporte
+
+O servidor do Hub consulta [agregados diários](03-dados-integracoes.md#ações-da-equipe) por unidade e pessoa. Cada histórico permanece no LYVRA. A [ponte de autenticação](../supabase/functions/lyvra-hub-native/index.ts) confirma o vínculo nativo e propaga a condição de suporte validada na Central. Para uma [solicitação beta](../app/api/hub/session/route.ts), a resposta ao navegador contém apenas a confirmação de acesso. O [cliente local](../lib/supabase/support-beta.ts) opera na memória da página e responde sem rede.
