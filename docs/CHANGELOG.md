@@ -1,4 +1,10 @@
 # Histórico da documentação | LYVRA
+
+## 2026-12-23 — Rodapé do LYVRA no Hub
+
+- No [painel incorporado](../components/lyvra-app.tsx), o rodapé mantém a identificação da conta. O Hub reúne os atalhos de suporte e retorno à área de trabalho. O modo autônomo conserva o suporte e a saída local. A mudança dispensa migração.
+- Passaram os 135 testes Node, incluindo a [verificação do rodapé](../tests/lyvra-release.test.mjs), os builds Vinext e Next.js e a checagem do TypeScript. O ESLint dos arquivos alterados apontou quatro avisos anteriores e nenhum erro. No Chromium, sessões simuladas cobriram os dois modos a 390 e 1366 px, o menu recolhido e a saída local. A [conferência com o Hub](07-operacao-testes.md#conferir-o-rodapé-do-menu) continua pendente.
+
 ## 2026-12-23 — Identificação automática de checkouts parciais
 
 - A [rotina de classificação](../supabase/migrations/20261223134210_checkout_automatic.sql) cruza lançamentos e orçamentos das duas unidades sem depender de uma exportação periódica. A [tela de Checkouts](../components/checkout-review.tsx) e o [filtro de origem](../lib/checkout-review.ts) distinguem o cálculo do LYVRA, o sinal explícito do Clinicorp, a conferência da equipe e o relatório. A triagem mantém os casos sem evidência suficiente.

@@ -26,6 +26,19 @@ test("keeps dashboard density and header controls inside their bounds", async ()
   assert.match(app, /placeholder="usuario@lyvrafinanceiro"/);
 });
 
+test("keeps profile details in the Hub and limits footer shortcuts to standalone sessions", async () => {
+  const app = await read("components/lyvra-app.tsx");
+  const footer = app.match(/<SidebarFooter\b[^>]*>([\s\S]*?)<\/SidebarFooter>/)?.[1];
+  assert.ok(footer);
+  assert.match(footer, /!hubManaged && \(\s*<a href=\{hubSupportUrl\("newTicket"\)\}/);
+  assert.match(footer, /!hubManaged && \(\s*<Button onClick=\{logoutStandalone\}/);
+  assert.match(footer, /aria-label="Sair do LYVRA"/);
+  assert.doesNotMatch(footer, /Voltar ao CEO Club Hub/);
+  assert.match(footer, /\{userInitials\}/);
+  assert.match(footer, /\{currentUser\.name\}/);
+  assert.match(footer, /\{areaLabels\[currentUser\.operationalArea\]\}/);
+});
+
 test("passes subscriber_id before asking Clinicorp for businesses", async () => {
   const integration = await read("supabase/functions/clinicorp-sync/operation.ts");
 
