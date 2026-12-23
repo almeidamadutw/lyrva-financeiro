@@ -128,7 +128,27 @@ No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel
 
 Acesse **Fechamento mensal** pelo menu do LYVRA. Escolha uma unidade e a competência. Se o filtro global estiver em todas, a tela destaca a primeira unidade disponível. Os botões com setas mudam o mês.
 
-- O destaque separa recebimentos brutos, confirmações sem recebimento e itens a conferir. A cobertura informa dias de lançamento consultados no Clinicorp.
+- Em **Conferência**, veja despesas pagas, variação do caixa e, para a gestão, o resultado gerencial. A seção de recebimentos separa o valor bruto, as confirmações sem recebimento e os itens a conferir. A cobertura informa dias de lançamento consultados no Clinicorp.
 - Os seis cartões detalham cobrança, renegociações, notas de boletos, checkouts, distratos e diárias. Veja [as datas de cada indicador](03-dados-integracoes.md#competência-do-fechamento).
-- **Atualizar** refaz a leitura. **Baixar PDF** exporta o resultado selecionado e identifica prévia, versão ou simulação. O PDF omite observações internas.
+- **Atualizar** refaz a leitura local. **Baixar PDF** exporta o resultado selecionado e identifica prévia, versão ou simulação. O complemento traz caixa, previsões e despesas por categoria. A apuração gerencial aparece apenas para quem tem acesso. O PDF omite observações internas.
 - Depois de fechar, a tela exibe a versão salva. Use **Versão do relatório** para consultar a posição atual ou outra versão. Um aviso indica diferenças nas cifras e nos demais indicadores. O histórico informa quem fechou ou reabriu e quando.
+
+### Despesas gerais
+
+Confira o total pago, a previsão de saídas e a categoria de maior valor. Selecione uma categoria para filtrar os pagamentos ou use **Ver todas**. No filtro de competência, escolha o próprio mês, outros meses ou **Sem competência**. O subtotal acompanha os filtros. O total no topo continua mostrando todas as saídas pagas no período.
+
+A tabela agrupa os valores por data de pagamento, categoria e competência. Um item com competência **Pendente** entra no caixa do dia em que foi pago e fica fora do resultado por competência até a identificação no Clinicorp.
+
+### Fluxo de caixa
+
+A variação do caixa é a diferença entre entradas e saídas realizadas. Passe o mouse, toque ou use o teclado nas barras de **Movimento diário** para conferir cada dia com movimento. O extrato mostra a variação diária e o acumulado. Para a gestão, quando há saldo inicial informado, o extrato mostra o saldo após cada dia e o saldo final do mês.
+
+As previsões ficam fora da variação. **Formas de entrada** apresenta os valores disponíveis no relatório do Clinicorp. O traço indica informação ausente. Quando a soma das formas difere das entradas do fluxo, o painel mostra quanto ficou sem detalhamento ou acima do total, sem atribuir a diferença a uma forma específica. O caixa pode incluir juros e multas e segue a data do movimento. Compare os recebimentos brutos da aba **Conferência** separadamente.
+
+Se o resumo e o fluxo do Clinicorp divergirem sobre as entradas e os lançamentos confirmarem um dos dois totais, a prévia mostra ambos os valores e usa a soma diária dos lançamentos. O saldo final e o lucro ficam pendentes, e o mês aguarda conciliação para fechar. Veja [como conferir os alertas](clinicorp-financial-recovery.md#conferência-dos-relatórios-mensais).
+
+### Lucro líquido
+
+A gestão consulta a receita reconhecida, os custos e o lucro ou prejuízo gerencial. O resultado é a receita reconhecida menos as despesas da competência e os custos adicionais, mais os valores excluídos. A margem corresponde ao resultado dividido pela receita, em percentual, quando a receita é positiva.
+
+Sem receita informada, o resultado fica **Pendente**. Se a gestão registrar receita zero, o sistema pode calcular prejuízo, mas a margem fica sem valor. O painel indica prévia parcial quando faltam meses do histórico, existem pagamentos sem competência no mês ou houve exclusão de lançamento profissional externo. Compare a cobertura e as despesas antes de [conferir a base do mês](05-fluxos.md#conferir-a-base-do-mês).

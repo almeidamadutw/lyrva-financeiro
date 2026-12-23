@@ -137,11 +137,14 @@ A consulta inclui os registros com autoria disponível de cobrança, AR, protest
 
 ## Competência do fechamento
 
-A [consulta mensal](../supabase/migrations/20261223162201_monthly_closing.sql) usa uma unidade e meses desde janeiro de 2026, início do histórico de acordos. O período vai do primeiro dia até o início do mês seguinte, exclusive. O corte de calendário segue São Paulo. O aplicativo recebe totais e contagens, com valores monetários em centavos.
+A [consulta mensal](../supabase/migrations/20261223165147_finance_book.sql) usa uma unidade e meses desde janeiro de 2026, início do histórico de acordos. O período vai do primeiro dia até o início do mês seguinte, exclusive. O corte de calendário segue São Paulo. O aplicativo recebe totais e contagens, com valores monetários em centavos.
 
 | Bloco | Data e regra |
 | --- | --- |
 | Recebimentos | Uma vez por pagamento do Clinicorp, na data local de recebimento ou, se ausente, na confirmação. Veja [critérios e limites](clinicorp-financial-recovery.md#recebimentos-do-fechamento). |
+| Despesas gerais | Saídas realizadas no mês de pagamento, agrupadas por dia, categoria e competência informada pelo Clinicorp. |
+| Fluxo de caixa | Entradas e saídas realizadas na data do movimento. Previsões aparecem à parte. O saldo final depende do saldo inicial informado pela gestão. |
+| Lucro líquido | Receita reconhecida pela gestão e despesas da competência, inclusive quando pagas em outro mês do histórico importado. Ajustes gerenciais afetam somente o resultado. |
 | Cobrança | Boletos vencidos no mês e ainda abertos quando consultados. A regra das carteiras verifica origem, unidade, paciente, parcela, valor e vencimento. Itens sem confirmação ficam fora da soma. |
 | Renegociações | Acordos fechados por data do acordo. Soma dos valores acordados, independente das baixas. |
 | Notas fiscais | Boletos pagos com a data da fila fiscal, priorizando confirmação. A agregação ocorre antes da paginação. Enviadas integram as emitidas. As pendentes de conferência ficam separadas das sem emissão. |
@@ -150,6 +153,14 @@ A [consulta mensal](../supabase/migrations/20261223162201_monthly_closing.sql) u
 | Diárias | Mês trabalhado. Diárias validadas aguardando aprovação entram no montante a pagar. Canceladas ficam de fora. |
 
 A tabela privada `monthly_closing_events` contém autor, data, ação, justificativa e revisão. Cada fechamento guarda o resumo calculado. A reabertura acrescenta um evento. As leituras reaplicam as permissões atuais inclusive às versões anteriores.
+
+### Relatórios financeiros do Clinicorp
+
+A [importação mensal](../supabase/migrations/20261223164438_clinicorp_month_books.sql) mantém uma linha em `private.clinicorp_month_books` por unidade e mês de movimento. O campo `through_day` informa o último dia incluído, `checked_at` registra a conferência e `last_error` sinaliza falha na tentativa mais recente. O conteúdo inclui vendas, totais de caixa, previsões, formas de entrada, movimentos diários e saídas agrupadas. Veja os [critérios de conciliação](clinicorp-financial-recovery.md#conferência-dos-relatórios-mensais).
+
+Em `private.mc_finance`, o caixa vem do mês escolhido. Para a apuração gerencial, a consulta percorre os meses importados desde janeiro de 2026 até o atual e soma as despesas com a competência escolhida. As saídas pagas no mês sem competência formam um indicador separado. O sistema conta os meses cobertos até o último dia esperado, ou até hoje no mês corrente, com relatório disponível e sem falha.
+
+A chamada `set_month_basis` acrescenta uma revisão em `private.month_basis` com unidade, mês, autora, data, saldo inicial, receita reconhecida, custos adicionais, exclusões e justificativa. A consulta usa a última revisão disponível. Os controles de recebimentos, Diárias e Distratos continuam independentes, sem nova soma ao caixa. Uma atualização posterior da origem pode alterar a posição atual de outra competência sem substituir uma versão já fechada.
 
 ### Consulta de checkouts no fechamento
 

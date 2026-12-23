@@ -23,6 +23,7 @@ lib/collection-contact.ts
 lib/collection-analytics.ts
 supabase/functions/
   clinicorp-financial-sync/     # reconciliação durável
+  clinicorp-monthly-finance/    # relatórios de despesas e caixa
   clinicorp-auto-sync/          # conciliação periódica
   clinicorp-sync/               # integração de recebimentos
   access-auth/ e access-admin/ # identidade/administração
@@ -76,4 +77,8 @@ O servidor do Hub consulta [agregados diários](03-dados-integracoes.md#ações-
 
 O menu carrega [MonthlyClosing](../components/monthly-closing.tsx) sob demanda. A troca de competência ou unidade descarta a tela anterior e cancela sua consulta. O [contrato do relatório](../lib/monthly-closing.ts) verifica a resposta e prepara o PDF localmente. O [beta](../lib/supabase/monthly-beta.ts) usa uma instância em memória, separada das demais simulações e sem acesso à produção.
 
-A [RPC mensal](../supabase/migrations/20261223162201_monthly_closing.sql) usa as unidades disponíveis ao Financeiro. A função pública executa com os privilégios do chamador e a privada valida sessão, escopo e ação. Uma instrução obtém os três agregados internos numa mesma leitura. A gravação serializa operações por unidade e mês, confere a revisão e recalcula os totais. As datas técnicas das últimas sincronizações podem avançar sem invalidar uma conferência com os mesmos números. O servidor salva somente a versão calculada no banco.
+A [RPC mensal](../supabase/migrations/20261223165147_finance_book.sql) usa as unidades disponíveis ao Financeiro. A função pública executa com os privilégios do chamador e a privada valida sessão, escopo e ação. Uma instrução lê os agregados operacionais, de recebimentos, de cobrança e dos relatórios financeiros. A revisão da base e o fechamento usam a mesma trava por unidade e mês. O banco confere a revisão e recalcula o relatório antes de salvar. A atualização isolada dos horários de sincronização não invalida a prévia.
+
+O [agendador](../supabase/migrations/20261223164617_month_book_schedule.sql) aciona o [serviço mensal](../supabase/functions/clinicorp-monthly-finance/index.ts) para consultar os relatórios do Clinicorp. O [processamento](../supabase/functions/clinicorp-monthly-finance/report.mjs) confere a unidade, o período e os totais antes de enviar os valores agrupados ao banco. A consulta da página lê o resultado local. Abrir ou atualizar a tela não dispara uma nova importação.
+
+O [painel financeiro](../components/finance-book.tsx) e o [PDF do fechamento](../lib/monthly-closing.ts) compartilham os [cálculos de caixa e resultado](../lib/finance-book.ts). O banco reserva a base gerencial para gestoras e CEO, inclusive ao devolver as versões anteriores. Versões salvas antes da inclusão dos relatórios financeiros conservam o conteúdo original.

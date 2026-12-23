@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Clock3, FileText, FileX2,
   Handshake, History, ListChecks, LoaderCircle, LockKeyhole, RefreshCw, RotateCcw, WalletCards } from "lucide-react";
+import { FinanceBook } from "@/components/finance-book";
 import { FinanceReportButton } from "@/components/finance-report-button";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -19,6 +20,7 @@ const icons = [WalletCards, Handshake, FileText, ListChecks, FileX2, ClipboardCh
 const version = (event: ClosingEvent) => Math.ceil(event.revision / 2);
 
 export function MonthlyClosing({ units, selectedUnit, selectUnit, beta }: Props) {
+  const [tab,setTab] = useState("overview");
   const periods = availablePeriods();
   const [month, setMonth] = useState(periods[0]);
   const index = periods.indexOf(month);
@@ -41,7 +43,7 @@ export function MonthlyClosing({ units, selectedUnit, selectUnit, beta }: Props)
         <Button variant="ghost" size="icon" aria-label="Mês seguinte" disabled={index <= 0} onClick={() => setMonth(periods[index-1])}><ArrowRight /></Button>
       </div>
     </div>
-    <Period key={unit.code + month} unit={unit} month={month} beta={beta} />
+    <Period key={unit.code + month} unit={unit} month={month} beta={beta} tab={tab} setTab={setTab} />
   </div>;
 }
 
@@ -63,7 +65,7 @@ async function request({ unit, month }: Scope, current?: Closing, note?: string,
   return parsed.data;
 }
 
-function Period(scope: Scope) {
+function Period(scope: Scope & {tab:string;setTab:(tab:string)=>void}) {
   const { unit, month, beta } = scope;
   const [data, setData] = useState<Closing>();
   const [error, setError] = useState("");
@@ -144,7 +146,10 @@ function Period(scope: Scope) {
     {warnings.length > 0 && <div role="status" className="grid gap-1.5 rounded-2xl border border-[#e8dfc2] bg-[#fffbef] p-4 text-[14px] text-[#6b511d]">
       {warnings.map(message => <p key={message} className="flex items-start gap-2"><AlertCircle className="mt-0.5 size-4 shrink-0" />{message}</p>)}
     </div>}
-    <ReportBody scope={scope} report={report} />
+    <FinanceBook unit={unit} month={month} beta={beta} refresh={refresh} tab={scope.tab} onTab={scope.setTab}
+      book={report.finance} editable={showLive && !closed && data.canClose}>
+      <ReportBody scope={scope} report={report} />
+    </FinanceBook>
     {!data.canClose && <p className="text-[14px] text-[#576a60]">A gestão da unidade pode confirmar ou reabrir o fechamento.</p>}
     {data.history.length > 0 && <section className="surface-card rounded-2xl p-5">
       <h2 className="mb-2 font-semibold">Histórico da competência</h2>
@@ -190,7 +195,7 @@ function ReportBody({ scope, report }: { scope: Scope; report: Statement }) {
         <span>Sincronização mais recente · {dateTime(r.lastSyncAt)}</span>
       </div>
     </section>
-    <p className="text-[14px] leading-relaxed text-[#53665c]">O total usa a data de recebimento e, quando ela falta, a de confirmação. Confira o extrato do Clinicorp antes de fechar. Os controles abaixo são independentes e ficam fora dessa soma.</p>
+    <p className="text-[14px] leading-relaxed text-[#53665c]">O valor bruto usa o recebimento ou, na ausência dele, a confirmação. O fluxo de caixa segue o livro do Clinicorp e pode incluir juros e multas. Confira o extrato do Clinicorp antes de fechar. Os controles abaixo são independentes e ficam fora dessa soma.</p>
     <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
       {sections(report).map((block, index) => {
         const Icon = icons[index];
@@ -234,6 +239,10 @@ function Decision({ scope, data, closed, busy, onSave }: {
             : "Esta ação salva a conferência dos valores exibidos. Os lançamentos continuam disponíveis e nenhum pagamento será realizado."}
         </AlertDialogDescription>
       </AlertDialogHeader>
+      {!closed && data.live.finance && <p className="text-[14px]">
+        Saídas de caixa do Clinicorp · {data.live.finance.source ? currency(data.live.finance.source.outCents) : "Pendente"}.{" "}
+        {data.live.finance.basis?.revenueCents==null ? "A receita ainda não foi informada. O fechamento ficará sem lucro apurado." : "Revise também a apuração gerencial."}
+      </p>}
       {!closed && <label className="flex items-start gap-2 text-[14px] font-medium">
         <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#16543f]" checked={verified} onChange={e => setVerified(e.target.checked)} />
         Conferi os {currency(data.live.receipts.receivedCents)} recebidos e revisei as pendências desta unidade.

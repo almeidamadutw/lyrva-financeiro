@@ -95,7 +95,9 @@ export function createBetaFetch(): typeof fetch {
     }
 
     switch (name) {
-      case "monthly_closing": return monthlyClosing(args, selected.length === 1 ? selected[0] : undefined, localDay());
+      case "monthly_closing":
+      case "set_month_basis":
+        return monthlyClosing(name, args, selected.length === 1 ? selected[0] : undefined, localDay());
       case "get_professional_pay_units": return Response.json(units);
       case "get_pending_professional_pay_approvals":
         return Response.json(attendance.filter(r => inUnit(r) && r.status === "validated" && !r.approved_at)

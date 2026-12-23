@@ -68,3 +68,34 @@ Depois da importação, o AVERA pode [conciliar pagamentos](entrada-de-vendas.md
 - A [consulta](../supabase/migrations/20261223162201_monthly_closing.sql) usa o [índice de data local](../supabase/migrations/20261223162049_monthly_receipt_index.sql). A origem é o espelho do Clinicorp por unidade e identificador do pagamento. Lançamentos e parcelas do LYVRA servem para detectar conflitos, sem nova soma.
 - Entram recebimentos presentes, positivos, recebidos e confirmados, com estado externo compatível. Cancelamentos explícitos ficam fora. Conflitos de valor, registros recebidos sem confirmação ou indícios de estorno vão para conferência. Os confirmados sem recebimento formam outro indicador, por data de confirmação. Ausência das duas datas válidas impede alocar o pagamento ao mês.
 - A cobertura mede os dias de **criação** dos lançamentos consultados com sucesso. Recebimentos podem pertencer a lançamentos criados em outras datas. Confira o extrato da unidade antes de registrar a versão. O total é bruto e não representa lucro, saldo bancário ou quitação da carteira.
+
+## Conferência dos relatórios mensais
+
+Desde a revisão de 23/12/2026, o [serviço mensal](../supabase/functions/clinicorp-monthly-finance/index.ts) consulta `/financial/list_summary` e `/financial/list_cash_flow` para a mesma unidade, do primeiro ao último dia do mês, inclusive. No mês corrente o limite é o dia de hoje em São Paulo. Esse movimento de caixa é independente da [conferência de recebimentos](#recebimentos-do-fechamento). Somar os dois totais duplicaria movimentações.
+
+### Como os valores são conferidos
+
+- O [processamento](../supabase/functions/clinicorp-monthly-finance/report.mjs) compara a identificação da clínica, as datas do resumo e o mês do fluxo. Para os movimentos próprios da unidade, considera apenas lançamentos realizados, verifica identificadores repetidos e converte os valores em centavos. Os registros da contrapartida do paciente ficam fora das entradas da clínica.
+- A data de caixa vem de `AtomicDate`. Nesse relatório, `DEBIT` representa entrada e `CREDIT` representa saída. O agrupamento diário inclui os dias com movimento. As previsões e as formas de entrada vêm do fluxo e não são somadas novamente ao realizado. O painel mostra a diferença entre o fluxo e a soma das formas detalhadas.
+- Uma entrada negativa só pode compor a prévia quando as entradas positivas correspondem ao resumo, o total com as negativas corresponde ao fluxo e nenhum dia tem total de entradas negativo. A divergência continua bloqueando o fechamento.
+- As saídas são agrupadas por data, categoria e competência. A competência vem de `AP_CompetenceMonth` ou, quando ausente, de `CompetenceAtomicDate`. Sem as duas informações, o valor continua nas saídas do dia e fica pendente de classificação para apurar o lucro. A categoria ausente aparece como **Sem categoria**.
+- A soma detalhada das saídas da unidade deve coincidir com o fluxo. O resumo pode incluir um lançamento manual de dentista já liquidado (`DENTIST_MANUAL_POST`) sem vínculo da conta nem da contrapartida com a unidade. A diferença só é aceita quando esses lançamentos explicam exatamente o excedente do resumo. O sistema registra o aviso `excludedAccount` sem atribuir à unidade os valores ou os detalhes externos.
+
+### Como agir diante de uma divergência
+
+| Situação | Resultado no LYVRA | Conferência recomendada |
+| --- | --- | --- |
+| As entradas do resumo e do fluxo diferem, e a soma detalhada confirma um dos dois totais | Com as saídas conciliadas, a consulta provisória mostra os dois totais e usa os lançamentos da clínica no movimento diário. Saldo final, lucro e confirmação do mês ficam pendentes. | Compare o mesmo intervalo e a mesma unidade no resumo e no fluxo. Confira os dias com movimento antes de corrigir a origem. |
+| O resumo inclui uma saída profissional externa conciliada | A saída externa fica fora do caixa e das despesas. O painel sinaliza a exclusão e o resultado gerencial fica parcial. | Confira a vinculação da conta profissional no Clinicorp antes de fechar. |
+| A soma das entradas não coincide com nenhum dos relatórios ou as saídas não conciliam | A importação rejeita o lote e mantém a última leitura disponível com aviso de falha. | Revise a unidade, o período, as baixas e a origem da diferença. Aguarde nova importação e atualize a consulta. |
+| Há despesas pagas sem competência | O caixa inclui os pagamentos, e o painel identifica o valor fora da apuração gerencial. | Filtre **Sem competência** em **Despesas gerais** e confira a competência no Clinicorp. |
+
+A [validação no banco](../supabase/migrations/20261223165512_month_book_review.sql) confere os campos, as datas e as somas diárias e de despesas. Em uma prévia divergente, `incomeReview.summaryCents` guarda a entrada do resumo e `incomeReview.flowCents` a do fluxo. O campo `inCents` corresponde à soma dos lançamentos da unidade. A importação pode estar completa, com `last_error` vazio, e ainda exigir essa conferência. Nenhum lançamento artificial compensa a diferença.
+
+### Atualização e recuperação
+
+O [agendamento](../supabase/migrations/20261223164617_month_book_schedule.sql) verifica a fila a cada minuto. A [reserva de trabalho](../supabase/migrations/20261223164438_clinicorp_month_books.sql) vale por 120 segundos e admite uma janela por unidade de cada vez. O mês corrente tem prioridade e volta à fila após uma hora. O anterior volta após seis horas. Os demais, desde janeiro de 2026, voltam após sete dias ou diariamente quando há divergência nas entradas.
+
+O [corte de calendário](../supabase/migrations/20261223165854_month_book_cutoff.sql) usa o início da reserva de leitura. À meia-noite de São Paulo, a consulta do dia anterior deixa de valer como cobertura do dia corrente. Na virada do mês, o período anterior volta à fila imediatamente e precisa de uma consulta iniciada após essa virada para ser fechado. A rotina respeita o controle geral da sincronização, as reservas dos lembretes e as pausas da unidade.
+
+Em erro comum, o mês aguarda 30 minutos e os demais podem avançar. Uma resposta HTTP 429 pausa a unidade nessa fila conforme `Retry-After`, entre dez minutos e sete dias. Sem prazo válido, a pausa é de uma hora. Em caso de falha, confira os [indicadores técnicos](07-operacao-testes.md#validar-despesas-caixa-e-resultado) antes de tratar uma ausência de dados como movimento zero.

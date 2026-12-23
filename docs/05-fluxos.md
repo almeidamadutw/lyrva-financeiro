@@ -127,7 +127,17 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 ## Conferir e fechar o mês
 
 1. Entre pelo Hub, abra **LYVRA → Fechamento mensal** e selecione Sorocaba ou Salto de Pirapora. Confira o mês. O mês atual permite consultar e baixar a prévia.
-2. Compare os recebimentos com o extrato da mesma unidade e período no Clinicorp. Verifique a cobertura e os avisos. Em caso de dúvida sobre uma pendência, consulte a aba correspondente. Atualize a prévia depois de regularizar a origem.
-3. Após a virada do mês, a gestão pode usar **Fechar mês**. Confira o valor recebido e as pendências, marque a confirmação e registre uma observação opcional, sem dados de pacientes. Confirme o fechamento.
-4. Em caso de correção, selecione o fechamento vigente e use **Reabrir mês**. Registre o motivo. Faça os ajustes na origem, confira a posição atual e feche uma nova versão. A anterior fica disponível no histórico.
-5. Para testar, use **Modo beta**, escolha um mês anterior e repita o fluxo com os exemplos fictícios. A simulação tem dados próprios e reinicia ao recarregar a página.
+2. Em **Conferência**, compare os recebimentos com o extrato da mesma unidade e período no Clinicorp. Verifique a cobertura e as pendências de cada área.
+3. Em **Despesas gerais**, confira os pagamentos por categoria e filtre os que estão sem competência. Em **Fluxo de caixa**, compare os dias de movimento com os relatórios da unidade. Se houver alerta, siga a [conferência dos relatórios mensais](clinicorp-financial-recovery.md#conferência-dos-relatórios-mensais). Corrija os lançamentos no Clinicorp, aguarde a importação automática e clique em **Atualizar**.
+4. Para apurar o resultado gerencial, a gestão deve [conferir a base do mês](#conferir-a-base-do-mês). Deixar a receita em branco permite registrar um fechamento sem lucro apurado, desde que os demais requisitos estejam atendidos.
+5. Após a virada do mês, a gestão pode usar **Fechar mês**. Confira o valor recebido, as saídas e as pendências, marque a confirmação e registre uma observação opcional, sem dados de pacientes. Confirme o fechamento.
+6. Em caso de correção, selecione o fechamento vigente e use **Reabrir mês**. Registre o motivo. Faça os ajustes necessários, confira a posição atual e feche uma nova versão. A anterior fica disponível no histórico.
+7. Para testar, use **Modo beta**, escolha um mês anterior e repita o fluxo com os exemplos fictícios. A simulação tem dados próprios e reinicia ao recarregar a página.
+
+### Conferir a base do mês
+
+1. Na posição atual de um mês aberto, com o relatório disponível e sem falha ou divergência de entradas, acesse **Fluxo de caixa** ou **Lucro líquido** e clique em **Conferir base do mês**. Confirme a unidade e o mês no formulário.
+2. Se souber o saldo no início do mês, informe-o em reais. É o único campo que aceita valor negativo. Deixe em branco para acompanhar somente o movimento acumulado.
+3. Informe a receita dos serviços prestados e das demais receitas do mês, descontando cancelamentos e descontos. Use **Usar vendas do Clinicorp** somente se o valor de vendas corresponder à receita reconhecida. Confira o valor preenchido antes de salvar.
+4. Em **Custos adicionais**, inclua apenas o que falta nas despesas da competência. Confira, por exemplo, se folha, impostos e taxas já entraram. Em **Excluir das despesas**, informe o valor das saídas que devem ficar fora do resultado, como retiradas de sócios. Os ajustes mantêm o movimento de caixa original.
+5. Justifique os ajustes sem incluir dados de pacientes. Clique em **Salvar base** e confira o cálculo atualizado. Se outra pessoa tiver salvo uma revisão enquanto o formulário estava aberto, feche a janela, atualize e confira a nova base antes de editar.

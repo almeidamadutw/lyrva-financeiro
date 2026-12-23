@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Despesas gerais, fluxo de caixa e lucro líquido
+
+- O [fechamento](../components/finance-book.tsx) ganhou filtros de despesas, movimento diário, extrato e apuração gerencial por competência. A [base da gestão](../supabase/migrations/20261223165147_finance_book.sql) separa saldo inicial, receita reconhecida e ajustes justificados. O [PDF](../lib/monthly-closing.ts) respeita as permissões e preserva as versões anteriores.
+- Implantados a [importação mensal do Clinicorp](../supabase/functions/clinicorp-monthly-finance/index.ts), o [agendamento](../supabase/migrations/20261223164617_month_book_schedule.sql), a [conferência de entradas](../supabase/migrations/20261223165512_month_book_review.sql) e o [corte de calendário](../supabase/migrations/20261223165854_month_book_cutoff.sql). Verificados os relatórios das duas unidades desde janeiro, a igualdade entre saídas diárias e despesas agrupadas, o bloqueio das divergências de entrada e a restrição de acesso à base. Nenhum fechamento real foi feito no teste.
+- Passaram os 157 testes Node, o [teste PostgreSQL isolado](../tests/run-monthly-closing.mjs), as compilações Next.js e Vinext, TypeScript e ESLint dos arquivos modificados. No Chromium com sessões simuladas, foram testados filtros, gráfico, ajustes, bloqueios, histórico, PDF, troca de unidade e telas de 390 e 1320 px. A [homologação com a equipe](08-pendencias.md#fechamento-mensal) continua pendente.
+
 ## 2026-12-23 — Fechamento mensal por unidade
 
 - O [painel mensal](../components/monthly-closing.tsx) reúne recebimentos, cobrança, renegociações, notas de boletos, checkouts, distratos e diárias. A [RPC](../supabase/migrations/20261223162201_monthly_closing.sql) permite à gestão fechar e reabrir versões com histórico. O [beta](../lib/supabase/monthly-beta.ts) usa dados fictícios. O [PDF](../lib/monthly-closing.ts) distingue prévia e versão.

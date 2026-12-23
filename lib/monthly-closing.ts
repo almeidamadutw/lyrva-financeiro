@@ -1,9 +1,11 @@
+import { bookSchema, balances, byCategory } from "./finance-book.ts";
 import { z } from "zod";
 import type { FinanceReport } from "./finance-report-pdf";
 
 const count = z.number().int().nonnegative();
 const stamp = z.string().refine(value => Number.isFinite(Date.parse(value)));
 const statement = z.object({
+  finance: bookSchema.optional(),
   receipts: z.object({
     count, receivedCents: count, uncertainCount: count, confirmedOnlyCents: count, confirmedOnlyCount: count,
     coveredDays: count, lastSyncAt: stamp.nullable(),
@@ -17,7 +19,7 @@ const statement = z.object({
 
 export const closingResult = z.object({
   month: z.string(), unit: z.string(), canClose: z.boolean(), revision: count, readAt: stamp,
-  live: statement, blocked: z.array(z.enum(["access","month","coverage","receipts","checkouts"])),
+  live: statement, blocked: z.array(z.enum(["access","month","coverage","receipts","checkouts","finance"])),
   history: z.array(z.object({
     revision: count, action: z.enum(["close","reopen"]), at: stamp, actor: z.string(),
     note: z.string().nullable(), report: statement.nullable(),
@@ -43,11 +45,23 @@ export function availablePeriods(now = new Date()) {
     new Date(Date.UTC(year, month - i - 1, 1)).toISOString().slice(0,10));
 }
 
+function incomeNotice(source: NonNullable<Statement["finance"]>["source"]) {
+  const pending=source?.incomeReview;
+  if (!pending) return null;
+  return "Entradas divergentes no Clinicorp. Resumo de " + currency(pending.summaryCents) +
+    " e fluxo de " + currency(pending.flowCents) + ", com diferença de " +
+    currency(Math.abs(pending.summaryCents-pending.flowCents)) +
+    ". A prévia usa os lançamentos diários. Fechamento bloqueado até a conferência.";
+}
+
 export function notices(data: Closing) {
   const { checkouts } = data.live;
   const messages = {
     month: "Mês em andamento. A confirmação fica disponível no mês seguinte, pelo horário de São Paulo.",
     access: "Algumas áreas têm acesso restrito. Consulte a gestão para o fechamento completo.",
+    finance: data.live.finance?.cutoffPending ? "Aguardando a primeira consulta do Clinicorp após a virada do dia em São Paulo."
+      : incomeNotice(data.live.finance?.source??null) ?? (data.live.finance?.failed ? "A atualização financeira falhou. Os últimos valores disponíveis ficam em conferência."
+      : "O resumo de despesas e caixa desta unidade ainda não está atualizado para o mês."),
     receipts: "Há recebimentos com divergência ou sem confirmação. Confira a origem antes de fechar.",
     coverage: "Faltam dias na sincronização do Clinicorp. O total recebido é parcial.",
     checkouts: checkouts?.syncError ? "A última sincronização de checkouts falhou ou está pausada. Aguarde a atualização."
@@ -91,6 +105,7 @@ export function closingPdf(data: Closing, unit: string, saved: ClosingEvent | un
   const label = saved ? "Fechamento v" + Math.ceil(saved.revision / 2) + (saved.revision !== data.revision ? " · Histórico" : "") : "Prévia";
   return {
     summary: true,
+    supplement: s.finance && financeSummary(s.finance, data.month),
     title: (beta ? "BETA · Dados fictícios · " : "") + label + " · " + unit,
     subtitle: [
       periodName(data.month) + " · " + dateTime(saved?.at ?? data.readAt) + " (São Paulo)" + (saved ? " · " + saved.actor : ""),
@@ -109,5 +124,42 @@ export function closingPdf(data: Closing, unit: string, saved: ClosingEvent | un
       ["Clinicorp","Sincronização mais recente",dateTime(r.lastSyncAt)],
       ...sections(s).flatMap(block => block.rows?.map(([key, value]) => [block.title,key,value]) ?? [[block.title,"Acesso restrito","—"]]),
     ],
+  };
+}
+
+function financeSummary(book: NonNullable<Statement["finance"]>, month: string) {
+  const { source, basis: b }=book;
+  const { change, final, costs, profit, margin, partial }=balances(book);
+  const amount=(cents: number|null) => cents === null ? "Pendente" : currency(cents);
+  const rows:string[][] = source ? [
+    ["Fluxo de caixa","Saldo inicial",b ? amount(b.openingCents) : "Restrito"],
+    ["Fluxo de caixa",source.incomeReview?"Entradas em conferência":"Entradas",amount(source.inCents)],
+    ["Fluxo de caixa","Saídas",amount(source.outCents)],
+    ["Fluxo de caixa","Variação do período",amount(change)],
+    ["Fluxo de caixa","Saldo final",b ? amount(final) : "Restrito"],
+    ["Previsões","Entradas previstas",amount(source.forecastInCents)],
+    ["Previsões","Saídas previstas",amount(source.forecastOutCents)],
+    ...byCategory(source.expenses).map(row => ["Despesas pagas",row.category,amount(row.cents)]),
+  ] : [["Clinicorp","Dados ainda indisponíveis","—"]];
+  if (source && b) rows.push(
+    ["Competência","Receita reconhecida",amount(b.revenueCents)],
+    ["Competência","Despesas identificadas",amount(b.expenseCents)],
+    ["Competência","Custos adicionais",amount(b.extraCostsCents)],
+    ["Competência","Exclusões",amount(b.excludedCents)],
+    ["Competência","Total de custos e despesas",amount(costs)],
+    ["Competência","Lucro líquido gerencial",amount(profit)],
+    ["Competência","Margem líquida",margin===null ? "—" : margin.toLocaleString("pt-BR",{maximumFractionDigits:2})+"%"],
+    ["Conferência","Pagas sem competência",amount(b.undatedCents)],
+  );
+  return {
+    title:"Despesas e fluxo de caixa" + (b ? " • Resultado gerencial" : ""),
+    subtitle:[periodName(month)+" · Clinicorp · "+dateTime(book.checkedAt),
+      "A variação de caixa considera pagamentos e recebimentos. O resultado segue a competência das despesas.",
+      ...(book.cutoffPending ? ["Aguardando atualização após a virada do dia em São Paulo."] :
+        source?.incomeReview ? [incomeNotice(source)] : book.failed ? ["Última sincronização com erro. Confira a origem."] : []),
+      ...(source?.excludedAccount ? ["Verifique o lançamento profissional sem vínculo com esta unidade, excluído das despesas."] : []),
+      ...(partial ? ["Prévia parcial. Confira a cobertura, a unidade e as competências."] : []),
+    ].join("\n"),
+    rows,
   };
 }

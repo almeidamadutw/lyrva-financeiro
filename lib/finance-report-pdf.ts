@@ -7,10 +7,12 @@ export type FinanceReport = {
   rows: string[][];
   filename: string;
   summary?: boolean;
+  supplement?: { title: string; subtitle: string; rows: string[][] };
 };
 
-export async function downloadFinanceReport({ title, subtitle, columns, rows, filename, summary = false }: FinanceReport) {
-  if (!columns.length || rows.some(row => row.length !== columns.length)) {
+export async function downloadFinanceReport({ title, subtitle, columns, rows, filename, summary = false, supplement }: FinanceReport) {
+  const allRows = [...rows,...(supplement?.rows ?? [])];
+  if (!columns.length || allRows.some(row => row.length !== columns.length)) {
     throw new Error("Confira as colunas e as linhas do relatório.");
   }
   const { PDFDocument, PageSizes, StandardFonts, rgb } = await import("pdf-lib");
@@ -65,7 +67,7 @@ export async function downloadFinanceReport({ title, subtitle, columns, rows, fi
     return lines;
   }
 
-  const sample = rows.slice(0, 100);
+  const sample = allRows.slice(0, 100);
   const weights = columns.map((label, i) => {
     const lengths = sample.map(row => row[i].length).sort((a, b) => a - b);
     return Math.max(8, Math.min(45, Math.max(label.length, lengths[Math.floor(lengths.length * 0.8)] ?? 0)));
@@ -117,7 +119,15 @@ export async function downloadFinanceReport({ title, subtitle, columns, rows, fi
   if (y - bandHeight - 2 * cellPad - lineHeight < bottom) newPage();
   cells(headers, 0, headerLines, true);
   const freshCapacity = Math.floor((height - margin - bandHeight - bottom - 2 * cellPad) / lineHeight);
-  for (const row of rows) {
+  for (const [index,row] of allRows.entries()) {
+    if (supplement && index === rows.length) {
+      newPage();
+      heading(title, bold, 12);
+      heading(supplement.title, bold, 16);
+      heading(supplement.subtitle, body, 10);
+      y -= 7;
+      cells(headers, 0, headerLines, true);
+    }
     const values = row.map((value, i) => wrap(value || "—", body, fontSize, widths[i] - 2 * cellPad));
     const lines = Math.max(...values.map(cell => cell.length));
     // Keep regular records together. Split an exceptionally long record across

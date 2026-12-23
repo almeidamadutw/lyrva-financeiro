@@ -2097,6 +2097,19 @@ export type Database = {
         Args: { p_case_id: number }
         Returns: Json
       }
+      set_month_basis: {
+        Args: {
+          p_unit_code: string
+          p_month: string
+          p_revision: number
+          p_opening: number | null
+          p_revenue: number | null
+          p_extra: number
+          p_excluded: number
+          p_note: string | null
+        }
+        Returns: boolean
+      }
       monthly_closing: {
         Args: {
           p_unit_code: string
