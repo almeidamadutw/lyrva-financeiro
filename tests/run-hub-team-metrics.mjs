@@ -62,7 +62,7 @@ try {
   const sql = await readFile(new URL("../supabase/migrations/20261223142141_lyvra_hub_team_metrics.sql", import.meta.url), "utf8");
   await db.exec(sql);
   await db.exec(sql);
-  const migration = await readFile(new URL("../supabase/migrations/20261223191500_collection_metrics.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261223185726_collection_metrics.sql", import.meta.url), "utf8");
   const baseline = (await db.query(query,args)).rows[0].value;
   await db.exec(migration);
   assert.deepEqual((await db.query(query,args)).rows[0].value,baseline);
