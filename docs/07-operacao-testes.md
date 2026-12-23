@@ -233,3 +233,23 @@ A exportação é uma referência opcional para conferência pontual. A sincroni
 2. Rode `npm test`, `npx tsc --noEmit` e `npx next build --webpack`. Com PGlite instalado ou `LYVRA_PGLITE_MODULE` apontando para o módulo, rode `node tests/run-monthly-closing.mjs` e `node tests/run-checkout-review.mjs`. As [provas de isolamento](../tests/run-monthly-closing.mjs) incluem duas unidades, limite de datas, fila fiscal de mais de 50 itens, repetição da requisição, permissões, conflito de valores e reabertura.
 3. Execute o [fluxo pelo beta](05-fluxos.md#conferir-e-fechar-o-mês) e confira o PDF, inclusive o histórico após reabrir. Em produção, valide em leitura com a equipe e o extrato. Não crie fechamentos fictícios.
 4. Para retirar o recurso, publique a interface anterior, revogue a execução das funções pública e privada `monthly_closing` do papel autenticado e preserve eventos e versões. A otimização de checkouts é independente. Para revertê-la, restaure somente `private.apply_checkout_window` da [versão anterior](../supabase/migrations/20261223134210_checkout_automatic.sql), mantendo os dados e as decisões manuais.
+
+### Validar despesas, caixa e resultado
+
+Revisão de 23/12/2026. O roteiro abaixo se aplica à ampliação do fechamento mensal.
+
+1. Depois das dependências do fechamento e dos checkouts, aplique as migrações da [fila mensal](../supabase/migrations/20261223164438_clinicorp_month_books.sql), do [agendamento](../supabase/migrations/20261223164617_month_book_schedule.sql), da [base gerencial](../supabase/migrations/20261223165147_finance_book.sql), da [revisão de entradas](../supabase/migrations/20261223165512_month_book_review.sql) e do [corte de calendário](../supabase/migrations/20261223165854_month_book_cutoff.sql), na ordem. Coordene a ativação de `lyvra_monthly_finance` com a publicação da [função mensal](../supabase/functions/clinicorp-monthly-finance/index.ts) e dos contratos do banco. A função usa a autenticação interna do agendador e as conexões do Clinicorp por unidade. Mantenha as credenciais somente no servidor.
+2. Confira em ambiente de teste que apenas `service_role` pode reservar e finalizar janelas. Verifique isolamento entre unidades, vencimento da reserva, nova tentativa após erro e pausa por HTTP 429. A [conferência dos relatórios](clinicorp-financial-recovery.md#conferência-dos-relatórios-mensais) descreve os prazos e as condições de rejeição.
+3. Execute `node --test tests/clinicorp-monthly-finance.test.mjs tests/monthly-beta.test.mjs` e `node tests/run-monthly-closing.mjs` com o PGlite indicado acima. Compare o [processamento dos relatórios](../tests/clinicorp-monthly-finance.test.mjs), as [regras no banco](../tests/run-monthly-closing.mjs) e a [simulação local](../tests/monthly-beta.test.mjs). Verifique pagamentos de outra competência, falta de competência, importação parcial, exclusão de lançamento profissional externo e divergência de entradas nos dois sentidos.
+4. No beta, teste filtros, gráfico por dia e PDF. Com a gestão, confira a distinção entre receita em branco e zero, saldo inicial negativo, ajustes com motivo e reabertura. Em sessão de Financeiro, verifique se a base da gestão fica oculta na resposta, no histórico e no PDF. Confira no ambiente operacional apenas por leitura, sem gerar pagamentos ou fechamentos de teste.
+5. Para diagnosticar um mês, confira a data de cobertura, o último sucesso, o erro e os indicadores de revisão. A consulta abaixo dispensa os movimentos e os dados de pessoas.
+
+```sql
+select unit_id, period, through_day, checked_at, last_error, retry_at, pause_until,
+       coalesce(payload ? 'incomeReview', false) as review_income,
+       coalesce(payload ? 'excludedAccount', false) as excluded_account
+from private.clinicorp_month_books
+order by unit_id, period desc;
+```
+
+Para interromper apenas essa importação, suspenda o agendamento `lyvra_monthly_finance`. Preserve relatórios, revisões e eventos. Se for necessário voltar à interface anterior, mantenha a restrição de acesso à base da gestão nas versões salvas. Restaurar uma função de leitura antiga sem essa proteção pode expor os campos gerenciais do histórico.

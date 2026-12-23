@@ -101,10 +101,16 @@ O Hub autoriza cada consulta da equipe. O banco do LYVRA exige a credencial do c
 
 | Perfil | Ações |
 | --- | --- |
-| Financeiro, incluindo perfis financeiros anteriores | Consultar as unidades autorizadas, conferir versões e baixar o PDF. Diárias dependem da permissão específica, inclusive em versões fechadas. |
-| Gestora e CEO | Consultar e confirmar nas unidades vinculadas. Reabertura exige motivo. Somente a gestão vê os textos internos. |
+| Financeiro, incluindo perfis financeiros anteriores | Consultar a conferência, as despesas e o movimento de caixa nas unidades autorizadas. Conferir versões e baixar o PDF. Diárias dependem da permissão específica, inclusive em versões fechadas. |
+| Gestora e CEO | Consultar também os saldos inicial e final, a base gerencial e o lucro líquido. Revisar a base e confirmar o fechamento nas unidades vinculadas. A reabertura exige motivo. Somente a gestão vê os textos internos. |
 | Suporte no beta | Simular o fluxo completo localmente. O perfil de suporte técnico não recebe autorização de fechamento real. |
 
-A confirmação exige competência encerrada no horário de São Paulo, cobertura dos dias de lançamento, recebimentos sem conflitos identificados, acesso aos blocos e checkouts sincronizados após o fim do mês sem erro ativo. Pendências de trabalho, como boletos vencidos ou diárias aguardando aprovação, podem constar do relatório. A conferência humana do extrato continua necessária. Se os valores ou a revisão mudarem, atualize antes de tentar novamente.
+A confirmação exige competência encerrada no horário de São Paulo, cobertura dos dias de lançamento, recebimentos sem conflitos identificados, acesso aos blocos e checkouts sincronizados após o fim do mês sem erro ativo. O relatório de caixa da unidade deve cobrir o mês até o último dia e vir de uma consulta iniciada após a virada do mês em São Paulo, sem falha ou divergência de entradas em análise. Pendências de trabalho, como boletos vencidos ou diárias aguardando aprovação, podem constar do relatório. A conferência humana do extrato continua necessária. Se os valores ou a revisão mudarem, atualize antes de tentar novamente.
 
 O registro preserva o relatório daquela consulta. Ele não paga diárias, altera títulos, emite notas, envia mensagens ou interrompe a sincronização.
+
+### Base gerencial e histórico
+
+- O banco confere a sessão ativa, a unidade e o papel de gestão para salvar a base. O mês precisa estar aberto. Cada alteração gera uma nova revisão com autoria e data. O servidor recusa uma revisão desatualizada.
+- Saldo inicial e receita são opcionais. Apenas o saldo inicial pode ser negativo. Custos adicionais ou exclusões maiores que zero exigem justificativa de até 400 caracteres. As exclusões têm como limite o total das despesas identificadas para a competência. Se uma atualização posterior reduzir esse total abaixo das exclusões, revise a base para voltar a apurar o resultado.
+- O banco retira a base gerencial das respostas aos demais perfis, inclusive no histórico. A geração do PDF usa os dados autorizados para quem consulta. A importação do Clinicorp continua independente dos ajustes e segue restrita ao serviço.

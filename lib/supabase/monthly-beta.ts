@@ -1,9 +1,53 @@
+import type { Basis, Book, Flow } from "../finance-book";
 import type { Closing, ClosingEvent, Statement } from "../monthly-closing";
 
-// Fixed examples for testing the report workflow, separate from the other beta screens.
-function example(unitId: number, month: string, coveredDays: number, stamp: string): Statement {
-  const n = unitId * 12 + Number(month.slice(5, 7));
+type Review = Pick<Basis, "openingCents" | "revenueCents" | "extraCostsCents" | "excludedCents" | "note" | "revision">;
+const validCents = (n: unknown, min = 0): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= min && n <= 99999999999;
+
+// Simulated data is deterministic per unit/period. Totals, methods, expenses and
+// daily movements all come from the same rows, including in a partial month.
+function exampleBook(month: string, coveredDays: number, today: string, stamp: string, n: number, saved?: Review): Book {
+  const expenses: Flow["expenses"] = [];
+  const days = Array.from({ length: coveredDays }, (_, i) => {
+    const day = month.slice(0, 8) + String(i + 1).padStart(2, "0");
+    const inCents = 51400 + n * 540 + (i * 13739) % 41000;
+    let outCents = 0;
+    const expense = (category: string, cents: number) => {
+      expenses.push({ day, category, cents, competence: month });
+      outCents += cents;
+    };
+    if (i === 0) expense("Aluguel", 169000 + n * 2100);
+    if (i === 5) expense("Folha de pagamento", 364000 + n * 5100);
+    if (i === 13) expense("Energia", 32100 + n * 330);
+    if (i === 19) expense("Impostos", 68400 + n * 1200);
+    if (i % 6 === 1) expense("Materiais", 26350 + n * 460 + i * 120);
+    return { day, inCents, outCents };
+  });
+  const inCents = days.reduce((sum, day) => sum + day.inCents, 0);
+  const outCents = days.reduce((sum, day) => sum + day.outCents, 0);
+  const part = Math.floor(inCents / 10);
+  const expected = (Number(today.slice(0, 4)) - 2026) * 12 + Number(today.slice(5, 7));
   return {
+    checkedAt: stamp, throughDay: days[days.length - 1].day, failed: false,
+    source: {
+      salesCents: inCents + n * 5400, inCents, outCents, forecastInCents: n * 2450, forecastOutCents: n * 1180,
+      methods: { cash: part, bank_slip: 2 * part, credit_card: 4 * part, debit_card: part,
+        transfer: inCents - 8 * part, check: 0, health_insurance: 0 },
+      days, expenses,
+    },
+    basis: {
+      periods: expected, expected, expenseCents: outCents, undatedCents: 0,
+      revision: 0, openingCents: 324000 + n * 3100, revenueCents: inCents + n * 1600,
+      extraCostsCents: 0, excludedCents: 0, note: null, ...saved,
+    },
+  };
+}
+
+function example(unitId: number, month: string, coveredDays: number, today: string, stamp: string, saved?: Review): Statement {
+  const n = unitId * 12 + Number(month.slice(5, 7)) + (Number(month.slice(0, 4)) - 2026) * 5;
+  return {
+    finance: exampleBook(month, coveredDays, today, stamp, n, saved),
     receipts: { count: n, receivedCents: n * 31550, uncertainCount: 0, confirmedOnlyCents: 84500,
       confirmedOnlyCount: 2, coveredDays, lastSyncAt: stamp },
     collections: { count: 3, overdueCents: 59000, unverified: 1, agreements: 2, agreedCents: 45000 },
@@ -14,7 +58,7 @@ function example(unitId: number, month: string, coveredDays: number, stamp: stri
   };
 }
 
-// Match JSONB equality regardless of key order, ignoring only the two refresh times.
+// Match JSONB equality regardless of key order, ignoring refresh times.
 const values = (input: unknown) => JSON.stringify(input, (key, value) => {
   if (key === "lastSyncAt" || key === "checkedAt") return undefined;
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
@@ -26,7 +70,9 @@ const reject = (code: string, message: string) =>
 
 export function createMonthlyBeta(stamp: string) {
   const records = new Map<string, ClosingEvent[]>();
-  return (args: Record<string, unknown>, unit: { id: number; code: string } | undefined, today: string) => {
+  const reviews = new Map<string, Review>();
+  return (rpc: "monthly_closing" | "set_month_basis", args: Record<string, unknown>,
+    unit: { id: number; code: string } | undefined, today: string) => {
     const { p_month: month, p_action: action = "read", p_revision: revision = 0, p_note: rawNote } = args;
     if (!unit || unit.code !== args.p_unit_code) return reject("42501", "Escolha uma unidade.");
     if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(month) ||
@@ -35,12 +81,28 @@ export function createMonthlyBeta(stamp: string) {
     }
     const current = month.slice(0, 7) === today.slice(0, 7);
     const days = current ? Number(today.slice(-2)) : new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
-    const live = example(unit.id, month, days, stamp);
     const key = unit.code + "/" + month;
     const history = records.get(key) ?? [];
+    const live = example(unit.id, month, days, today, stamp, reviews.get(key));
+    const note = typeof rawNote === "string" ? rawNote.replace(/\s+/g, " ").trim() || null : null;
+    if (rpc === "set_month_basis") {
+      const basis = live.finance?.basis;
+      const { p_opening: opening, p_revenue: revenue, p_extra: extra, p_excluded: excluded } = args;
+      if (!basis || !validCents(args.p_revision) || (opening !== null && !validCents(opening, -99999999999))
+        || (revenue !== null && !validCents(revenue)) || !validCents(extra) || !validCents(excluded)
+        || (rawNote !== null && typeof rawNote !== "string") || (note && Array.from(note).length > 400)
+        || ((extra > 0 || excluded > 0) && !note)) {
+        return reject("22023", "Confira os valores e justifique os ajustes.");
+      }
+      if (history[0]?.action === "close") return reject("22023", "Reabra o mês antes de alterar a base.");
+      if (revision !== basis.revision) return reject("40001", "Dados alterados. Atualize a consulta.");
+      if (excluded > basis.expenseCents) return reject("22023", "O valor excluído supera as despesas.");
+      reviews.set(key, { revision: basis.revision + 1, openingCents: opening, revenueCents: revenue,
+        extraCostsCents: extra, excludedCents: excluded, note });
+      return Response.json(true);
+    }
     const readAt = new Date().toISOString();
     if (action !== "read") {
-      const note = typeof rawNote === "string" ? rawNote.replace(/\s+/g, " ").trim() || null : null;
       if ((note && Array.from(note).length > 400) || (action === "reopen" && !note)) {
         return reject("22023", "Confira a justificativa de até 400 caracteres.");
       }

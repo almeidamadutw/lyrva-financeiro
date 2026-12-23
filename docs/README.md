@@ -15,6 +15,7 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 
 ## Navegação e avisos
 
+- [Despesas gerais, Fluxo de caixa e Lucro líquido](04-funcionalidades.md#despesas-gerais) ficam em **Fechamento mensal**. Veja [como conferir a base do mês](05-fluxos.md#conferir-a-base-do-mês), [como interpretar divergências do Clinicorp](clinicorp-financial-recovery.md#conferência-dos-relatórios-mensais) e [como validar a importação](07-operacao-testes.md#validar-despesas-caixa-e-resultado).
 - [Fechamento mensal](04-funcionalidades.md#fechamento-mensal) reúne os [critérios por área](03-dados-integracoes.md#competência-do-fechamento), o [passo a passo](05-fluxos.md#conferir-e-fechar-o-mês), as [permissões](06-regras-permissoes.md#fechamento-por-unidade) e a [validação operacional](07-operacao-testes.md#validar-o-fechamento-mensal).
 
 - [Modo beta](04-funcionalidades.md#modo-beta) e [registro das ações da equipe](03-dados-integracoes.md#ações-da-equipe). Veja [como testar pelo Hub](05-fluxos.md#testar-com-a-conta-de-suporte).
