@@ -50,5 +50,5 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 
 ## Checkouts
 
-- Comparar uma exportação de **Pagamentos parciais** do Clinicorp com o mesmo período e unidade na lista **Para conferir**. Verificar descontos, substituições, recebimentos sem vínculo e orçamentos sem boleto. A API consultada não entrega o mesmo marcador de situação do relatório. Manter a confirmação de **Em aberto** pela equipe enquanto essa equivalência estiver pendente.
+- A primeira exportação de **Pagamentos parciais** foi conciliada. Validar um relatório independente da outra unidade quando disponível. O marcador de pagamento parcial aparece só em parte dos registros da API. Uma diferença de valor, isoladamente, continua em **Para conferir**. O relatório representa a data da conferência. Novas diferenças podem ser confirmadas pela equipe.
 - Acompanhar a carga histórica pelo menor mês em cada unidade. Verificar o primeiro retorno de uma marcação real de contrato na ficha do NEZVA, sem cadastrar documentos fictícios em produção.

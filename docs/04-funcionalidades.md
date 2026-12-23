@@ -30,7 +30,7 @@ O valor continua disponível para conferência interna na tabela. A mensagem ao 
 
 ### Checkouts
 
-**Para conferir** reúne as diferenças encontradas na conciliação. **Em aberto** mostra as pendências confirmadas pela equipe. **Concluídos** permite corrigir marcações manuais enquanto houver diferença na fonte. A lista permite buscar o paciente ou o número do orçamento, filtrar o mês de aprovação, a presença de observação e a situação do contrato. O cabeçalho indica o início do histórico carregado e o horário da última leitura do mês atual por unidade.
+**Para conferir** reúne as diferenças encontradas na conciliação. **Em aberto** é a lista inicial. Mostra as pendências confirmadas pelo relatório de Pagamentos parciais ou pela equipe. A tela diferencia orçamentos com e sem observação dos lançamentos antigos sem vínculo confirmado com orçamento. **Concluídos** permite corrigir marcações manuais enquanto houver diferença na fonte. A lista permite buscar o paciente ou o número do orçamento, filtrar o mês de aprovação, a presença de observação e a situação do contrato. O cabeçalho indica o início do histórico carregado e o horário da última leitura do mês atual por unidade.
 
 ### Régua de cobrança
 

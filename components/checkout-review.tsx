@@ -9,7 +9,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatPayAmount as money } from "@/lib/professional-pay";
 import { comparePersonNames } from "@/lib/person-name-order";
 import {
-  contractLabels, emptyFilters, filterCheckouts, readCheckoutPages, stageLabels,
+  contractLabels, emptyFilters, filterCheckouts, noteLabels, noteState, readCheckoutPages, stageLabels,
   type Checkout, type CheckoutList,
 } from "@/lib/checkout-review";
 
@@ -17,8 +17,8 @@ const day = (value: string) => value.split("-").reverse().join("/");
 const localTime = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 const selectStyle = "h-10 w-full min-w-0 rounded-xl border bg-white px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-[#00bf63]";
 const explanations = {
-  review: "Orçamentos aprovados sem checkout localizado ou com valor parcial. Confira a situação no Clinicorp antes de marcar como aberto.",
-  open: "Apenas checkouts que a equipe conferiu e marcou como abertos no LYVRA.",
+  review: "Confira no Clinicorp os casos sem checkout localizado, com valor parcial ou encaminhados para revisão.",
+  open: "Pendências do relatório de Pagamentos parciais do Clinicorp ou confirmadas pela equipe. Cada relatório reflete a data da conferência.",
   closed: "Registros que a equipe marcou como concluídos no LYVRA. Abra a ficha para corrigir a conferência.",
 };
 const stageOptions = { review: "Para conferir", open: "Em aberto", closed: "Concluído" };
@@ -28,7 +28,7 @@ function Coverage({ units }: Pick<CheckoutList, "units">) {
   return <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#52675a]">
     {units.map(unit => <div key={unit.code} className="space-y-1">
       <p><strong>{unit.name}</strong> · {unit.since ? "Orçamentos desde " + day(unit.since) : "Histórico ainda indisponível"}</p>
-      {unit.updated_at && <p>Última atualização em {localTime.format(new Date(unit.updated_at))}</p>}
+      {unit.updated_at && <p>Orçamentos do mês atualizados em {localTime.format(new Date(unit.updated_at))}</p>}
       {unit.last_error ? <p role="alert" className="font-medium text-[#9f422a]">Falha na atualização. A lista pode estar incompleta.</p>
         : !unit.since || !unit.updated_at || unit.since.slice(0, 7) > "2016-01"
           ? <p className="font-medium text-[#865319]">Sincronização do histórico em andamento.</p> : null}
@@ -44,11 +44,14 @@ function ReviewDetails({ row, busy, save }: { row: Checkout; busy: boolean; save
   return <div id={"details-" + row.id} className="mt-4 space-y-4 rounded-2xl border bg-[#f7faf7] p-4 text-sm">
     <div>
       <h4 className="font-semibold">Observação do orçamento</h4>
-      <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap text-[#43594b] [overflow-wrap:anywhere]">{row.notes || "Sem observação."}</p>
+      <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap text-[#43594b] [overflow-wrap:anywhere]">
+        {row.estimate_found ? row.notes || "Sem observação." : "Observação indisponível. Confira o orçamento no Clinicorp com o nome do paciente, a unidade e a data do lançamento."}
+      </p>
+      {row.report_on && <p className="mt-2 text-[#43594b]">A data de pagamento vem do relatório. Confirme a baixa no Clinicorp.</p>}
     </div>
     <div className="border-y py-3 text-[#43594b]">
       <p><strong>Contrato na ficha do NEZVA</strong> · {reference}{row.nezva_at && " em " + localTime.format(new Date(row.nezva_at))}</p>
-      <p className="mt-1">A ficha vale para o paciente nesta unidade. Confira se o documento corresponde a este orçamento.</p>
+      <p className="mt-1">A ficha vale para o paciente nesta unidade. Confira se o documento corresponde ao orçamento deste lançamento.</p>
     </div>
     <p>Registre uma informação por vez. A conferência fica só no LYVRA, sem dar baixa, concluir o checkout no Clinicorp ou alterar o NEZVA.</p>
     <div className="grid gap-4 @2xl:grid-cols-2">
@@ -81,7 +84,7 @@ export function CheckoutReview({ unit }: { unit: string }) {
   const [failure, setFailure] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(true);
-  const [stage, setStage] = useState<Checkout["stage"]>("review");
+  const [stage, setStage] = useState<Checkout["stage"]>("open");
   const [filters, setFilters] = useState(emptyFilters);
   const [expanded, setExpanded] = useState("");
   const [visible, setVisible] = useState(pageSize);
@@ -181,12 +184,13 @@ export function CheckoutReview({ unit }: { unit: string }) {
           <Input type="search" className="h-10 rounded-xl pl-9" aria-label="Paciente ou orçamento" placeholder="Paciente ou orçamento"
             value={filters.search} onChange={e => change({ search: e.target.value })} />
         </div>
-        <select aria-label="Mês de aprovação do orçamento" className={selectStyle} value={filters.month} onChange={e => change({ month: e.target.value })}>
+        <select aria-label="Mês da aprovação ou do lançamento sem orçamento" className={selectStyle} value={filters.month} onChange={e => change({ month: e.target.value })}>
           <option value="">Todos os meses</option>
           {months.map(m => <option key={m} value={m}>{day(m)}</option>)}
         </select>
         <select aria-label="Observação do orçamento" className={selectStyle} value={filters.notes} onChange={e => change({ notes: e.target.value })}>
-          <option value="">Observações</option><option value="yes">Com observação</option><option value="no">Sem observação</option>
+          <option value="">Observações</option>
+          {Object.entries(noteLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
         <select aria-label="Contrato do orçamento" className={selectStyle} value={filters.contract} onChange={e => change({ contract: e.target.value })}>
           <option value="">Todos os contratos</option>
@@ -208,9 +212,9 @@ export function CheckoutReview({ unit }: { unit: string }) {
       </div>
       {!list.length ? <div role="status" className="grid justify-items-center gap-3 px-5 py-10 text-center text-sm">
         <FileCheck2 className="size-7 text-[#537564]" />
-        {hasFilters ? "Nenhum orçamento corresponde aos filtros nesta lista." : stage === "open"
-          ? "A equipe ainda não marcou nenhum checkout como aberto." : "Nenhum orçamento nesta lista com os dados disponíveis."}
-        {stage !== "review" && groups.review.length > 0 && <Button variant="outline" onClick={() => change({}, "review")}>Ver orçamentos para conferir</Button>}
+        {hasFilters ? "Nenhum registro corresponde aos filtros nesta lista." : stage === "open"
+          ? "Nenhum checkout em aberto nos dados disponíveis." : "Nenhum registro nesta lista com os dados disponíveis."}
+        {stage !== "review" && groups.review.length > 0 && <Button variant="outline" onClick={() => change({}, "review")}>Ver casos para conferir</Button>}
       </div> : <ul className="divide-y">
         {list.slice(0, visible).map(row => {
           const open = expanded === row.id;
@@ -218,13 +222,25 @@ export function CheckoutReview({ unit }: { unit: string }) {
             <div className="grid items-center gap-3 @lg:grid-cols-2 @4xl:grid-cols-[1.4fr_1fr_1fr_auto]">
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <h3 className="font-semibold">{row.patient_name}</h3>
-                <p className="mt-1 text-xs text-[#52675a]">{row.unit_name} · {day(row.approved_on)}</p>
-                <p className="mt-1 text-xs text-[#52675a]">Orçamento #{row.treatment_id}</p>
+                <p className="mt-1 text-xs text-[#52675a]">
+                  {row.unit_name}{row.estimate_found && " · Aprovação em " + day(row.approved_on)}
+                </p>
+                <p className="mt-1 text-xs text-[#52675a]">{row.estimate_found ? "Orçamento #" + row.treatment_id : "Orçamento não localizado"}</p>
+                {row.report_on && <p className="mt-1 text-xs font-medium text-[#2d6862]">Relatório do Clinicorp · Conferido em {day(row.report_on)}</p>}
+                {(row.report_on || !row.estimate_found) && <p className="mt-1 text-xs text-[#52675a]">
+                  Lançamento · {row.posted_on ? day(row.posted_on) : row.estimate_found ? "Sem data" : day(row.approved_on)}
+                </p>}
+                {row.report_on && <p className="mt-1 text-xs text-[#52675a]">
+                  Pagamento no relatório · {row.paid_on ? day(row.paid_on) : "Sem data"}
+                </p>}
               </div>
               <div className="min-w-0 tabular-nums">
-                <p className="font-semibold"><span className="text-xs font-normal text-[#52675a]">Orçamento</span> {money(row.amount_cents)}</p>
-                <p className="mt-1 text-xs text-[#52675a]">{row.checkout_cents
-                  ? "Checkout parcial · " + money(row.checkout_cents) : "Sem checkout localizado"}</p>
+                <p className="font-semibold">
+                  <span className="text-xs font-normal text-[#52675a]">{row.estimate_found ? "Orçamento" : "Total do lançamento"}</span> {money(row.amount_cents)}
+                </p>
+                <p className="mt-1 text-xs text-[#52675a]">{row.report_on || !row.estimate_found
+                  ? "Valor localizado · " + money(row.checkout_cents)
+                  : row.checkout_cents ? "Checkout parcial · " + money(row.checkout_cents) : "Sem checkout localizado"}</p>
               </div>
               <div className="space-y-1.5">
                 <span className={"inline-block rounded-lg px-2 py-1 text-xs font-semibold " + (row.contract === "signed"
@@ -234,10 +250,10 @@ export function CheckoutReview({ unit }: { unit: string }) {
                 {row.nezva_signed !== null && <p className="text-xs text-[#52675a]">
                   Ficha do NEZVA · {row.nezva_signed ? "Assinado" : "Assinatura pendente"}
                 </p>}
-                <p className="text-xs text-[#52675a]">{row.notes ? "Com observação" : "Sem observação"}</p>
+                <p className="text-xs text-[#52675a]">{noteLabels[noteState(row)]}</p>
               </div>
               <Button variant={open ? "secondary" : "outline"} className="h-10 rounded-xl" aria-expanded={open}
-                aria-label={(open ? "Fechar ficha de " : "Conferir orçamento de ") + row.patient_name + " em " + row.unit_name + " de " + day(row.approved_on)}
+                aria-label={(open ? "Fechar ficha de " : row.estimate_found ? "Conferir orçamento de " : "Conferir lançamento de ") + row.patient_name + " em " + row.unit_name + " de " + day(row.approved_on)}
                 aria-controls={open ? "details-" + row.id : undefined} onClick={() => setExpanded(open ? "" : row.id)}>
                 {open ? "Fechar ficha" : "Conferir"} <ChevronDown className={open ? "rotate-180" : ""} />
               </Button>

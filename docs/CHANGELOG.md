@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Conferência com Pagamentos parciais
+
+- A [tela](../components/checkout-review.tsx) abre em **Em aberto** e exibe as datas do relatório. A [conciliação](03-dados-integracoes.md#pagamentos-parciais) trata lançamentos sem vínculo com orçamento e preserva decisões manuais. A primeira exportação foi conferida sem alterar o financeiro de origem.
+- Passaram 133 testes Node, Vinext, Next.js, TypeScript, lint dos arquivos dessa alteração e testes da conciliação em PostgreSQL isolado. A verificação em Chromium incluiu o filtro de observações indisponíveis, as datas do relatório e a correção de uma marcação em janelas de 320 a 1366 pixels.
+
 ## 2026-12-23 — Checkouts do Financeiro
 
 - A [aba Checkouts](../components/checkout-review.tsx) separa a triagem automática dos casos confirmados pela equipe. Mostra a observação do orçamento, o contrato de prestação de serviço e a indicação separada da ficha do NEZVA. A [integração](03-dados-integracoes.md#conferência-de-checkout) mantém a consulta de orçamentos e o histórico de alterações sem efetuar baixas.
