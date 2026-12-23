@@ -26,17 +26,17 @@ O CPF do responsável financeiro só identifica o paciente quando o nome do resp
 
 ## Leitura da interface
 
-A régua inicia no mês atual e aplica mês, ano e intervalo de vencimento no servidor, em páginas de 300 registros. A divisão Duda/Daiane considera todos os boletos vencidos do paciente na unidade, independentemente do período exibido. Contagens são devolvidas em um resultado JSON para evitar o limite padrão de linhas da API.
+As duas [carteiras](04-funcionalidades.md#régua-de-cobrança) abrem com todos os meses. A consulta `get_collection_portfolio_page` conta os vencidos do paciente na unidade antes de retornar páginas de até 300 casos. O navegador verifica as contagens, repete a leitura uma vez em caso de divergência e aplica os filtros de vencimento sobre a carteira completa. A conciliação geral consulta o período no servidor quando aberta.
 
-`get_collection_queue_filtered` seleciona os vínculos ativos nas unidades acessíveis e os casos já elegíveis. A consulta localiza a parcela de cada caso pela chave e aplica os filtros de vencimento. O banco consulta o nome, o responsável e a confirmação do Clinicorp para os casos da página retornada. A confirmação de boletos em planos com outra forma de pagamento faz parte da seleção da página.
+O saldo inclui apenas os títulos conferidos. Um vencido ainda no prazo de três dias úteis pode entrar na soma e na classificação. O telefone, as anotações e o registro de contato desse boleto aguardam a liberação.
 
-Ao registrar uma negociação, a tela confirma o salvamento e fecha o formulário assim que `register_collection_interaction` retorna com sucesso. A releitura do caso acontece em segundo plano. Se a recarga automática falhar, a lista conserva os últimos dados recebidos. Se o salvamento falhar, o formulário mantém a observação e os campos preenchidos.
+Ao registrar uma negociação, a tela confirma o salvamento e fecha o formulário assim que `register_collection_interaction` retorna com sucesso. A releitura do caso acontece em segundo plano. Se a atualização da carteira falhar, use **Tentar novamente** para conferir o saldo. Se o salvamento falhar, o formulário mantém a observação e os campos preenchidos.
 
 Pacientes e notas têm leitura paginada e ordenação estável, evitando totais ou listas cortados silenciosamente. Respostas de uma consulta anterior não substituem a unidade/período atual da régua. O aviso global informa a cobertura inicial e as tentativas pendentes.
 
 ## Acompanhamento
 
-Se a tela da régua falhar ao carregar, confira nos logs do PostgREST o código `57014` na RPC `get_collection_queue_filtered`. Confira a execução do agendamento `lyvra_clinicorp_financial_sync` em `cron.job_run_details` e a conclusão dos lotes em `private.clinicorp_sync_days.last_success_at` para verificar a atualização da fonte.
+Se a tela da régua falhar ao carregar, confira nos logs do PostgREST o código `57014` na RPC `get_collection_portfolio_page`. Confira a execução do agendamento `lyvra_clinicorp_financial_sync` em `cron.job_run_details` e a conclusão dos lotes em `private.clinicorp_sync_days.last_success_at` para verificar a atualização da fonte.
 
 `public.get_clinicorp_sync_status(p_unit_code)` respeita as unidades do usuário autenticado. Detalhes operacionais e respostas completas ficam restritos ao serviço:
 

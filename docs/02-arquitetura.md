@@ -32,7 +32,7 @@ tests/                          # testes automáticos
 ```
 
 ## Separação de responsabilidades
-- O painel consulta o perfil ativo e as unidades liberadas em paralelo, após obter a sessão. **Entrada de Vendas**, **Tarefas** da visão geral, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
+- O painel consulta o perfil ativo e as unidades liberadas em paralelo, após obter a sessão. **Tarefas** da visão geral, **Lembretes de boleto** e **Régua de cobrança** baixam seus módulos ao exibir a tela.
 - A fila de notas fiscais e os contadores do painel são carregados ao abrir **Visão geral** ou **Notas fiscais**. A atualização periódica acompanha a tela visível e agrupa os eventos de foco enquanto há uma leitura em andamento.
 - Frontend apresenta tarefas/estados; não deve ser fonte autoritativa de baixa.
 - Backend/banco controla elegibilidade, identidade do título, pagamentos e acesso.
@@ -41,7 +41,7 @@ tests/                          # testes automáticos
 
 ## Rotina do Financeiro
 
-O [painel do LYVRA](../components/lyvra-app.tsx) reúne os três módulos operacionais do [Financeiro](04-funcionalidades.md#financeiro) na sessão do membro. O [acesso pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub) mantém a identidade nativa. A interface identifica o perfil e o servidor confere o papel ativo e a unidade de cada operação. A fila de aprovações e a administração de acessos mantêm permissões próprias.
+O [painel do LYVRA](../components/lyvra-app.tsx) reúne os módulos operacionais do [Financeiro](04-funcionalidades.md#financeiro) na sessão do membro. O [acesso pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub) mantém a identidade nativa. A interface identifica o perfil e o servidor confere o papel ativo e a unidade de cada operação. A fila de aprovações e a administração de acessos mantêm permissões próprias.
 
 ## Segurança
 Segredos de API somente em ambiente protegido. Revisões de banco precisam preservar RLS, vínculos de unidade e rastreabilidade.
@@ -52,11 +52,13 @@ O [menu](../components/lyvra-app.tsx) carrega a [lista de distratos](../componen
 
 ## Conciliação da Entrada Programada
 
-O serviço do AVERA consulta a [confirmação de recebimentos](entrada-de-vendas.md#conciliação-com-o-clinicorp) já importados pelo LYVRA. O LYVRA faz uma leitura do espelho local. A atribuição da baixa à parcela e o histórico da negociação ficam no AVERA.
+O CRC controla as vendas exclusivamente no AVERA. O serviço do AVERA consulta a [confirmação de recebimentos](entrada-de-vendas.md#conciliação-com-o-clinicorp) já importados pelo LYVRA. O LYVRA faz uma leitura do espelho local. A atribuição da baixa à parcela e o histórico da negociação ficam no AVERA.
 
 ## Renegociações
 
-O menu carrega [Renegociações](../components/renegotiations.tsx) sob demanda. O painel consulta o resumo e carrega a ficha individual ao abrir. O editor é compartilhado com a régua. A conferência do histórico externo é separada da leitura diária.
+A [Régua de cobrança](../components/collections-journey-real.tsx) e **Para renegociar** compartilham a lista e o editor. Cada tela solicita uma carteira ao banco. O [cálculo de saldos](../lib/collection-portfolio.ts) confere as páginas e agrupa as parcelas por paciente e unidade antes de apresentar os totais.
+
+Em [Renegociações](../components/renegotiations.tsx), **Acordos e histórico** consulta as propostas e os acordos separadamente. A [ficha de AR e protesto](../components/collection-notices.tsx) apresenta as [ações disponíveis](../lib/collection-notices.ts). O [banco](03-dados-integracoes.md#carteiras-e-histórico-de-ar) valida cada transição.
 
 ## Consulta de pacientes
 

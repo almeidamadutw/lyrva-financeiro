@@ -14,11 +14,17 @@ O código declara `membro`, `gestora`, `ceo` e `suporte`. O conjunto de telas é
 - A [alternativa de telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) exige falha de entrega confirmada, número diferente e CPF ou CNPJ do mesmo pagador. O telefone alternativo é conferido apenas no servidor. A interface mostra somente os quatro últimos dígitos.
 - O lembrete ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. Esses dados e o boleto ficam para o atendimento somente quando o paciente solicitar. A tabela interna pode mostrar o valor para conferência da equipe.
 - O início da cobrança permanece em **D+3 dias úteis**. Preparar o lembrete de vencimento não altera as carteiras, os prazos nem o histórico de cobrança.
-- **Exatamente 2 vencidos** seleciona a contagem igual a dois boletos vencidos e abertos por paciente/unidade, independentemente do período da lista. Um boleto corresponde à carteira da Duda; dois ou mais, à da Daiane. A quantidade de boletos não determina automaticamente o estado de protesto.
+- A [carteira](04-funcionalidades.md#régua-de-cobrança) considera todos os vencidos em aberto na mesma unidade, inclusive os que aguardam D+3. Esses boletos contribuem para o saldo quando conferidos e aguardam a liberação para contato. Um vencido em cada unidade representa dois vínculos na régua, mesmo na visão consolidada.
 - Pagamento informado por telefone **não** é baixa confirmada.
 - Pagamento efetivo do Clinicorp requer marcadores de confirmação e identidade da parcela.
 - Cancelados, quitados e status externos conflitantes exigem conferência e não cobrança automática.
 - Um título pago cancela tarefas futuras de cobrança e lembrete daquele título.
+
+### Carta de AR e protesto
+
+As carteiras exigem conta ativa de membro, gestora ou CEO com vínculo à unidade. Suporte fica fora desse acesso. Para registrar [AR e protesto](renegociacoes.md#carta-de-ar-e-protesto) em **Para renegociar**, o servidor também confere a permissão de cobrança, a existência de pelo menos dois vencidos, o prazo do boleto escolhido e a validação desse título no Clinicorp nos últimos cinco minutos.
+
+A carta física exige falta de retorno ou indisponibilidade registrada nos dois WhatsApps e no e-mail. Visualização no WhatsApp dispensa a carta física. Resposta em qualquer canal interrompe novos encaminhamentos. O envio para protesto e a confirmação são registros distintos por boleto. Na régua de um vencido, o resultado **Título protestado** continua disponível.
 
 ### Retomadas de pagamento
 

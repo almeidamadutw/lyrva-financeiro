@@ -1,12 +1,8 @@
 # Controle de Entrada de Vendas
 
-1. Abra **Entrada de Vendas**, escolha a unidade e o mês.
-2. Confira **Vendas negociadas no mês**, **Entradas recebidas no mês**, **Entradas em aberto com vencimento no mês** e os dois totais referentes ao saldo.
-3. Abra **Parcelas**. Após a importação do Clinicorp e a conciliação pelo AVERA, confira se a baixa já aparece com a data correta. Evite confirmar o mesmo pagamento outra vez. Se a parcela permanecer em aberto, siga a [conferência](#conciliação-com-o-clinicorp).
-4. Use **Corrigir** ou **Estornar** para corrigir uma baixa, com o motivo. Use **Reprogramar** para atualizar o vencimento de um boleto em aberto. A tela do AVERA consulta o resultado ao atualizar.
-5. Confira **Falta para aprovar** e a situação da aprovação. Ao atingir a entrada exigida, o orçamento aparece como apto para o responsável no AVERA.
+O CRC opera a **Entrada Programada** no AVERA. Em 23/12/2026, a tela de vendas foi retirada do LYVRA para todos os perfis. O histórico financeiro e as consultas de baixa do AVERA continuam disponíveis.
 
-## Indicadores
+## Indicadores de referência da antiga tela financeira
 
 | Indicador | Critério |
 | --- | --- |
@@ -22,7 +18,7 @@ A planilha **Controle de Entrada de Vendas** é referência para métricas e met
 
 ## Integração com o AVERA
 
-As negociações chegam da aba **Entrada Programada**, com um vínculo por orçamento e unidade. As consultas e baixas usam o ID das parcelas do AVERA. A função verifica a sessão LYVRA e a unidade. Membro, gestora e CEO ativos podem operar em unidades atribuídas. Suporte tem leitura. Confirmações, correções, estornos e novos vencimentos são auditados. A tela mantém a opção de baixa manual para casos conferidos. A emissão de títulos continua no sistema de origem.
+As negociações e parcelas pertencem ao AVERA, com vínculo por orçamento e unidade. Ajustes manuais ficam no fluxo do CRC. O painel do LYVRA deixou de chamar a função de vendas. A consulta de recebimentos usada pelo serviço do AVERA continua independente.
 
 ## Conciliação com o Clinicorp
 

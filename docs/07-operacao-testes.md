@@ -95,6 +95,9 @@ A [migração de prioridade](../supabase/migrations/20261210130659_prioritize_da
 3. Troque de unidade e confirme que os dias e assinaturas correspondem ao cadastro selecionado. Com outra conta de teste, confira que a imagem é restrita à unidade autorizada. Revise o valor e confirme o visto do financeiro antes de enviar a diária para **Aprovações**.
 
 ## Controle de Entrada de Vendas
+
+Confira a ausência da tela de vendas em todos os perfis do LYVRA. A operação fica no AVERA. Para validar a integração de recebimentos, siga os passos abaixo.
+
 1. Aplique a [migração de correspondência de pagamentos](../supabase/migrations/20261217151000_match_programmed_entry_receipts.sql). O serviço do AVERA usa uma chave aleatória de 32 bytes representada por 64 caracteres hexadecimais. Somente o serviço envia essa sequência no cabeçalho `x-avera-receipts-key`. Mantenha o segredo no cofre do AVERA. Configure como proprietário a única linha de `private.avera_receipts_auth`, com o SHA-256 em 32 bytes do texto da chave em UTF-8. Preserve o sigilo em logs e scripts.
 2. Rode `node tests/run-programmed-entry-receipts.mjs` com PGlite acessível pelo Node ou com `LYVRA_PGLITE_MODULE` apontando para `dist/index.js`. O teste isolado usa dados fictícios e reaplica a migração para conferir a preservação da configuração.
 3. Na ativação, confira a leitura nas duas unidades e a ausência de baixas duplicadas. O serviço depende da importação do Clinicorp e da rotina do AVERA. Siga o [roteiro de conferência](entrada-de-vendas.md#conciliação-com-o-clinicorp).
@@ -108,7 +111,7 @@ Verifique a seleção de unidade, o intervalo pelo primeiro pagamento, a busca e
 
 ## Conferência dos relatórios em PDF
 
-Use dados fictícios de duas unidades. Na Régua, abra cada aba e baixe o PDF com uma busca e um período definidos. Confira o primeiro e o último título de uma fila maior que 200 registros, o total conferido e os títulos em conferência. Troque a unidade e confirme que o arquivo só traz a seleção atual. Em Diárias, confira uma folha mensal individual, o resumo de todos os profissionais e a opção Arquivados com a mesma competência.
+Use dados fictícios de duas unidades. Em cada carteira, baixe o PDF com busca, período e etapa definidos. Confira o primeiro e o último título de uma fila com mais de 200 pacientes, os grupos fechados, o total conferido, os títulos em conferência e a coluna de AR e protesto em renegociações. Troque a unidade e confirme que o arquivo só traz a seleção atual. Em Diárias, confira uma folha mensal individual, o resumo de todos os profissionais e a opção Arquivados com a mesma competência.
 
 ## Publicar os controles do LYVRA no Hub
 
@@ -148,6 +151,22 @@ Em caso de reversão, suspenda o provisionamento de novas contas do Financeiro e
 Aplique a [migração](../supabase/migrations/20261216181242_patient_terminations.sql) antes da publicação. Rode `npm test` e, com PGlite disponível, `node tests/run-patient-terminations.mjs`. A variável `LYVRA_PGLITE_MODULE` aceita o caminho do módulo instalado em outro diretório. O [teste de banco](../tests/run-patient-terminations.mjs) usa um PostgreSQL isolado e dados fictícios.
 
 Em homologação, confira cadastro sem valor, recebimento à vista, estorno parcelado, reabertura, quitação com assinatura pendente e filtros por unidade. Se houver conflito de edição, atualize a lista e confira as baixas antes de repetir a mudança. Para reverter, publique a versão anterior da interface e preserve as duas tabelas e o histórico. Se for preciso suspender os registros, revogue a execução das funções de gravação pública e privada para o papel autenticado.
+
+## Carteiras de cobrança e renegociação
+
+Antes da interface, aplique as migrações de [carteiras](../supabase/migrations/20261223124703_collection_portfolio_page.sql) e [AR e protesto](../supabase/migrations/20261223125016_collection_notices.sql). Os testes abaixo usam dados fictícios em banco isolado. Aponte `LYVRA_PGLITE_MODULE` para `dist/index.js` do PGlite antes de executá-los.
+
+```bash
+node tests/run-collection-portfolio.mjs
+node tests/run-collection-notices.mjs
+node --test tests/collection-portfolio.test.mjs tests/collection-notices.test.mjs tests/lyvra-release.test.mjs
+```
+
+1. Confira a restrição por conta e unidade. Teste dois vencidos em meses diferentes, um aguardando D+3. Filtre um único mês e confira a carteira, o subtotal e o [PDF](#conferência-dos-relatórios-em-pdf). Simule uma baixa e confira a mudança de carteira.
+2. Registre falhas nos canais digitais. Teste a liberação da carta física e o bloqueio após visualização, inclusive tardia. Confira a atualização após recarregar a ficha, o conflito entre duas abas e o bloqueio de um encaminhamento após resposta.
+3. Simule as etapas de protesto em um único boleto. Confira a situação do outro título e o histórico. Não envie mensagens, cartas ou pedidos reais.
+
+Para reverter, suspenda as gravações de AR e protesto nas funções pública e privada `record_collection_notice`, preserve a tabela e o histórico e restaure uma interface compatível. As regras de transição pertencem à nova rotina de AR e protesto. A função anterior de interação e a importação histórica continuam independentes.
 
 ## Renegociações e histórico
 

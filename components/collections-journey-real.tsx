@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { CollectionNotices } from "@/components/collection-notices";
+import { noticeLabels, noticeStatus, type CollectionNotice } from "@/lib/collection-notices";
 import { RenegotiationEditor } from "@/components/renegotiation-editor";
 import { CollectionReturnsButton } from "@/components/collection-returns-button";
 import { FinanceReportButton } from "@/components/finance-report-button";
@@ -33,7 +35,9 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { CollectionPortfolioRow as QueueRow } from "@/lib/supabase/database.types";
+import { completePortfolio, groupByPatient, patientKey, summarizePortfolio, verifiedCents, type CollectionPortfolio } from "@/lib/collection-portfolio";
+import { analyticsUnitCode } from "@/lib/collection-analytics";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { collectionContactStage, type CollectionContact, type CollectionStage } from "@/lib/collection-contact";
@@ -41,30 +45,6 @@ import { comparePersonNames } from "@/lib/person-name-order";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { setDictationActive } from "@/lib/dictation-activity";
 import { useClinicorpCaseVerification } from "@/lib/use-clinicorp-case-verification";
-
-type QueueRow = {
-  id: number;
-  unit_id: number;
-  unit_name: string;
-  unit_code: string | null;
-  patient_id: number;
-  patient_name: string;
-  phone: string | null;
-  installment_id: number;
-  installment_number: number | null;
-  due_date: string;
-  open_amount: number | string;
-  eligible_at: string;
-  status: string;
-  responsible_user_id: string | null;
-  responsible_name: string | null;
-  next_action_at: string | null;
-  protested_at: string | null;
-  notes: string | null;
-  installment_status: string | null;
-  source_verified_at: string | null;
-  updated_at: string;
-};
 
 type InteractionRow = {
   id: number;
@@ -111,12 +91,6 @@ type CollectionReconciliation = {
   lastCheckedAt: string | null;
 };
 
-type OverdueBoletoCountRow = {
-  unit_id: number;
-  patient_id: number;
-  overdue_count: number | string;
-};
-
 type HistoryEntry = {
   id: number | string;
   date: string;
@@ -134,8 +108,10 @@ type CollectionPatient = {
   phone: string;
   unit: "Sorocaba" | "Salto de Pirapora";
   amount: string;
-  amountValue: number;
-  sourceVerifiedAt: string | null;
+  amountCents: number | null;
+  eligible: boolean;
+  notice: ReturnType<typeof noticeStatus>;
+
   dueDate: string;
   dueDateIso: string;
   eligibleAt: string;
@@ -234,11 +210,14 @@ const outcomeLabels: Record<string, string> = {
 const COLLECTION_PAGE_SIZE = 300;
 const COLLECTION_RENDER_BATCH = 200;
 
-const brl = (value: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-const dateOnly = (value: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format;
+const dayFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
+const dateOnly = (value: string) => dayFormat.format(new Date(`${value}T12:00:00Z`));
 const dateTime = (value: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
-const contactDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(new Date(value));
-const saoPauloDayKey = (date = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+const contactFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const contactDate = (value: string) => contactFormat.format(new Date(value));
+const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+const saoPauloDayKey = (date = new Date()) => dayKeyFormat.format(date);
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -275,39 +254,52 @@ async function fetchCollectionCaseHistory(caseId: number) {
 }
 
 function CollectionMetric({ icon: Icon, label, value, detail, tone, onClick, active = false }: { icon: typeof BellRing; label: string; value: string; detail: string; tone: string; onClick?: () => void; active?: boolean }) {
-  const content = <><div className="flex items-start justify-between gap-3"><div className={`grid size-11 place-items-center rounded-2xl ${tone}`}><Icon className="size-5" /></div><span className="text-[10px] font-bold uppercase tracking-[.12em] text-[#909a94]">Agora</span></div><p className="font-display mt-5 text-[30px] font-semibold leading-none text-[#192820]">{value}</p><p className="mt-2 text-sm font-medium text-[#4c5c53]">{label}</p><p className="mt-1 text-xs text-[#88938d]">{detail}</p></>;
-  if (onClick) return <button type="button" onClick={onClick} className={`surface-card rounded-[22px] p-5 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BF63]/40 ${active ? "ring-2 ring-[#00BF63]/30" : ""}`}>{content}</button>;
+  const content = <>
+    <div className="flex items-center gap-2.5">
+      <div className={`grid size-8 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="size-4" /></div>
+      <p className="font-display text-2xl font-semibold leading-none text-[#192820]">{value}</p>
+    </div>
+    <p className="mt-2 text-sm font-medium text-[#35483e]">{label}</p>
+    <p className="mt-1 hidden text-xs text-[#65736b] sm:block">{detail}</p>
+  </>;
+  if (onClick) return <button type="button" onClick={onClick} className={`surface-card flex flex-col rounded-[20px] p-3 text-left transition sm:p-4 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00BF63]/40 ${active ? "ring-2 ring-[#00BF63]/30" : ""}`}>{content}</button>;
   return <article className="surface-card rounded-[22px] p-5">{content}</article>;
 }
 
 type LinkedAgreement = { id: string; late: number };
 type AgreementAlerts = { late: number; cases: Record<string, LinkedAgreement> };
 
-export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgreements }: { unit: string; onAgreements?: () => void; openPatientId?: number | null; onPatientOpened?: () => void }) {
+export function CollectionsJourney({ unit, portfolio, onAgreements }: {
+  unit: string;
+  portfolio: CollectionPortfolio;
+  onAgreements?: () => void;
+}) {
+  const multiple = portfolio === "multiple";
+  const queueName = multiple ? "Para renegociar" : "Régua de cobrança";
   const [alerts, setAlerts] = useState<AgreementAlerts>();
   const [alertError, setAlertError] = useState(false);
   const [queue, setQueue] = useState<QueueRow[]>([]);
   const [contactContexts, setContactContexts] = useState<ContactContextRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
-  const [overdueBoletoCounts, setOverdueBoletoCounts] = useState<OverdueBoletoCountRow[]>([]);
-  const [reconciliation, setReconciliation] = useState<CollectionReconciliation | null>(null);
-  const [reconciliationError, setReconciliationError] = useState<string | null>(null);
+  const [notices, setNotices] = useState<CollectionNotice[]>([]);
+  const [noticeFilter, setNoticeFilter] = useState("all");
+  const [showReconciliation, setShowReconciliation] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [internalSelectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedHistory, setSelectedHistory] = useState<InteractionRow[]>([]);
   const loadingRef = useRef<string | null>(null);
   const loadGeneration = useRef(0);
-  const selectedId = openPatientId ?? internalSelectedId;
+
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [monthFilter, setMonthFilter] = useState(() => saoPauloDayKey().slice(5,7));
-  const [yearFilter, setYearFilter] = useState(() => saoPauloDayKey().slice(0,4));
+  const [monthFilter, setMonthFilter] = useState("all");
+  const [yearFilter, setYearFilter] = useState("all");
   const [quickPeriod, setQuickPeriod] = useState("all");
   const [overdueFilter, setOverdueFilter] = useState("all");
   const [patientQuery, setPatientQuery] = useState("");
-  const [collectionTab, setCollectionTab] = useState("all");
+  const [collectionTab, setCollectionTab] = useState("portfolio");
 
-  const loadKey = JSON.stringify([unit, quickPeriod, dateFrom, dateTo, monthFilter, yearFilter]);
+  const loadKey = JSON.stringify([unit, portfolio]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const load = useCallback(async (silent = false, force = false) => {
@@ -318,104 +310,77 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
     if (!silent) setLoading(true);
     try {
       const supabase = getSupabaseBrowserClient();
-      const selectedCode = unit === "salto" ? "salto_de_pirapora" : unit;
+      const selectedCode = analyticsUnitCode(unit);
       void supabase.rpc("get_renegotiation_alerts", {
-        p_unit_code: selectedCode === "todas" ? undefined : selectedCode,
+        p_unit_code: selectedCode ?? undefined,
       }).then(({ data, error }) => {
         if (!current()) return;
         setAlertError(Boolean(error || !data));
         setAlerts(error || !data ? undefined : data as unknown as AgreementAlerts);
       });
       const queueRows: QueueRow[] = [];
+      // Uma sincronização pode mudar a contagem durante a paginação. Releia uma vez.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        queueRows.length = 0;
+        let afterId = 0;
+        for (;;) {
+          const result = await supabase.rpc("get_collection_portfolio_page", {
+            p_unit_code: selectedCode,
+            p_portfolio: portfolio,
+            p_after_id: afterId,
+            p_limit: COLLECTION_PAGE_SIZE,
+          });
+          if (!current()) return;
+          if (result.error) throw result.error;
+          const page = result.data;
+          queueRows.push(...page);
+          if (page.length < COLLECTION_PAGE_SIZE) break;
+          const last = page[page.length - 1].id;
+          if (last <= afterId) throw new Error("Não foi possível conferir a próxima página.");
+          afterId = last;
+        }
+        if (completePortfolio(queueRows, portfolio)) break;
+        if (attempt) throw new Error("A carteira mudou durante a leitura. Atualize para conferir o saldo.");
+      }
+
       const contactRows: ContactContextRow[] = [];
-
-      let from = dateFrom || null;
-      let to = dateTo || null;
-      if (quickPeriod !== "all") {
-        const today = saoPauloDayKey();
-        const start = new Date(`${today}T12:00:00-03:00`);
-        start.setDate(start.getDate() - (Number(quickPeriod) - 1));
-        const quickStart = saoPauloDayKey(start);
-        from = from && from > quickStart ? from : quickStart;
-        to = to && to < today ? to : today;
-      }
-      for (let offset = 0; ; offset += COLLECTION_PAGE_SIZE) {
-        const result = await (supabase as any).rpc("get_collection_queue_filtered", {
-          p_unit_code: selectedCode === "todas" ? null : selectedCode,
-          p_offset: offset,
-          p_limit: COLLECTION_PAGE_SIZE,
-          p_date_from: from,
-          p_date_to: to,
-          p_month: monthFilter === "all" ? null : Number(monthFilter),
-          p_year: yearFilter === "all" ? null : Number(yearFilter),
+      const eligibleIds = queueRows.filter(row => row.is_eligible).map(row => row.id);
+      for (let offset = 0; offset < eligibleIds.length; offset += 500) {
+        const result = await supabase.rpc("get_collection_contact_context", {
+          p_case_ids: eligibleIds.slice(offset, offset + 500),
         });
         if (!current()) return;
         if (result.error) throw result.error;
-        const page = (result.data ?? []) as unknown as QueueRow[];
-        queueRows.push(...page);
-        if (page.length < COLLECTION_PAGE_SIZE) break;
+        contactRows.push(...(result.data as unknown as ContactContextRow[]));
       }
-
-      for (let offset = 0; offset < queueRows.length; offset += 500) {
-        const caseIds = queueRows.slice(offset, offset + 500).map((row) => row.id);
-        if (!caseIds.length) continue;
-        const result = await (supabase as any).rpc("get_collection_contact_context", {
-          p_case_ids: caseIds,
-        });
-        if (!current()) return;
-        if (result.error) throw result.error;
-        contactRows.push(...((result.data ?? []) as ContactContextRow[]));
-      }
-
-      const overdueResult = await (supabase as any).rpc("get_overdue_boleto_count_map", {
-        p_unit_code: selectedCode === "todas" ? null : selectedCode,
-      });
-      if (overdueResult.error) throw overdueResult.error;
-
-      const profileResult = await supabase.from("profiles").select("user_id,full_name").eq("is_active", true);
+      const [profileResult, noticeResult] = await Promise.all([
+        supabase.from("profiles").select("user_id,full_name").eq("is_active", true),
+        multiple ? supabase.rpc("get_collection_notices", { p_unit_code: selectedCode }) : null,
+      ]);
+      if (noticeResult?.error) throw noticeResult.error;
       if (profileResult.error) throw profileResult.error;
       if (!current()) return;
       setLoadedKey(loadKey);
+      setNotices((noticeResult?.data ?? []) as unknown as CollectionNotice[]);
       setQueue(queueRows);
       setContactContexts(contactRows);
-      setOverdueBoletoCounts((overdueResult.data ?? []) as unknown as OverdueBoletoCountRow[]);
       setProfiles((profileResult.data ?? []) as unknown as ProfileRow[]);
-
-      // A contabilidade da fonte é independente dos casos liberados após D+3 úteis.
-      // Uma única RPC agregada evita transferir milhares de títulos ao navegador.
-      try {
-        const report = await (supabase as any).rpc("get_clinicorp_collection_reconciliation", {
-          p_unit_code: selectedCode === "todas" ? null : selectedCode,
-          p_date_from: from,
-          p_date_to: to,
-          p_month: monthFilter === "all" ? null : Number(monthFilter),
-          p_year: yearFilter === "all" ? null : Number(yearFilter),
-        });
-        if (!current()) return;
-        if (report.error) throw report.error;
-        const result = report.data as CollectionReconciliation | null;
-        setReconciliation(result?.available ? result : null);
-        setReconciliationError(result?.available ? null : result?.reason ?? "Conciliação indisponível.");
-      } catch (error) {
-        if (!current()) return;
-        setReconciliation(null);
-        setReconciliationError(error instanceof Error ? error.message : "Não foi possível conferir o total.");
-      }
     } catch (error) {
       if (!current()) return;
       setLoadedKey(null);
       if (silent) return;
-      toast.error("Não foi possível carregar a régua de cobrança", { description: error instanceof Error ? error.message : "Tente novamente." });
+      toast.error("Não foi possível carregar a carteira", { description: error instanceof Error ? error.message : "Tente novamente." });
     } finally {
       if (current()) { loadingRef.current = null; setLoading(false); }
     }
-  }, [unit, quickPeriod, dateFrom, dateTo, monthFilter, yearFilter, loadKey]);
+  }, [unit, portfolio, multiple, loadKey]);
 
   const activeLoad = useRef<typeof load | null>(null);
   useEffect(() => {
     activeLoad.current = load;
-    void load();
+    const timer = window.setTimeout(() => void load(), 0);
     return () => {
+      window.clearTimeout(timer);
       activeLoad.current = null;
       ++loadGeneration.current;
       loadingRef.current = null;
@@ -429,19 +394,9 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
     return () => { window.clearInterval(interval); document.removeEventListener("visibilitychange", refresh); window.removeEventListener("focus", refresh); };
   }, [load]);
   useEffect(() => {
-    if (!openPatientId) return;
-    onPatientOpened?.();
-  }, [openPatientId, onPatientOpened]);
-
-  useEffect(() => {
     let active = true;
-    if (!selectedId) {
-      setSelectedHistory([]);
-      return () => { active = false; };
-    }
-    setSelectedHistory([]);
-    void fetchCollectionCaseHistory(selectedId)
-      .then((rows) => { if (active) setSelectedHistory(rows); })
+    if (selectedId) void fetchCollectionCaseHistory(selectedId)
+      .then(rows => { if (active) setSelectedHistory(rows); })
       .catch(() => { if (active) setSelectedHistory([]); });
     return () => { active = false; };
   }, [selectedId]);
@@ -461,11 +416,11 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
           .eq("id", patient.id)
           .eq("unit_id", patient.unitId)
           .maybeSingle(),
-        (supabase as any).rpc("get_collection_contact_context", { p_case_ids: [patient.id] }),
+        supabase.rpc("get_collection_contact_context", { p_case_ids: [patient.id] }),
       ]);
       if (generation !== loadGeneration.current) return;
       const updatedCase = caseResult.data;
-      const contact = (contactResult.data as ContactContextRow[] | null)?.[0];
+      const contact = (contactResult.data as unknown as ContactContextRow[] | null)?.[0];
       if (caseResult.error || contactResult.error || !updatedCase || !contact) {
         await load(true, true);
         return;
@@ -499,21 +454,34 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
   };
 
   const profileById = useMemo(() => new Map(profiles.map((profile) => [profile.user_id, profile.full_name])), [profiles]);
-  const overdueCountByPatientUnit = useMemo(() => new Map(
-    overdueBoletoCounts.map((row) => [`${row.unit_id}:${row.patient_id}`, Number(row.overdue_count ?? 0)]),
-  ), [overdueBoletoCounts]);
   const contactByCase = useMemo(() => new Map(
     contactContexts.map((contact) => [contact.collection_case_id, contact]),
   ), [contactContexts]);
 
+  const noticesByPatient = useMemo(() => {
+    const map = new Map<string, CollectionNotice[]>();
+    for (const event of notices) {
+      const key = `${event.unit_id}:${event.patient_id}`;
+      const list = map.get(key) ?? [];
+      list.push(event);
+      map.set(key, list);
+    }
+    return map;
+  }, [notices]);
+
   const patients = useMemo<CollectionPatient[]>(() => queue
     .filter((row) => !["paid", "closed"].includes(row.status) && !["paid", "cancelled", "refunded"].includes(row.installment_status ?? ""))
     .map((row) => {
-      const overdueCount = Math.max(1, overdueCountByPatientUnit.get(`${row.unit_id}:${row.patient_id}`) ?? 1);
+      const overdueCount = Number(row.overdue_count);
+      const amountCents = verifiedCents(row);
       const contact = contactByCase.get(row.id);
       const state = collectionContactStage(row.status, row.next_action_at, contact);
+      const events = noticesByPatient.get(`${row.unit_id}:${row.patient_id}`) ?? [];
+      const notice = row.status === "protested" ? "protested" : noticeStatus(events, row.id);
+      if (notice === "protested") state.stage = "protested";
+      else if (state.stage === "call" && notice !== "none") state.stage = "negotiation";
       const latestInteraction = contact?.latest_interaction;
-      const rowInteractions = row.id === selectedId && selectedHistory.length
+      const rowInteractions = row.id === selectedId && selectedHistory[0]?.collection_case_id === row.id
         ? selectedHistory
         : latestInteraction ? [latestInteraction] : [];
       const latestInteractionAuthor = latestInteraction
@@ -545,16 +513,19 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
         initials: initials(row.patient_name),
         phone: row.phone || "Telefone não informado",
         unit: row.unit_name === "Salto de Pirapora" ? "Salto de Pirapora" : "Sorocaba",
-        amount: row.source_verified_at ? brl(Number(row.open_amount ?? 0)) : "Em conferência",
-        amountValue: row.source_verified_at ? Number(row.open_amount ?? 0) : 0,
-        sourceVerifiedAt: row.source_verified_at,
+        amount: amountCents === null ? "Em conferência" : brl(amountCents / 100),
+        amountCents,
+        eligible: row.is_eligible,
+        notice,
         dueDate: dateOnly(row.due_date),
         dueDateIso: row.due_date,
         eligibleAt: row.eligible_at,
         delay: daysLate(row.due_date),
         ...state,
-        status: contact?.last_action_outcome === "payment_reported" ? "Pagamento informado" : stageLabels[state.stage],
-        nextAction: nextActionText(row, state, contact),
+        status: !row.is_eligible ? "Aguardando prazo" : contact?.last_action_outcome === "payment_reported" ? "Pagamento informado" : stageLabels[state.stage],
+        nextAction: !row.is_eligible ? `Contato a partir de ${dateOnly(row.eligible_at)}`
+          : notice === "ar_pending" || notice === "protest_pending" ? noticeLabels[notice]
+          : nextActionText(row, state, contact),
         protestedAt: row.protested_at ? dateTime(row.protested_at) : undefined,
         owner: row.responsible_name || "Daiane",
         collectionOwner: overdueCount === 1 ? "Duda" : "Daiane",
@@ -569,18 +540,22 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
         history,
         updatedAt: row.updated_at,
       };
-    }), [queue, contactByCase, profileById, overdueCountByPatientUnit, selectedId, selectedHistory]);
+    }), [queue, contactByCase, profileById, noticesByPatient, selectedId, selectedHistory]);
 
   const selectedUnit = useMemo(() => patients.filter((patient) => unit === "todas" || (unit === "sorocaba" ? patient.unit === "Sorocaba" : patient.unit === "Salto de Pirapora")), [patients, unit]);
   const todayKey = saoPauloDayKey();
   const availableYears = Array.from({length: Number(todayKey.slice(0,4))-2015+2}, (_,index) => String(Number(todayKey.slice(0,4))+1-index));
-  const periodFiltered = useMemo(() => {
-    let quickStart = "";
-    if (quickPeriod !== "all") {
-      const start = new Date(`${todayKey}T12:00:00-03:00`);
-      start.setDate(start.getDate() - (Number(quickPeriod) - 1));
-      quickStart = saoPauloDayKey(start);
-    }
+  const quickStart = useMemo(() => {
+    if (quickPeriod === "all") return "";
+    const start = new Date(`${todayKey}T12:00:00-03:00`);
+    start.setUTCDate(start.getUTCDate() - (Number(quickPeriod) - 1));
+    return saoPauloDayKey(start);
+  }, [quickPeriod, todayKey]);
+
+  const portfolioSummary = useMemo(() => summarizePortfolio(selectedUnit), [selectedUnit]);
+  const allByPatient = useMemo(() => groupByPatient(selectedUnit), [selectedUnit]);
+  const searched = useMemo(() => {
+    const normalized = patientQuery.trim().toLocaleLowerCase("pt-BR");
     return selectedUnit.filter((patient) => {
       const due = patient.dueDateIso;
       if (quickStart && (due < quickStart || due > todayKey)) return false;
@@ -588,23 +563,11 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
       if (dateTo && due > dateTo) return false;
       if (yearFilter !== "all" && due.slice(0, 4) !== yearFilter) return false;
       if (monthFilter !== "all" && due.slice(5, 7) !== monthFilter) return false;
-      return true;
+      if (noticeFilter !== "all" && patient.notice !== noticeFilter) return false;
+      if (overdueFilter === "two" && patient.overdueCount !== 2) return false;
+      return !normalized || patient.name.toLocaleLowerCase("pt-BR").includes(normalized);
     });
-  }, [selectedUnit, quickPeriod, todayKey, dateFrom, dateTo, yearFilter, monthFilter]);
-
-  const overduePortfolioSummary = useMemo(() => {
-    const uniquePatients = new Map<string, number>();
-    for (const patient of periodFiltered) {
-      uniquePatients.set(`${patient.unitId}:${patient.patientId}`, patient.overdueCount);
-    }
-    let duda = 0;
-    let daiane = 0;
-    for (const overdueCount of uniquePatients.values()) {
-      if (overdueCount === 1) duda += 1;
-      else if (overdueCount >= 2) daiane += 1;
-    }
-    return { duda, daiane };
-  }, [periodFiltered]);
+  }, [selectedUnit, quickStart, todayKey, dateFrom, dateTo, yearFilter, monthFilter, patientQuery, overdueFilter, noticeFilter]);
 
   const clearPeriodFilters = () => {
     setQuickPeriod("all");
@@ -613,6 +576,9 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
     setMonthFilter("all");
     setYearFilter("all");
     setOverdueFilter("all");
+    setNoticeFilter("all");
+    setPatientQuery("");
+    setCollectionTab("portfolio");
   };
 
   const setQuick = (days: string) => {
@@ -623,73 +589,53 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
     setYearFilter("all");
   };
 
-  const searched = useMemo(() => {
-    const normalized = patientQuery.trim().toLocaleLowerCase("pt-BR");
-    return periodFiltered.filter((patient) => {
-      const matchesOverdue = overdueFilter === "all"
-        || (overdueFilter === "one" && patient.overdueCount === 1)
-        || (overdueFilter === "two" && patient.overdueCount === 2)
-        || (overdueFilter === "multiple" && patient.overdueCount >= 2);
-      if (!matchesOverdue) return false;
-      if (!normalized) return true;
-      return patient.name.toLocaleLowerCase("pt-BR").includes(normalized);
-    });
-  }, [periodFiltered, patientQuery, overdueFilter]);
-
-  const pendingSummary = useMemo(() => searched.reduce(
-    (summary, patient) => ({
-      count: summary.count + 1,
-      amount: summary.amount + patient.amountValue,
-    }),
-    { count: 0, amount: 0 },
-  ), [searched]);
-
+  const pendingSummary = useMemo(() => summarizePortfolio(searched), [searched]);
+  const ready = searched.filter(patient => patient.eligible);
   const compareByEntry = (left: CollectionPatient, right: CollectionPatient) =>
     left.eligibleAt.localeCompare(right.eligibleAt) || comparePersonNames(left.name, right.name);
-  const firstContact = searched
-    .filter((patient) => patient.stage === "call" && patient.eligibleAt <= todayKey)
-    .sort((left, right) => (left.collectionOwner === right.collectionOwner
-      ? compareByEntry(left, right) : left.collectionOwner === "Duda" ? -1 : 1));
-  const waitingForReply = searched.filter((patient) => patient.stage === "waiting").sort(compareByEntry);
-  const promises = searched
+  const portfolioRows = [...searched].sort(compareByEntry);
+  const firstContact = ready.filter(patient => patient.stage === "call").sort(compareByEntry);
+  const waitingForReply = ready.filter(patient => patient.stage === "waiting").sort(compareByEntry);
+  const promises = ready
     .filter((patient) => patient.stage === "promise")
     .sort((left, right) => (left.promisedPaymentAt ?? "").localeCompare(right.promisedPaymentAt ?? "") || compareByEntry(left, right));
   const promisesToCheck = promises.filter((patient) => patient.promisedPaymentAt
     && saoPauloDayKey(new Date(patient.promisedPaymentAt)) <= todayKey);
-  const negotiating = searched
+  const negotiating = ready
     .filter((patient) => patient.stage === "negotiation")
     .sort((left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime() || compareByEntry(left, right));
-  const protested = searched.filter((patient) => patient.stage === "protested").sort(compareByEntry);
-  const selected = patients.find((patient) => patient.id === selectedId) ?? null;
-  const unverifiedCount=searched.filter(patient=>!patient.sourceVerifiedAt).length;
-
+  const protested = ready.filter((patient) => patient.stage === "protested").sort(compareByEntry);
+  const selected = selectedUnit.find((patient) => patient.eligible && patient.id === selectedId) ?? null;
+  const current = loadedKey === loadKey;
+  const filtered = pendingSummary.count !== portfolioSummary.count;
 
   const queueTabs: Record<string, { title: string; rows: CollectionPatient[] }> = {
+    portfolio: { title: "Carteira", rows: portfolioRows },
     all: { title: "Primeiro contato", rows: firstContact },
     today: { title: "Aguardando resposta", rows: waitingForReply },
     promises: { title: "Promessas", rows: promises },
     negotiating: { title: "Negociações", rows: negotiating },
     protested: { title: "Protestados", rows: protested },
   };
-  const activeQueue = queueTabs[collectionTab] ?? queueTabs.all;
+  const activeQueue = queueTabs[collectionTab] ?? queueTabs.portfolio;
+  const activeSummary = summarizePortfolio(activeQueue.rows);
   function queueReport() {
     const unitLabel = unit === "todas" ? "Todas as unidades autorizadas" : unit === "salto" ? "Salto de Pirapora" : "Sorocaba";
-    const overdueLabel = { one: "1 boleto vencido", two: "Exatamente 2 vencidos", multiple: "2 ou mais vencidos" }[overdueFilter];
+    const overdueLabel = !multiple ? "1 boleto vencido" : overdueFilter === "two" ? "Exatamente 2 vencidos" : "2 ou mais vencidos";
     const filters = [unitLabel, quickPeriod !== "all" && `Últimos ${quickPeriod} dias`,
       dateFrom && `De ${dateOnly(dateFrom)}`, dateTo && `Até ${dateOnly(dateTo)}`,
       monthFilter !== "all" && `Mês ${monthFilter}`, yearFilter !== "all" && `Ano ${yearFilter}`,
-      overdueLabel, patientQuery.trim() && `Busca: ${patientQuery.trim()}`].filter(Boolean);
-    const verified = activeQueue.rows.filter(row => row.sourceVerifiedAt);
-    const total = verified.reduce((sum, row) => sum + row.amountValue, 0);
+      overdueLabel, noticeFilter !== "all" && noticeLabels[noticeFilter as keyof typeof noticeLabels], patientQuery.trim() && `Busca: ${patientQuery.trim()}`].filter(Boolean);
+    const summary = activeSummary;
     return {
-      title: `Régua de cobrança · ${activeQueue.title}`,
-      subtitle: `${filters.join(" · ")}\nSaldo conferido: ${brl(total)} · ${activeQueue.rows.length - verified.length} título(s) em conferência`,
+      title: `${queueName} · ${activeQueue.title}`,
+      subtitle: `${filters.join(" · ")}\n${summary.patients} paciente(s) · ${summary.count} boleto(s) · Saldo conferido ${brl(summary.cents / 100)} · ${summary.unverified} em conferência`,
       columns: ["Paciente", "Unidade", "Parcela", "Vencimento", "Saldo", "Situação", "Próxima ação",
-        ...(collectionTab === "negotiating" ? ["Última interação"] : [])],
+        ...(multiple ? ["AR e protesto"] : []), ...(collectionTab === "negotiating" ? ["Última interação"] : [])],
       rows: activeQueue.rows.map(row => [row.name, row.unit, String(row.installmentNumber ?? "—"), row.dueDate,
-        row.amount, row.status, row.nextAction, ...(collectionTab === "negotiating"
+        row.amount, row.status, row.nextAction, ...(multiple ? [noticeLabels[row.notice]] : []), ...(collectionTab === "negotiating"
           ? [row.lastInteraction ? [row.lastInteraction.date, row.lastInteraction.label, row.lastInteraction.author].join(" · ") : "Sem registro"] : [])]),
-      filename: `LYVRA-cobranca-${collectionTab}-${unit}-${todayKey}.pdf`,
+      filename: `LYVRA-${multiple ? "renegociacao" : "cobranca"}-${collectionTab}-${unit}-${todayKey}.pdf`,
     };
   }
 
@@ -699,18 +645,33 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
       <span><strong>{alerts.late === 1 ? "1 parcela renegociada em atraso" : alerts.late + " parcelas renegociadas em atraso"}</strong> nas unidades selecionadas. Confira a baixa antes de cobrar.</span>
       {onAgreements && <Button variant="outline" size="sm" onClick={onAgreements}>Ver renegociações</Button>}
     </div>}
-    <section className="surface-card flex flex-col justify-between gap-5 rounded-[24px] p-5 md:flex-row md:items-center md:p-6">
-      <div className="flex items-start gap-4"><div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#e4f8ee] text-[#00884a]"><WalletCards className="size-5" /></div><div><div className="flex flex-wrap items-center gap-2"><p className="eyebrow">REGRA DE ENTRADA</p><Badge className="bg-[#183b32] text-white hover:bg-[#183b32]">Separação automática</Badge></div><h2 className="font-display mt-2 text-2xl font-semibold text-[#192820]">1 boleto vencido para Duda, 2 ou mais para Daiane</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-[#718078]">O período filtra os títulos exibidos, mas a classificação considera todos os boletos vencidos e ainda abertos do paciente na unidade.</p></div></div>
-      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+    <section className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5 md:p-6">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <WalletCards className="size-5 text-[#00884a]" />
+          <h2 className="font-semibold text-[#183b32]">{multiple ? "2 ou mais boletos vencidos por paciente" : "1 boleto vencido por paciente"}</h2>
+          <Badge variant="secondary">{multiple ? "Daiane" : "Duda"}</Badge>
+        </div>
+        {current && !loading && <div className="mt-3" aria-live="polite">
+          <p className="text-xs font-medium text-[#52635a]">{portfolioSummary.unverified ? "Total parcial conferido" : "Total vencido em aberto"} · Todos os meses</p>
+          <p className="font-display mt-1 text-3xl font-semibold tabular-nums text-[#183b32]">{balanceLabel(portfolioSummary)}</p>
+          <p className="mt-1 text-sm text-[#52635a]">{summaryLabel(portfolioSummary)}</p>
+          {portfolioSummary.scheduled > 0 && <p className="mt-1 text-xs text-[#6b756f]">{portfolioSummary.scheduled === 1 ? "1 boleto aguarda" : `${portfolioSummary.scheduled} boletos aguardam`} o prazo de 3 dias úteis para contato.</p>}
+        </div>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <CollectionReturnsButton key={unit} unit={unit} />
-        <Button variant="outline" size="icon" aria-label="Atualizar régua" onClick={() => void load()} disabled={loading} className="rounded-xl">{loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}</Button>
+        <Button variant="outline" size="icon" aria-label="Atualizar carteira" onClick={() => void load()} disabled={loading} className="rounded-xl">{loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}</Button>
       </div>
     </section>
-
+    {loading ? <p role="status" className="p-4 text-sm">Conferindo os boletos vencidos de todos os meses…</p>
+      : !current ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm">
+        Não foi possível conferir a carteira. <Button variant="outline" onClick={() => void load()}>Tentar novamente</Button>
+      </div> : <>
     <section className="surface-card rounded-[24px] p-5 md:p-6">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div><div className="flex items-center gap-2"><CalendarClock className="size-4 text-[#00884a]" /><p className="text-sm font-semibold text-[#2d3e34]">Filtrar por vencimento</p></div><p className="mt-1 text-xs text-[#87928c]">Use um período rápido, mês/ano ou escolha as datas exatas.</p></div>
+          <div><div className="flex items-center gap-2"><CalendarClock className="size-4 text-[#00884a]" /><p className="text-sm font-semibold text-[#2d3e34]">Filtrar por vencimento</p></div><p className="mt-1 text-xs text-[#87928c]">Os filtros mudam a lista e o subtotal. A carteira considera todos os meses.</p></div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant={quickPeriod === "7" ? "default" : "outline"} onClick={() => setQuick("7")} className="rounded-xl">7 dias</Button>
             <Button type="button" size="sm" variant={quickPeriod === "30" ? "default" : "outline"} onClick={() => setQuick("30")} className="rounded-xl">30 dias</Button>
@@ -718,27 +679,136 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
             <Button type="button" size="sm" variant="ghost" onClick={clearPeriodFilters} className="rounded-xl">Limpar</Button>
           </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <div><Label className="mb-1.5 block text-xs text-[#718078]">De</Label><Input type="date" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setQuickPeriod("all"); }} className="h-10 rounded-xl" /></div>
-          <div><Label className="mb-1.5 block text-xs text-[#718078]">Até</Label><Input type="date" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setQuickPeriod("all"); }} className="h-10 rounded-xl" /></div>
-          <div><Label className="mb-1.5 block text-xs text-[#718078]">Mês</Label><Select value={monthFilter} onValueChange={(value) => { setMonthFilter(value); setQuickPeriod("all"); }}><SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todos os meses</SelectItem><SelectItem value="01">Janeiro</SelectItem><SelectItem value="02">Fevereiro</SelectItem><SelectItem value="03">Março</SelectItem><SelectItem value="04">Abril</SelectItem><SelectItem value="05">Maio</SelectItem><SelectItem value="06">Junho</SelectItem><SelectItem value="07">Julho</SelectItem><SelectItem value="08">Agosto</SelectItem><SelectItem value="09">Setembro</SelectItem><SelectItem value="10">Outubro</SelectItem><SelectItem value="11">Novembro</SelectItem><SelectItem value="12">Dezembro</SelectItem></SelectContent></Select></div>
-          <div><Label className="mb-1.5 block text-xs text-[#718078]">Ano</Label><Select value={yearFilter} onValueChange={(value) => { setYearFilter(value); setQuickPeriod("all"); }}><SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todos os anos</SelectItem>{availableYears.map((year) => <SelectItem key={year} value={year}>{year}</SelectItem>)}</SelectContent></Select></div>
-          <div><Label className="mb-1.5 block text-xs text-[#718078]">Boletos vencidos</Label><Select value={overdueFilter} onValueChange={setOverdueFilter}><SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todos</SelectItem><SelectItem value="one">Duda • 1 vencido</SelectItem><SelectItem value="two">Exatamente 2 vencidos</SelectItem><SelectItem value="multiple">Daiane • 2+ vencidos</SelectItem></SelectContent></Select></div>
+        <div className={`grid grid-cols-2 gap-3 ${multiple ? "lg:grid-cols-3 2xl:grid-cols-6" : "lg:grid-cols-4"}`}>
+          <div><Label htmlFor="portfolio-from" className="mb-1.5 block text-xs text-[#52635a]">De</Label><Input id="portfolio-from" type="date" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setQuickPeriod("all"); }} className="h-10 rounded-xl" /></div>
+          <div><Label htmlFor="portfolio-to" className="mb-1.5 block text-xs text-[#52635a]">Até</Label><Input id="portfolio-to" type="date" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setQuickPeriod("all"); }} className="h-10 rounded-xl" /></div>
+          <div><Label htmlFor="portfolio-month" className="mb-1.5 block text-xs text-[#52635a]">Mês</Label><Select value={monthFilter} onValueChange={(value) => { setMonthFilter(value); setQuickPeriod("all"); }}><SelectTrigger id="portfolio-month" className="h-10 w-full rounded-xl px-2 text-xs sm:text-sm"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todos os meses</SelectItem><SelectItem value="01">Janeiro</SelectItem><SelectItem value="02">Fevereiro</SelectItem><SelectItem value="03">Março</SelectItem><SelectItem value="04">Abril</SelectItem><SelectItem value="05">Maio</SelectItem><SelectItem value="06">Junho</SelectItem><SelectItem value="07">Julho</SelectItem><SelectItem value="08">Agosto</SelectItem><SelectItem value="09">Setembro</SelectItem><SelectItem value="10">Outubro</SelectItem><SelectItem value="11">Novembro</SelectItem><SelectItem value="12">Dezembro</SelectItem></SelectContent></Select></div>
+          <div><Label htmlFor="portfolio-year" className="mb-1.5 block text-xs text-[#52635a]">Ano</Label><Select value={yearFilter} onValueChange={(value) => { setYearFilter(value); setQuickPeriod("all"); }}><SelectTrigger id="portfolio-year" className="h-10 w-full rounded-xl px-2 text-xs sm:text-sm"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todos os anos</SelectItem>{availableYears.map((year) => <SelectItem key={year} value={year}>{year}</SelectItem>)}</SelectContent></Select></div>
+          {multiple && <>
+            <div className="col-span-2 sm:col-span-1"><Label htmlFor="overdue-count" className="mb-1.5 block text-xs text-[#52635a]">Boletos vencidos</Label>
+              <Select value={overdueFilter} onValueChange={setOverdueFilter}>
+                <SelectTrigger id="overdue-count" className="h-10 w-full rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">2 ou mais vencidos</SelectItem><SelectItem value="two">Exatamente 2 vencidos</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2 sm:col-span-1"><Label htmlFor="notice-status" className="mb-1.5 block text-xs text-[#52635a]">Carta de AR e protesto</Label>
+              <Select value={noticeFilter} onValueChange={value => { setNoticeFilter(value); setCollectionTab("portfolio"); }}>
+                <SelectTrigger id="notice-status" className="h-10 w-full rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Todas as etapas</SelectItem>
+                  {Object.entries(noticeLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </>}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#718078]"><Badge variant="secondary">{searched.length} caso(s) encontrado(s)</Badge><Badge className="bg-[#e4f8ee] text-[#137044] hover:bg-[#e4f8ee]">Duda: {overduePortfolioSummary.duda} paciente(s)</Badge><Badge className="bg-[#e9f2f3] text-[#397174] hover:bg-[#e9f2f3]">Daiane: {overduePortfolioSummary.daiane} paciente(s)</Badge>{dateFrom && <span>De {dateOnly(dateFrom)}</span>}{dateTo && <span>até {dateOnly(dateTo)}</span>}{monthFilter !== "all" && <span>Mês {monthFilter}</span>}{yearFilter !== "all" && <span>Ano {yearFilter}</span>}{overdueFilter === "one" && <span>Somente 1 boleto vencido</span>}{overdueFilter === "two" && <span>Somente 2 boletos vencidos</span>}{overdueFilter === "multiple" && <span>Somente 2+ boletos vencidos</span>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="relative w-full sm:w-72"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]" /><Input value={patientQuery} onChange={(event) => setPatientQuery(event.target.value)} placeholder="Buscar paciente" aria-label="Buscar paciente" className="h-10 rounded-xl pl-9" /></div>
+          {filtered && <p role="status" className="text-sm text-[#365146]">Seleção · {summaryLabel(pendingSummary)} · <strong>{balanceLabel(pendingSummary)}</strong></p>}
+          <Button variant="ghost" className="rounded-xl text-xs" aria-expanded={showReconciliation} onClick={() => setShowReconciliation(value => !value)}>
+            {showReconciliation ? "Ocultar conciliação" : "Conciliação geral do Clinicorp"}
+          </Button>
+        </div>
       </div>
     </section>
+    {showReconciliation && <Reconciliation key={JSON.stringify([unit, quickStart, dateFrom, dateTo, monthFilter, yearFilter, todayKey])}
+      unit={unit} from={quickStart || dateFrom} to={quickStart ? todayKey : dateTo} month={monthFilter} year={yearFilter} />}
 
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <CollectionMetric icon={PhoneCall} label="Ligações para fazer" value={String(groupByPatient(firstContact).size)} detail="Pacientes sem contato registrado" onClick={() => setCollectionTab("all")} active={collectionTab === "all"} tone="bg-[#fff1d8] text-[#946614]" />
+      <CollectionMetric icon={CalendarClock} label="Promessas para conferir" value={String(groupByPatient(promisesToCheck).size)} detail="Pacientes com pagamento combinado até hoje" tone="bg-[#e6f6ed] text-[#137044]" onClick={() => setCollectionTab("promises")} active={collectionTab === "promises"} />
+      <CollectionMetric icon={MessageSquareText} label="Em negociação" value={String(groupByPatient(negotiating).size)} detail="Pacientes em acompanhamento" onClick={() => setCollectionTab("negotiating")} active={collectionTab === "negotiating"} tone="bg-[#e9f2f3] text-[#397174]" />
+      <CollectionMetric icon={Landmark} label="Pacientes protestados" value={String(groupByPatient(protested).size)} detail="Acompanhamento separado" onClick={() => setCollectionTab("protested")} active={collectionTab === "protested"} tone="bg-[#fae8e3] text-[#9b4d3e]" />
+    </section>
+
+    <section className="lyvra-split-collections">
+      <div className="surface-card min-w-0 overflow-hidden rounded-[24px]">
+        <Tabs value={collectionTab} onValueChange={setCollectionTab}>
+          <div className="border-b border-[#e7ebe7] p-5 md:px-6">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h3 className="font-display text-xl font-semibold text-[#192820]">{queueName}</h3>
+                  <p className="mt-1 text-sm text-[#52635a]">{multiple ? "Abra o paciente e escolha um boleto para negociar, registrar carta de AR ou acompanhar o protesto." : "Escolha um boleto para consultar o histórico e registrar o contato."}</p>
+                </div>
+                <FinanceReportButton report={queueReport} disabled={!activeQueue.rows.length} />
+              </div>
+              <div className="min-w-0">
+                <TabsList aria-label="Etapa da carteira" className="h-auto! w-full flex-wrap justify-start gap-1 rounded-xl bg-[#f1f4f0] p-1 [&>button]:h-auto! [&>button]:min-h-9">
+                  <TabsTrigger value="portfolio" className="rounded-lg px-3 py-2">Carteira <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{pendingSummary.patients}</Badge></TabsTrigger>
+                  <TabsTrigger value="all" title="Pacientes sem primeiro contato" className="rounded-lg px-3">Primeiro contato <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{groupByPatient(firstContact).size}</Badge></TabsTrigger>
+                  <TabsTrigger value="today" title="Pacientes aguardando resposta" className="rounded-lg px-3">Hoje <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{groupByPatient(waitingForReply).size}</Badge></TabsTrigger>
+                  <TabsTrigger value="promises" title="Pagamentos com data combinada" className="rounded-lg px-3">Promessas <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{groupByPatient(promises).size}</Badge></TabsTrigger>
+                  <TabsTrigger value="negotiating" className="rounded-lg px-3">Negociações <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{groupByPatient(negotiating).size}</Badge></TabsTrigger>
+                  <TabsTrigger value="protested" className="rounded-lg px-3 text-[#8f4b3f]">Protestados <Badge className="ml-1 h-5 min-w-5 bg-[#f6ddd7] px-1.5 text-[10px] text-[#934c3e] hover:bg-[#f6ddd7]">{groupByPatient(protested).size}</Badge></TabsTrigger>
+                </TabsList>
+              </div>
+            </div>
+          </div>
+          <TabsContent value={collectionTab} key={collectionTab} className="m-0">
+            {collectionTab !== "portfolio" && <p className="border-b px-5 py-3 text-sm text-[#52635a]">
+              {summaryLabel(activeSummary)} · {balanceLabel(activeSummary)}
+            </p>}
+            {collectionTab === "protested" && !multiple
+              ? <ProtestedBlock patients={protested} onOpen={setSelectedId} loading={loading} />
+              : <CollectionTable patients={activeQueue.rows} allByPatient={allByPatient} multiple={multiple} onOpen={setSelectedId} />}
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <aside className="min-w-0 space-y-5">
+        <div className="rounded-[24px] bg-[#10221f] p-6 text-white shadow-[0_18px_45px_rgba(24,59,50,.13)]"><div className="flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-[.14em] text-white/45">Avisos de cobrança</p><BellRing className="size-5 text-[#00BF63]" /></div><p className="font-display mt-5 text-2xl font-semibold">{waitingForReply.length ? `${groupByPatient(waitingForReply).size} aguardando resposta` : "Nenhuma resposta pendente"}</p><p className="mt-2 text-sm leading-6 text-white/55">Acompanhe as respostas na aba Hoje e os pagamentos combinados na aba Promessas.</p></div>
+        <div className="surface-card rounded-[24px] p-5 md:p-6"><p className="eyebrow">COMO A JORNADA FUNCIONA</p><div className="mt-5 space-y-4"><JourneyStep number="1" title="Vencimento" detail="Boleto permanece em acompanhamento." /><JourneyStep number="2" title="D+3 dias úteis" detail="O contato fica disponível para o boleto." /><JourneyStep number="3" title="Negociação" detail="Conversa, acordo e retorno registrados." /><JourneyStep number="4" title="Desfecho" detail="Pagamento confirmado ou protesto." last /></div></div>
+      </aside>
+    </section>
+
+    </>}
+    <NegotiationSheet events={multiple && selected ? noticesByPatient.get(patientKey(selected)) ?? [] : undefined}
+      onNoticeChange={() => void load(true, true)} key={selected?.id ?? "empty"} linked={selected ? alerts?.cases[selected.id] : undefined} patient={selected} onClose={() => setSelectedId(null)} onRegistered={refreshRegisteredCase} />
+  </div>;
+}
+
+function balanceLabel(summary: ReturnType<typeof summarizePortfolio>) {
+  if (summary.count && summary.unverified === summary.count) return "Em conferência";
+  return brl(summary.cents / 100);
+}
+
+function summaryLabel(summary: ReturnType<typeof summarizePortfolio>) {
+  const people = summary.patients === 1 ? "1 paciente" : `${summary.patients} pacientes`;
+  const bills = summary.count === 1 ? "1 boleto" : `${summary.count} boletos`;
+  return `${people} · ${bills}${summary.unverified ? ` · ${summary.unverified} em conferência · saldo parcial` : ""}`;
+}
+
+function Reconciliation({ unit, from, to, month, year }: { unit: string; from: string; to: string; month: string; year: string }) {
+  const [reconciliation, setReconciliation] = useState<CollectionReconciliation | null>(null);
+  const [reconciliationError, setError] = useState<string | null>(null);
+  const [checkedAt] = useState(Date.now);
+  useEffect(() => {
+    const controller = new AbortController();
+    void getSupabaseBrowserClient().rpc("get_clinicorp_collection_reconciliation", {
+      p_unit_code: analyticsUnitCode(unit),
+      p_date_from: from || null,
+      p_date_to: to || null,
+      p_month: month === "all" ? null : Number(month),
+      p_year: year === "all" ? null : Number(year),
+    }).abortSignal(controller.signal).then(({ data, error }) => {
+      if (controller.signal.aborted) return;
+      const result = data as unknown as CollectionReconciliation | null;
+      if (!error && result?.available) setReconciliation(result);
+      else setError(result?.reason ?? "Tente novamente.");
+    });
+    return () => controller.abort();
+  }, [unit, from, to, month, year]);
+  if (!reconciliation && !reconciliationError) return <p role="status" className="text-sm">Consultando a conciliação geral…</p>;
+  return <>
     {reconciliation && (
       <section className="surface-card rounded-[24px] p-5 md:p-6" aria-label="Conciliação financeira Clinicorp">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3 className="font-display text-xl font-semibold text-[#192820]">Conciliação financeira com o Clinicorp {unit === "todas" ? "· Consolidado" : unit === "salto" ? "· Salto de Pirapora" : "· Sorocaba"}</h3>
-            <p className="mt-1 text-sm text-[#718078]">Boletos vencidos identificados no espelho do Clinicorp, separados da fila operacional de cobrança. Não substitui o relatório oficial enquanto houver sincronização histórica pendente.</p>
+            <p className="mt-1 text-sm text-[#718078]">Inclui a régua e as renegociações da unidade no período de vencimento, independentemente da busca e da etapa. Não substitui o relatório oficial enquanto houver sincronização histórica pendente.</p>
           </div>
           <Badge variant="secondary" className="w-fit">Vencimentos até {reconciliation.to ? dateOnly(reconciliation.to) : "período selecionado"}</Badge>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <article className="rounded-2xl border border-[#dce9e0] bg-[#f6faf7] p-4">
             <p className="text-xs font-medium text-[#51695a]">Espelho comparável ao relatório de vencidos {reconciliation.unfinishedHistoricDays > 0 ? "• parcial" : ""}</p>
             <p className="font-display mt-2 text-2xl font-semibold text-[#192820]">{brl(Number(reconciliation.financialReportAmount))}</p>
@@ -750,7 +820,7 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
             <p className="mt-1 text-xs text-[#718078]">{reconciliation.clinicorpCount} boletos, sem os títulos com cancelamento externo</p>
           </article>
           <article className="rounded-2xl border border-[#dce9e0] bg-white p-4">
-            <p className="text-xs font-medium text-[#51695a]">Liberados para a régua</p>
+            <p className="text-xs font-medium text-[#51695a]">Liberados para contato nas duas carteiras</p>
             <p className="font-display mt-2 text-2xl font-semibold text-[#192820]">{brl(Number(reconciliation.inCollectionAmount))}</p>
             <p className="mt-1 text-xs text-[#718078]">{reconciliation.inCollectionCount} boletos já elegíveis para cobrança</p>
           </article>
@@ -798,7 +868,7 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
         )}
         <p className="mt-3 text-xs text-[#87928c]">
           A soma comparável é um cálculo por situação da parcela e não valida automaticamente se o boleto bancário é cobrável. Para conferir no Clinicorp: Boleto, vencimento no mesmo período e títulos vencidos. Origem: espelho do Clinicorp. {reconciliation.lastCheckedAt ? `Última confirmação: ${dateTime(reconciliation.lastCheckedAt)}.` : "Ainda sem confirmação de atualização."}
-          {" "}Não é uma consulta em tempo real. {reconciliation.oldestCheckedAt && Date.now() - new Date(reconciliation.oldestCheckedAt).getTime() > 30 * 60_000 ? "Parte dos títulos precisa de nova verificação para confirmar o saldo atual." : "A régua mantém o prazo de três dias úteis."}
+          {" "}Não é uma consulta em tempo real. {reconciliation.oldestCheckedAt && checkedAt - new Date(reconciliation.oldestCheckedAt).getTime() > 30 * 60_000 ? "Parte dos títulos precisa de nova verificação para confirmar o saldo atual." : "A régua mantém o prazo de três dias úteis."}
         </p>
       </section>
     )}
@@ -806,64 +876,70 @@ export function CollectionsJourney({ unit, openPatientId, onPatientOpened, onAgr
       <p className="text-sm text-[#95652b]" role="status">Conciliação indisponível: {reconciliationError}. A régua continua funcionando, mas não representa o total financeiro do Clinicorp.</p>
     )}
 
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      <CollectionMetric icon={WalletCards} label={unverifiedCount ? "Total conferido na régua" : "Pendente para negociar • régua"} value={brl(pendingSummary.amount)} detail={unverifiedCount ? `${pendingSummary.count-unverifiedCount} de ${pendingSummary.count} títulos conferidos • total parcial` : `${pendingSummary.count} boleto(s) em aberto • mesmos filtros da régua`} tone="bg-[#e4f8ee] text-[#00884a]" />
-      <CollectionMetric icon={PhoneCall} label="Ligações para fazer" value={String(firstContact.length)} detail="Pacientes sem contato registrado" tone="bg-[#fff1d8] text-[#946614]" />
-      <CollectionMetric icon={CalendarClock} label="Promessas para conferir" value={String(promisesToCheck.length)} detail="Pagamentos combinados até hoje. Clique para abrir a aba Promessas." tone="bg-[#e6f6ed] text-[#137044]" onClick={() => setCollectionTab("promises")} active={collectionTab === "promises"} />
-      <CollectionMetric icon={MessageSquareText} label="Em negociação" value={String(negotiating.length)} detail="Casos em acompanhamento" tone="bg-[#e9f2f3] text-[#397174]" />
-      <CollectionMetric icon={Landmark} label="Pacientes protestados" value={String(protested.length)} detail="Acompanhamento separado" tone="bg-[#fae8e3] text-[#9b4d3e]" />
-    </section>
-
-    <section className="lyvra-split-collections">
-      <div className="surface-card min-w-0 overflow-hidden rounded-[24px]">
-        <Tabs value={collectionTab} onValueChange={setCollectionTab}>
-          <div className="border-b border-[#e7ebe7] p-5 md:px-6">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div><h3 className="font-display text-xl font-semibold text-[#192820]">Jornada de cobrança</h3><p className="mt-1 text-sm text-[#718078]">Ligações, acordos e protestos no mesmo fluxo.</p></div>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <FinanceReportButton report={queueReport} disabled={loading || loadedKey !== loadKey} />
-                <div className="relative sm:w-64"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9690]" /><Input value={patientQuery} onChange={(event) => setPatientQuery(event.target.value)} placeholder="Buscar paciente" className="h-10 rounded-xl pl-9" /></div>
-                <TabsList className="h-10 w-full justify-start overflow-x-auto rounded-xl bg-[#f1f4f0] p-1 sm:w-auto">
-                  <TabsTrigger value="all" title="Pacientes sem primeiro contato" className="rounded-lg px-3">Todos <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{firstContact.length}</Badge></TabsTrigger>
-                  <TabsTrigger value="today" title="Pacientes aguardando resposta" className="rounded-lg px-3">Hoje <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{waitingForReply.length}</Badge></TabsTrigger>
-                  <TabsTrigger value="promises" title="Pagamentos com data combinada" className="rounded-lg px-3">Promessas <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{promises.length}</Badge></TabsTrigger>
-                  <TabsTrigger value="negotiating" className="rounded-lg px-3">Negociações <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5">{negotiating.length}</Badge></TabsTrigger>
-                  <TabsTrigger value="protested" className="rounded-lg px-3 text-[#8f4b3f]">Protestados <Badge className="ml-1 h-5 min-w-5 bg-[#f6ddd7] px-1.5 text-[10px] text-[#934c3e] hover:bg-[#f6ddd7]">{protested.length}</Badge></TabsTrigger>
-                </TabsList>
-              </div>
-            </div>
-          </div>
-          <TabsContent value="all" className="m-0"><CollectionTable patients={firstContact} onOpen={setSelectedId} loading={loading} emptyMessage="Nenhum paciente aguardando o primeiro contato." /></TabsContent>
-          <TabsContent value="today" className="m-0"><CollectionTable patients={waitingForReply} onOpen={setSelectedId} loading={loading} emptyMessage="Nenhum paciente aguardando resposta." /></TabsContent>
-          <TabsContent value="promises" className="m-0"><CollectionTable patients={promises} onOpen={setSelectedId} loading={loading} emptyMessage="Nenhum pagamento com data combinada." /></TabsContent>
-          <TabsContent value="negotiating" className="m-0"><CollectionTable patients={negotiating} onOpen={setSelectedId} loading={loading} /></TabsContent>
-          <TabsContent value="protested" className="m-0"><ProtestedBlock patients={protested} onOpen={setSelectedId} loading={loading} /></TabsContent>
-        </Tabs>
-      </div>
-
-      <aside className="min-w-0 space-y-5">
-        <div className="rounded-[24px] bg-[#10221f] p-6 text-white shadow-[0_18px_45px_rgba(24,59,50,.13)]"><div className="flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-[.14em] text-white/45">Avisos de cobrança</p><BellRing className="size-5 text-[#00BF63]" /></div><p className="font-display mt-5 text-2xl font-semibold">{waitingForReply.length ? `${waitingForReply.length} aguardando resposta` : "Nenhuma resposta pendente"}</p><p className="mt-2 text-sm leading-6 text-white/55">Acompanhe as respostas na aba Hoje e os pagamentos combinados na aba Promessas.</p></div>
-        <div className="surface-card rounded-[24px] p-5 md:p-6"><p className="eyebrow">COMO A JORNADA FUNCIONA</p><div className="mt-5 space-y-4"><JourneyStep number="1" title="Vencimento" detail="Boleto permanece em acompanhamento." /><JourneyStep number="2" title="D+3 dias úteis" detail="Paciente entra na fila da Daiane." /><JourneyStep number="3" title="Negociação" detail="Conversa, acordo e retorno registrados." /><JourneyStep number="4" title="Desfecho" detail="Pagamento confirmado ou protesto." last /></div></div>
-      </aside>
-    </section>
-
-    <NegotiationSheet key={selected?.id ?? "empty"} linked={selected ? alerts?.cases[selected.id] : undefined} patient={selected} onClose={() => setSelectedId(null)} onRegistered={refreshRegisteredCase} />
-  </div>;
+  </>;
 }
 
 function JourneyStep({ number, title, detail, last = false }: { number: string; title: string; detail: string; last?: boolean }) {
   return <div className="relative flex gap-3">{!last && <span className="absolute left-[15px] top-8 h-8 w-px bg-[#dfe6df]" />}<span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-[#e4f8ee] text-xs font-bold text-[#00884a]">{number}</span><div><p className="text-sm font-semibold text-[#2d3e34]">{title}</p><p className="mt-0.5 text-xs leading-5 text-[#829087]">{detail}</p></div></div>;
 }
 
-function CollectionTable({ patients, onOpen, loading, emptyMessage = "Nenhum paciente nesta etapa." }: { patients: CollectionPatient[]; onOpen: (id: number) => void; loading: boolean; emptyMessage?: string }) {
+function CollectionTable({ patients, allByPatient, multiple, onOpen }: {
+  patients: CollectionPatient[];
+  allByPatient: Map<string, CollectionPatient[]>;
+  multiple: boolean;
+  onOpen: (id: number) => void;
+}) {
   const [visibleCount, setVisibleCount] = useState(COLLECTION_RENDER_BATCH);
-  if (loading) return <div className="grid min-h-56 place-items-center"><LoaderCircle className="size-5 animate-spin text-[#00BF63]" /></div>;
-  if (!patients.length) return <div className="grid min-h-56 place-items-center p-6 text-sm text-[#7d8982]">{emptyMessage}</div>;
-  const visiblePatients = patients.slice(0, visibleCount);
-  return <div className="collection-responsive-list divide-y divide-[#e7ebe7]">{visiblePatients.map((patient) => <div key={patient.id} className="collection-responsive-row">
+  const groups = useMemo(() => Array.from(groupByPatient(patients).values()), [patients]);
+  if (!patients.length) return <div className="grid min-h-40 place-items-center p-6 text-sm text-[#52635a]">Nenhum paciente nesta seleção.</div>;
+  return <div className="collection-responsive-list divide-y divide-[#e7ebe7]">
+    {groups.slice(0, visibleCount).map(rows => {
+      const first = rows[0];
+      if (!multiple) return <BillRow key={first.id} patient={first} onOpen={onOpen} />;
+      const key = patientKey(first);
+      const full = allByPatient.get(key) ?? rows;
+      const total = summarizePortfolio(full);
+      const stages = [...new Set(rows.map(row => row.notice === "none" ? row.status : noticeLabels[row.notice]))];
+      return <details key={key} className="group/patient">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-4 hover:bg-[#f7faf7] focus-visible:outline-offset-[-2px] md:px-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e9f2f3] text-xs font-semibold text-[#397174]">{first.initials}</span>
+          <div className="min-w-0 flex-1 basis-40">
+            <p className="break-words font-semibold text-[#213128]">{first.name}</p>
+            <p className="mt-1 text-xs text-[#52635a]">{first.unit} · {total.count} boletos vencidos</p>
+          </div>
+          <div className="flex max-w-full flex-wrap gap-1 sm:max-w-60">
+            {stages.map(label => <Badge key={label} variant="secondary">{label}</Badge>)}
+          </div>
+          <div className="min-w-0 sm:ml-auto sm:text-right">
+            <p className="text-xs text-[#52635a]">{total.unverified ? `Parcial · ${total.unverified} em conferência` : "Total do paciente"}</p>
+            <p className="font-semibold tabular-nums text-[#183b32]">{balanceLabel(total)}</p>
+            {total.count !== rows.length && <p className="text-xs text-[#52635a]">{rows.length} na seleção · {balanceLabel(summarizePortfolio(rows))}</p>}
+          </div>
+          <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-[#52635a] transition-transform group-open/patient:rotate-90 sm:ml-1" />
+        </summary>
+        <div className="divide-y border-t bg-[#fafbf9]">
+          {rows.map(row => <BillRow key={row.id} patient={row} onOpen={onOpen} />)}
+        </div>
+      </details>;
+    })}
+    {visibleCount < groups.length && <div className="flex items-center justify-center p-4">
+      <Button type="button" variant="outline" className="rounded-xl" onClick={() => setVisibleCount(count => count + COLLECTION_RENDER_BATCH)}>
+        Mostrar mais {Math.min(COLLECTION_RENDER_BATCH, groups.length - visibleCount)} pacientes
+      </Button>
+    </div>}
+  </div>;
+}
+
+function BillRow({ patient, onOpen }: { patient: CollectionPatient; onOpen: (id: number) => void }) {
+  return <div className="collection-responsive-row">
     <div className="collection-field collection-patient-field">
+      {patient.overdueCount > 1 ? <div>
+        <p className="text-sm font-semibold text-[#183b32]">Parcela {patient.installmentNumber ?? "—"}</p>
+        {patient.notice !== "none" && <p className="mt-1 text-xs text-[#52635a]">{noticeLabels[patient.notice]}</p>}
+      </div> : <>
       <span className="collection-field-label">Paciente</span>
       <div className="flex min-w-0 items-center gap-3"><div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#edf2ed] text-xs font-semibold text-[#365146]">{patient.initials}</div><div className="min-w-0"><p className="truncate font-medium text-[#213128]">{patient.name}</p><p className="mt-0.5 truncate text-xs text-[#849087]">{patient.unit} • Cobrança: {patient.collectionOwner}</p><p className="mt-1 text-[11px] font-semibold text-[#6f7d75]">{patient.overdueCount} {patient.overdueCount === 1 ? "boleto vencido" : "boletos vencidos"}</p></div></div>
+      </>}
     </div>
     <div className="collection-field"><span className="collection-field-label">Vencimento</span><p className="text-sm text-[#2c3b33]">{patient.dueDate}</p><p className="mt-1 text-xs text-[#a25f4d]">{patient.delay}</p></div>
     <div className="collection-field"><span className="collection-field-label">Valor</span><p className="font-semibold tabular-nums text-[#2c3b33]">{patient.amount}</p></div>
@@ -878,8 +954,12 @@ function CollectionTable({ patients, onOpen, loading, emptyMessage = "Nenhum pac
         </p>
       )}
     </div>
-    <div className="collection-action-field"><Button onClick={() => onOpen(patient.id)} variant="outline" size="sm" className="w-full rounded-lg whitespace-nowrap">Negociar <ChevronRight /></Button></div>
-  </div>)}{visibleCount < patients.length && <div className="flex items-center justify-center border-t border-[#e7ebe7] p-4"><Button type="button" variant="outline" className="rounded-xl" onClick={() => setVisibleCount((count) => count + COLLECTION_RENDER_BATCH)}>Mostrar mais {Math.min(COLLECTION_RENDER_BATCH, patients.length - visibleCount)} casos</Button></div>}</div>;
+    <div className="collection-action-field">
+      {patient.eligible && <Button onClick={() => onOpen(patient.id)} variant="outline" size="sm" className="w-full rounded-lg whitespace-nowrap">
+        {patient.stage === "protested" ? "Ver histórico" : patient.overdueCount > 1 ? "Abrir ficha" : "Negociar"} <ChevronRight />
+      </Button>}
+    </div>
+  </div>;
 }
 
 function ProtestedBlock({ patients, onOpen, loading }: { patients: CollectionPatient[]; onOpen: (id: number) => void; loading: boolean }) {
@@ -888,7 +968,14 @@ function ProtestedBlock({ patients, onOpen, loading }: { patients: CollectionPat
   return <div className="grid gap-4 p-5 md:grid-cols-2 md:p-6">{patients.map((patient) => <article key={patient.id} className="rounded-[20px] border border-[#efd7d0] bg-[#fffafa] p-5"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-[#402d28]">{patient.name}</p><p className="mt-1 text-xs text-[#9b766c]">{patient.unit} • {patient.protestedAt ?? "Protesto registrado"}</p></div><Badge className="bg-[#fae8e3] text-[#934c3e] hover:bg-[#fae8e3]">Protestado</Badge></div><div className="mt-5 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.1em] text-[#a09089]">Valor em aberto</p><p className="mt-1 font-display text-xl font-semibold text-[#402d28]">{patient.amount}</p></div><Button onClick={() => onOpen(patient.id)} variant="outline" size="sm" className="border-[#e6cfc8] bg-white text-[#75483e] hover:bg-[#fff5f1]">Ver histórico</Button></div></article>)}</div>;
 }
 
-function NegotiationSheet({ patient, onClose, onRegistered, linked }: { linked?: LinkedAgreement; patient: CollectionPatient | null; onClose: () => void; onRegistered: (patient: CollectionPatient) => Promise<void> }) {
+function NegotiationSheet({ patient, onClose, onRegistered, linked, events, onNoticeChange }: {
+  linked?: LinkedAgreement;
+  patient: CollectionPatient | null;
+  onClose: () => void;
+  onRegistered: (patient: CollectionPatient) => Promise<void>;
+  events?: CollectionNotice[];
+  onNoticeChange: () => void;
+}) {
   const { verification, retry: retryVerification } = useClinicorpCaseVerification(patient?.id ?? null);
   const [note, setNote] = useState("");
   const [editor, setEditor] = useState<string>();
@@ -1032,7 +1119,7 @@ function NegotiationSheet({ patient, onClose, onRegistered, linked }: { linked?:
     const unconfirmedDescription = "Sua observação continua aqui. Confira a conexão e o histórico antes de tentar novamente.";
     try {
       const nextActionAt = nextDate ? new Date(`${nextDate}T09:00:00-03:00`).toISOString() : null;
-      const { error } = await (getSupabaseBrowserClient() as any).rpc("register_collection_interaction", {
+      const { error } = await getSupabaseBrowserClient().rpc("register_collection_interaction", {
         p_case_id: patient.id,
         p_outcome: outcome === "no-contact" ? "no_contact" : outcome,
         p_notes: note.trim(),
@@ -1081,16 +1168,20 @@ function NegotiationSheet({ patient, onClose, onRegistered, linked }: { linked?:
   return <Sheet open={Boolean(patient)} onOpenChange={(open) => { if (!open && !saving) { stopListening(); onClose(); } }}><SheetContent className="w-full gap-0 border-l-[#dfe5df] p-0 sm:max-w-[640px]">{patient && <><SheetHeader className="border-b border-[#e6ebe6] px-5 py-5 pr-12 md:px-6"><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-2xl bg-[#e4f8ee] text-sm font-bold text-[#16734a]">{patient.initials}</div><div className="min-w-0"><SheetTitle className="font-display text-xl text-[#192820]">{patient.name}</SheetTitle><SheetDescription>{patient.unit} • {patient.phone}</SheetDescription></div></div></SheetHeader><ScrollArea className="min-h-0 flex-1"><div className="space-y-6 px-5 py-5 md:px-6">{linked && <div role="alert" className="space-y-2 rounded-xl bg-[#fae8e3] p-4 text-sm text-[#843a2d]">
       <p><strong>Boleto já renegociado.</strong> {linked.late ? "Há parcelas em atraso neste acordo. " : ""}Não é possível renegociá-lo outra vez.</p>
       <Button size="sm" variant="outline" onClick={() => { stopListening(); setEditor(linked.id); }}>Consultar acordo</Button>
-    </div>}<section className="grid grid-cols-3 gap-3"><MiniDetail label="Em aberto" value={verified ? brl(verified.amount) : verification.state === "closed" ? "—" : "Em conferência"} /><MiniDetail label="Vencimento" value={verified ? dateOnly(verified.dueDate) : patient.dueDate} /><MiniDetail label="Atraso" value={verified ? daysLate(verified.dueDate) : patient.delay} danger /></section><section><div className="flex items-center justify-between"><div><p className="eyebrow">HISTÓRICO DA NEGOCIAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Tudo que já foi conversado</h3></div><History className="size-5 text-[#829087]" /></div><div className="mt-5 space-y-5">{patient.history.map((entry, index) => <div key={entry.id} className="relative flex gap-3">{index < patient.history.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%+4px)] w-px bg-[#dfe6df]" />}<span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full ${entry.author === "LYVRA" ? "bg-[#edf2ed] text-[#627169]" : "bg-[#e4f8ee] text-[#00884a]"}`}>{entry.author === "LYVRA" ? <Clock3 className="size-3.5" /> : <UserRoundCheck className="size-3.5" />}</span><div className="min-w-0 flex-1 rounded-2xl border border-[#e6ebe6] bg-[#fbfcfa] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-[#405148]">{entry.author} • {entry.channel}</p><span className="text-[10px] text-[#929c96]">{entry.date}</span></div><p className="mt-2 text-sm leading-6 text-[#65736b]">{entry.text}</p></div></div>)}</div></section><section className="rounded-[22px] border border-[#dfe6df] bg-white p-4 md:p-5"><div className="flex items-start justify-between gap-3"><div><p className="eyebrow">NOVA ATUALIZAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Registrar negociação</h3>{verification.state !== "ready" && (
+    </div>}<section className="grid grid-cols-2 gap-2 sm:grid-cols-3"><MiniDetail label="Em aberto" value={verified ? brl(verified.amount) : verification.state === "closed" ? "—" : "Em conferência"} /><MiniDetail label="Vencimento" value={verified ? dateOnly(verified.dueDate) : patient.dueDate} /><MiniDetail label="Atraso" value={verified ? daysLate(verified.dueDate) : patient.delay} danger /></section>
+      {events && <CollectionNotices caseId={patient.id} events={events}
+        verified={Boolean(verified)} protested={patient.stage === "protested" || patient.notice === "protested"}
+        onSaved={onNoticeChange} onStale={() => { retryVerification(); onNoticeChange(); }} />}
+      <section><div className="flex items-center justify-between"><div><p className="eyebrow">HISTÓRICO DA NEGOCIAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Tudo que já foi conversado</h3></div><History className="size-5 text-[#829087]" /></div><div className="mt-5 space-y-5">{patient.history.map((entry, index) => <div key={entry.id} className="relative flex gap-3">{index < patient.history.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%+4px)] w-px bg-[#dfe6df]" />}<span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full ${entry.author === "LYVRA" ? "bg-[#edf2ed] text-[#627169]" : "bg-[#e4f8ee] text-[#00884a]"}`}>{entry.author === "LYVRA" ? <Clock3 className="size-3.5" /> : <UserRoundCheck className="size-3.5" />}</span><div className="min-w-0 flex-1 rounded-2xl border border-[#e6ebe6] bg-[#fbfcfa] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-[#405148]">{entry.author} • {entry.channel}</p><span className="text-[10px] text-[#929c96]">{entry.date}</span></div><p className="mt-2 text-sm leading-6 text-[#65736b]">{entry.text}</p></div></div>)}</div></section><section className="rounded-[22px] border border-[#dfe6df] bg-white p-4 md:p-5"><div className="flex items-start justify-between gap-3"><div><p className="eyebrow">NOVA ATUALIZAÇÃO</p><h3 className="font-display mt-1 text-lg font-semibold text-[#23342b]">Registrar negociação</h3>{verification.state !== "ready" && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <p role="status" className="text-xs text-[#8a651f]">{verificationMessages[verification.state]}</p>
           {["slow", "failed", "missing_reference"].includes(verification.state) && (
             <Button type="button" variant="outline" size="sm" onClick={retryVerification}>Tentar novamente</Button>
           )}
         </div>
-      )}</div>{listening && <Badge className="animate-pulse bg-[#fae8e3] text-[#9b4d3e] hover:bg-[#fae8e3]"><span className="mr-1.5 size-1.5 rounded-full bg-[#c25e4c]" />Ouvindo</Badge>}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="collection-outcome" className="text-xs font-semibold text-[#53645a]">Resultado do contato</Label><Select value={outcome} onValueChange={setOutcome}><SelectTrigger id="collection-outcome" className="h-10 rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="contact">Aguardando resposta</SelectItem><SelectItem disabled={Boolean(linked)} value="negotiation">Em negociação</SelectItem><SelectItem value="promise">Promessa de pagamento</SelectItem><SelectItem value="payment">Pagamento informado</SelectItem><SelectItem disabled={Boolean(linked)} value="renegotiated">Renegociação concluída</SelectItem><SelectItem value="no-contact">Não atendeu</SelectItem><SelectItem value="protest">Título protestado</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label htmlFor="collection-date" className="text-xs font-semibold text-[#53645a]">Próxima data combinada</Label><Input id="collection-date" type="date" value={nextDate} onChange={(event) => setNextDate(event.target.value)} className="h-10 rounded-xl shadow-none" disabled={["protest", "payment", "renegotiated"].includes(outcome)} /></div></div><div className={`mt-4 overflow-hidden rounded-[20px] border bg-[#fafbf9] transition ${listening ? "border-[#00BF63] ring-3 ring-[#00BF63]/10" : "border-[#dfe5df]"}`}><Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Escreva o que foi negociado ou toque no microfone para falar…" className="min-h-28 resize-none border-0 bg-transparent px-4 py-4 shadow-none focus-visible:ring-0" /><div className="flex items-center justify-between gap-3 border-t border-[#e6ebe6] px-3 py-2"><div className="flex items-center gap-2"><Button type="button" onClick={toggleListening} variant={listening ? "default" : "ghost"} size="icon" className={`rounded-full ${listening ? "bg-[#c85d4b] text-white hover:bg-[#b64f3e]" : "bg-white text-[#35483e] shadow-sm hover:bg-[#eef5ef]"}`} aria-label={listening ? "Parar gravação" : "Ditar observação"}>{listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}</Button><span className="hidden text-[11px] text-[#89958e] sm:inline">{listening ? "Fale agora. Toque para parar." : "Ditar observação"}</span></div><Button type="button" onClick={() => void register()} disabled={saving || !verified || Boolean(linked && ["negotiation","renegotiated"].includes(outcome))} size="sm" className="rounded-xl bg-[#00BF63] font-semibold text-[#10221f] hover:bg-[#00d56e]">{saving ? <LoaderCircle className="animate-spin" /> : <>{outcome === "renegotiated" ? "Conferir acordo" : "Registrar"} <Send /></>}</Button></div></div><p className="mt-3 flex items-center gap-2 text-[11px] leading-5 text-[#8a958e]"><CircleAlert className="size-3.5 shrink-0" />A voz é transcrita antes de salvar. O registro final fica permanente no histórico.</p></section></div></ScrollArea></>}</SheetContent></Sheet>;
+      )}</div>{listening && <Badge className="animate-pulse bg-[#fae8e3] text-[#9b4d3e] hover:bg-[#fae8e3]"><span className="mr-1.5 size-1.5 rounded-full bg-[#c25e4c]" />Ouvindo</Badge>}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="collection-outcome" className="text-xs font-semibold text-[#53645a]">Resultado do contato</Label><Select value={outcome} onValueChange={setOutcome}><SelectTrigger id="collection-outcome" className="h-10 w-full rounded-xl"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="contact">Aguardando resposta</SelectItem><SelectItem disabled={Boolean(linked)} value="negotiation">Em negociação</SelectItem><SelectItem value="promise">Promessa de pagamento</SelectItem><SelectItem value="payment">Pagamento informado</SelectItem><SelectItem disabled={Boolean(linked)} value="renegotiated">Renegociação concluída</SelectItem><SelectItem value="no-contact">Não atendeu</SelectItem>{!events && <SelectItem value="protest">Título protestado</SelectItem>}</SelectContent></Select></div><div className="space-y-2"><Label htmlFor="collection-date" className="text-xs font-semibold text-[#53645a]">Próxima data combinada</Label><Input id="collection-date" type="date" value={nextDate} onChange={(event) => setNextDate(event.target.value)} className="h-10 rounded-xl shadow-none" disabled={["protest", "payment", "renegotiated"].includes(outcome)} /></div></div><div className={`mt-4 overflow-hidden rounded-[20px] border bg-[#fafbf9] transition ${listening ? "border-[#00BF63] ring-3 ring-[#00BF63]/10" : "border-[#dfe5df]"}`}><Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Escreva o que foi negociado ou toque no microfone para falar…" className="min-h-28 resize-none border-0 bg-transparent px-4 py-4 shadow-none focus-visible:ring-0" /><div className="flex items-center justify-between gap-3 border-t border-[#e6ebe6] px-3 py-2"><div className="flex items-center gap-2"><Button type="button" onClick={toggleListening} variant={listening ? "default" : "ghost"} size="icon" className={`rounded-full ${listening ? "bg-[#c85d4b] text-white hover:bg-[#b64f3e]" : "bg-white text-[#35483e] shadow-sm hover:bg-[#eef5ef]"}`} aria-label={listening ? "Parar gravação" : "Ditar observação"}>{listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}</Button><span className="hidden text-[11px] text-[#89958e] sm:inline">{listening ? "Fale agora. Toque para parar." : "Ditar observação"}</span></div><Button type="button" onClick={() => void register()} disabled={saving || !verified || Boolean(linked && ["negotiation","renegotiated"].includes(outcome))} size="sm" className="rounded-xl bg-[#00BF63] font-semibold text-[#10221f] hover:bg-[#00d56e]">{saving ? <LoaderCircle className="animate-spin" /> : <>{outcome === "renegotiated" ? "Conferir acordo" : "Registrar"} <Send /></>}</Button></div></div><p className="mt-3 flex items-center gap-2 text-[11px] leading-5 text-[#8a958e]"><CircleAlert className="size-3.5 shrink-0" />A voz é transcrita antes de salvar. O registro final fica permanente no histórico.</p></section></div></ScrollArea></>}</SheetContent></Sheet>;
 }
 
 function MiniDetail({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
-  return <div className="rounded-2xl border border-[#e5eae5] bg-[#fafbf9] p-3"><p className="text-[9px] font-bold uppercase tracking-[.1em] text-[#909a94]">{label}</p><p className={`mt-1 truncate text-sm font-semibold ${danger ? "text-[#a25f4d]" : "text-[#304138]"}`}>{value}</p></div>;
+  return <div className="rounded-2xl border border-[#e5eae5] bg-[#fafbf9] p-3"><p className="text-[9px] font-bold uppercase tracking-[.1em] text-[#909a94]">{label}</p><p className={`mt-1 break-words text-sm font-semibold ${danger ? "text-[#a25f4d]" : "text-[#304138]"}`}>{value}</p></div>;
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CollectionsJourney } from "@/components/collections-journey";
+import { Tabs, TabsList, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { FindHistoricalAgreement } from "@/components/find-historical-agreement";
 import { RenegotiationsBoard } from "@/components/renegotiations-board";
@@ -10,7 +12,21 @@ import type { Renegotiation } from "@/lib/renegotiations";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Result = { rows: Renegotiation[]; today: string };
-export function Renegotiations({ unit }: { unit: string }) {
+export function Renegotiations({ unit, initialTab = "queue" }: { unit: string; initialTab?: "queue" | "agreements" }) {
+  const [tab, setTab] = useState<string>(initialTab);
+  return <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">
+    <TabsList aria-label="Renegociações" className="h-11 w-full rounded-xl sm:w-fit">
+      <TabsTrigger value="queue" className="px-2 text-xs sm:px-4 sm:text-sm">Para renegociar</TabsTrigger>
+      <TabsTrigger value="agreements" className="px-2 text-xs sm:px-4 sm:text-sm">Acordos e histórico</TabsTrigger>
+    </TabsList>
+    <TabsContent value="queue" className="min-w-0">
+      <CollectionsJourney unit={unit} portfolio="multiple" onAgreements={() => setTab("agreements")} />
+    </TabsContent>
+    <TabsContent value="agreements" className="min-w-0"><Agreements unit={unit} /></TabsContent>
+  </Tabs>;
+}
+
+function Agreements({ unit }: { unit: string }) {
   const [data, setData] = useState<Result>();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(true);

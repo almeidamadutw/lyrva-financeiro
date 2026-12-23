@@ -99,7 +99,6 @@ const loadingView = () => <div role="status" className="surface-card rounded-[24
 const PatientsView = dynamic(() => import("@/components/patient-directory").then(module => module.PatientsView), { loading: loadingView });
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
-const SalesEntries = dynamic(() => import("@/components/sales-entries").then((module) => module.SalesEntries), { loading: loadingView });
 const CollectionsJourney = dynamic(() => import("@/components/collections-journey").then((module) => module.CollectionsJourney), { loading: loadingView });
 const FinancialJourney = dynamic(() => import("@/components/financial-journey").then((module) => module.FinancialJourney), { loading: loadingView });
 const PaymentReminderReview = dynamic(() => import("@/components/payment-reminder-review").then((module) => module.PaymentReminderReview), { loading: loadingView });
@@ -118,7 +117,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "renegotiations" | "terminations" | "salesEntries" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -193,7 +192,6 @@ type InvoiceObligation = {
 const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?: string }[] = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "approvals", label: "Aprovações", icon: ShieldCheck },
-  { id: "salesEntries", label: "Entrada de Vendas", icon: CircleDollarSign },
   { id: "reminders", label: "Lembretes de boleto", icon: Bell },
   { id: "invoices", label: "Notas fiscais", icon: FileText },
   { id: "terminations", label: "Distratos", icon: FileX2 },
@@ -205,15 +203,14 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
 ];
 
 const viewTitles: Record<View, { eyebrow: string; title: string }> = {
-  salesEntries: { eyebrow: "Operação financeira", title: "Entrada de Vendas" },
   dashboard: { eyebrow: "Confira primeiro o que precisa de ação", title: "Visão geral" },
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
   journey: { eyebrow: "Consulte os prazos e responsáveis", title: "Visão geral" },
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
   invoices: { eyebrow: "Emissão e envio ao paciente", title: "Notas fiscais" },
   terminations: { eyebrow: "Acompanhe os pagamentos, estornos e assinaturas", title: "Distratos" },
-  renegotiations: { eyebrow: "Propostas, acordos e pagamentos por parcela", title: "Renegociações" },
-  collections: { eyebrow: "Registre cada contato antes de seguir para o próximo", title: "Régua de cobrança" },
+  renegotiations: { eyebrow: "Dois ou mais boletos vencidos, acordos e pagamentos", title: "Renegociações" },
+  collections: { eyebrow: "Um boleto vencido por paciente na unidade", title: "Régua de cobrança" },
   analytics: { eyebrow: "Acompanhe a evolução da cobrança por período", title: "Gráficos" },
   professionalPay: { eyebrow: "Confira a folha de ponto dos profissionais", title: "Diárias" },
   patients: { eyebrow: "Pesquise antes de cadastrar para evitar duplicidade", title: "Pacientes" },
@@ -238,7 +235,6 @@ const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.ope
 
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
-  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("salesEntries");
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
@@ -373,6 +369,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [professionalPayAccess, setProfessionalPayAccess] = useState<{ userId: string; units: ProfessionalPayUnit[] }>();
   const [view, setView] = useState<View>("dashboard");
+  const [renegotiationTab, setRenegotiationTab] = useState<"queue" | "agreements">("queue");
   const [selectedUnit, setSelectedUnit] = useState("todas");
   const [obligations, setObligations] = useState<InvoiceObligation[]>([]);
   const [reminderCounts, setReminderCounts] = useState<Record<string, number>>({ todas: 0, sorocaba: 0, salto: 0 });
@@ -675,7 +672,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                   const label = isExecutive && item.id === "dashboard" ? executiveDashboardTitle.title : item.label;
                   return (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton onClick={() => setView(item.id)} isActive={view === item.id || (item.id === "dashboard" && inOverview)} tooltip={label} className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white data-[active=true]:bg-[#00BF63] data-[active=true]:text-[#10221f]">
+                      <SidebarMenuButton onClick={() => { setRenegotiationTab("queue"); setView(item.id); }} isActive={view === item.id || (item.id === "dashboard" && inOverview)} tooltip={label} className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white data-[active=true]:bg-[#00BF63] data-[active=true]:text-[#10221f]">
                         <item.icon /><span>{label}</span>
                       </SidebarMenuButton>
                       {item.badge && <SidebarMenuBadge className="right-2 top-2.5 bg-white/10 text-white/70 group-data-[collapsible=icon]:hidden">{item.badge}</SidebarMenuBadge>}
@@ -730,7 +727,6 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                 </TabsContent>}
               </Tabs>
             )}
-            {view === "salesEntries" && allowedViews.has("salesEntries") && <SalesEntries unit={unit} />}
             {view === "reminders" && allowedViews.has("reminders") && <PaymentReminderReview unit={unit} />}
             {view === "invoices" && allowedViews.has("invoices") && (
               <PaidBoletoInvoices
@@ -739,8 +735,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
               />
             )}
             {view === "terminations" && allowedViews.has("terminations") && <PatientTerminations key={currentUser.id + unit} unit={unit} />}
-            {view === "collections" && allowedViews.has("collections") && <CollectionsJourney key={currentUser.id + unit} unit={unit} onAgreements={() => setView("renegotiations")} />}
-            {view === "renegotiations" && allowedViews.has("renegotiations") && <Renegotiations key={currentUser.id + unit} unit={unit} />}
+            {view === "collections" && allowedViews.has("collections") && <CollectionsJourney key={currentUser.id + unit} unit={unit} portfolio="one" onAgreements={() => { setRenegotiationTab("agreements"); setView("renegotiations"); }} />}
+            {view === "renegotiations" && allowedViews.has("renegotiations") && <Renegotiations key={currentUser.id + unit} unit={unit} initialTab={renegotiationTab} />}
             {view === "analytics" && allowedViews.has("analytics") && <CollectionAnalyticsView unit={unit} />}
             {view === "approvals" && allowedViews.has("approvals") && <FinanceApprovalsView key={unit} unit={unit} />}
             {view === "professionalPay" && allowedViews.has("professionalPay") && <ProfessionalPayView units={professionalPayUnits} />}

@@ -6,6 +6,32 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+export type CollectionPortfolioRow = {
+  id: number;
+  unit_id: number;
+  unit_name: string;
+  unit_code: string | null;
+  patient_id: number;
+  patient_name: string;
+  phone: string | null;
+  installment_id: number;
+  installment_number: number | null;
+  due_date: string;
+  open_amount: number | string;
+  eligible_at: string;
+  status: string;
+  responsible_user_id: string | null;
+  responsible_name: string | null;
+  next_action_at: string | null;
+  protested_at: string | null;
+  notes: string | null;
+  installment_status: string | null;
+  source_verified_at: string | null;
+  updated_at: string;
+  overdue_count: number;
+  is_eligible: boolean;
+};
+
 export type ProfessionalPayMode = "daily" | "procedure" | "delivery" | "fixed_day"
 export type ProfessionalAttendanceStatus = "pending" | "validated" | "paid" | "cancelled"
 export type ProfessionalServiceKind = ProfessionalPayMode | "planning" | "saturday"
@@ -2098,6 +2124,37 @@ export type Database = {
       save_renegotiation: {
         Args: { p_id: string; p_revision: number; p_change: Json }
         Returns: string
+      }
+      get_collection_notices: {
+        Args: { p_unit_code: string | null }
+        Returns: Json
+      }
+      record_collection_notice: {
+        Args: { p_case_id: number; p_kind: string; p_channel: string | null; p_note: string; p_revision: number }
+        Returns: number
+      }
+      get_collection_portfolio_page: {
+        Args: { p_unit_code: string | null; p_portfolio: "one" | "multiple"; p_after_id: number; p_limit: number }
+        Returns: CollectionPortfolioRow[]
+      }
+      get_collection_contact_context: {
+        Args: { p_case_ids: number[] }
+        Returns: {
+          collection_case_id: number
+          latest_interaction: Json | null
+          last_action_outcome: string | null
+          last_action_next_at: string | null
+          has_patient_contact: boolean
+          patient_contact_outcome: string | null
+        }[]
+      }
+      get_clinicorp_collection_reconciliation: {
+        Args: { p_unit_code: string | null; p_date_from: string | null; p_date_to: string | null; p_month: number | null; p_year: number | null }
+        Returns: Json
+      }
+      register_collection_interaction: {
+        Args: { p_case_id: number; p_outcome: string; p_notes: string; p_next_action_at: string | null; p_channel: string }
+        Returns: number
       }
       get_collection_payment_returns: {
         Args: { p_unit_code?: string }
