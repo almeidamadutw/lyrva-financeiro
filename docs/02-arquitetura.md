@@ -93,3 +93,7 @@ O [painel financeiro](../components/finance-book.tsx) e o [PDF do fechamento](..
 O [menu](../components/lyvra-app.tsx) carrega a [DRE](../components/monthly-dre.tsx) sob demanda. Uma consulta a [monthly_dre](../supabase/migrations/20261223183555_automatic_revenue.sql) devolve até 12 meses de todas as unidades autorizadas. Trocar a competência cancela a consulta anterior. A escolha de unidade, indicador, categoria ou período do [gráfico](../components/dre-trend.tsx) usa a resposta local.
 
 O [módulo da DRE](../lib/monthly-dre.ts) verifica a sequência de meses, as unidades e a soma das categorias. A DRE e o fechamento usam a mesma função [managementResult](../lib/finance-book.ts). A tela e o PDF da DRE compartilham o cálculo das colunas e do consolidado. No [beta](../lib/supabase/monthly-beta.ts), as duas telas leem as mesmas revisões fictícias da sessão.
+
+## Calendário do Financeiro
+
+A [visão geral](../components/lyvra-app.tsx) carrega [metas e rotinas](../components/finance-routines.tsx) sob demanda. O [modelo](../lib/finance-routines.ts) valida as respostas, trata denominadores vazios e reúne filtros e totais. O calendário é gerado por competência, sem tarefa agendada ou criação antecipada de linhas. A tabela de eventos contém apenas as mudanças. As [análises](../components/collection-review.tsx) têm leitura e gravação próprias. O [simulador do suporte](../lib/supabase/routines-beta.ts) trabalha em memória, sem chamadas para o ambiente operacional.

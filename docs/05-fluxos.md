@@ -151,3 +151,12 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 3. Em **Evolução mensal**, escolha o indicador e o período. Para investigar um gasto, selecione **Gastos por competência** e uma categoria. Toque na barra, passe o mouse ou use as setas do teclado para ver os valores. Selecione um mês anterior e clique em **Ver este mês** para abrir a DRE daquela competência.
 4. Se precisar revisar a base, use **Ver receita e ajustes** no cartão da unidade. O atalho abre **Lucro líquido** no mês e unidade escolhidos. Siga [Conferir a base do mês](#conferir-a-base-do-mês) e use **Ver DRE atual** para voltar. Se aparecer **Ver fechamento**, confira a versão salva ou as pendências antes de decidir sobre uma correção.
 5. Use **Atualizar** para reler a posição local ou **Baixar PDF** para exportar o [demonstrativo e a evolução](04-funcionalidades.md#evolução-mensal). Para recuperar o relatório de uma versão fechada, use o histórico em **Fechamento mensal**.
+
+## Conferir as rotinas e registrar análises
+
+1. Em **Visão geral → Metas e rotinas**, escolha a competência e confira a unidade de cada cartão. Comece por **Hoje** ou **Pendentes até hoje**.
+2. Execute a rotina na origem correspondente. Para contas a pagar e a receber, confira os títulos no Clinicorp. Para registrar o saldo de abertura ou fechar o mês, use **Fechamento mensal**.
+3. Clique em **Concluir** na linha da unidade correta. Para corrigir uma marcação, use **Reabrir**. Confira a autoria e o horário em **Histórico**. Reabrir a rotina não reabre um fechamento financeiro.
+4. Consulte as metas do mês corrente. Use os atalhos da unidade para abrir a régua ou as renegociações. Para revisar pacientes com mais de 90 dias, use o atraso mínimo de 91 dias em ambas as carteiras.
+5. Confira o título e o histórico. Em **Análise individual do boleto**, clique em **Registrar análise**. O registro só vale para o boleto escolhido. Se também houve contato, registre separadamente o resultado e o canal.
+6. Volte a **Metas e rotinas** para consultar a posição atual. Para a reunião, baixe o PDF da seleção de rotinas ou das metas. No beta, as metas usam uma amostra fixa e os registros de teste duram apenas a sessão.

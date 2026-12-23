@@ -5,6 +5,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Tela | Objetivo | Estado |
 | --- | --- | --- |
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
+| [Visão geral → Metas e rotinas](#metas-e-rotinas) | Acompanhar as entregas da unidade e análises da carteira | Financeiro, gestão e direção |
 | Visão geral → Tarefas | Acompanhar a antiga Jornada financeira por prazo e responsável | Acessível também pelo sino |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
 | [Checkouts](05-fluxos.md#conferir-checkouts) | Acompanhar lançamentos parciais e orçamentos que exigem conferência | Conciliação automática por unidade, observação e situação do contrato |
@@ -208,3 +209,19 @@ O gráfico mostra até 3, 6 ou 12 meses, terminando na competência escolhida e 
 As listras identificam valores parciais. O contorno tracejado indica ausência de dado. A diferença entre unidades é absoluta, em reais ou em pontos percentuais para a margem.
 
 **Baixar PDF** inclui os dados de caixa, o demonstrativo da competência, os grupos e categorias e os avisos. A evolução mostra entradas, resultado de caixa, receita por competência, gastos, resultado líquido e margem. A indicação **(ajuste)** identifica uma substituição manual na receita da unidade ou de pelo menos uma unidade no consolidado. O arquivo segue as unidades e a duração selecionadas. O filtro de categoria e a escolha de indicador afetam apenas o gráfico. O asterisco na evolução identifica meses em curso ou com ressalvas.
+
+## Metas e rotinas
+
+O calendário de **Visão geral → Metas e rotinas** exibe os compromissos de cada unidade desde 23/12/2026. **Tarefas** continua reunindo as tarefas dos títulos e avisos individuais. A barra de cada unidade compara as rotinas concluídas com os prazos do mês até hoje, inclusive quando a seleção mostra apenas uma parte.
+
+| Quando | O que conferir |
+| --- | --- |
+| Diariamente | Contas a pagar e a receber, execução da régua e registro dos atendimentos |
+| Segunda-feira | Carteira de inadimplentes, análise de pacientes com ao menos dois vencidos e vencimentos dos próximos sete dias |
+| Sexta-feira | Apresentação dos resultados da semana |
+| Primeiro dia útil do mês | Saldo inicial, próximos 30 dias de vencimentos e apresentação do fechamento anterior à direção |
+| Último dia do mês | Conferência e fechamento do mês |
+
+A seleção inclui **Hoje**, **Em atraso**, **Pendentes até hoje**, **Mês inteiro**, **Concluídas** e **Histórico**. O PDF de rotinas acompanha a seleção. No mês corrente, **Baixar metas em PDF** inclui o total, a parcela acompanhada, o percentual e quantos casos faltam para atingir cada meta. A consulta de mês anterior traz o calendário e o histórico. As metas de cobrança refletem a carteira atual e ficam visíveis no mês vigente. Confira [os critérios](06-regras-permissoes.md#metas-e-calendário-do-financeiro).
+
+A ficha de um boleto liberado na **Régua de cobrança** ou em **Renegociações → Para renegociar** permite [registrar a análise](05-fluxos.md#conferir-as-rotinas-e-registrar-análises). A seção fica separada da negociação. O histórico de análises é próprio do boleto.

@@ -285,3 +285,10 @@ Para desativar a DRE, retire a tela e seu atalho publicando a interface anterior
 4. No beta, edite apenas um custo e confira se a receita continua automática. Salve uma receita manual de zero e depois [restaure o cálculo automático](05-fluxos.md#conferir-a-base-do-mês). Compare a DRE, o fechamento e os PDFs. Verifique que as versões salvas permanecem intactas. Em produção, compare somente totais e contagens, sem expor dados individuais.
 
 Em caso de reversão, restaure a interface e as definições anteriores de [`mc_finance`](../supabase/migrations/20261223165854_month_book_cutoff.sql) e [`monthly_dre`](../supabase/migrations/20261223175048_monthly_dre.sql) no mesmo procedimento. Preserve a sincronização de checkouts, as revisões e as versões salvas. Retornar apenas à tela antiga pode gravar a receita automática como um ajuste manual durante a edição da base.
+
+## Validar metas e rotinas
+
+1. Aplique na ordem as três migrações de [dados de metas e rotinas](03-dados-integracoes.md#dados-de-metas-e-rotinas). Confira a recusa das três consultas sem identidade e a ausência de acesso direto às tabelas pelo cliente.
+2. Execute `npm test`, `npx tsc --noEmit`, `npx next build --webpack` e o ESLint dos arquivos alterados. Com PGlite local, execute `node tests/run-finance-routines.mjs`, `node tests/run-collection-goals.mjs` e `node tests/run-hub-team-metrics.mjs`.
+3. No beta, conclua e reabra em uma unidade. Confira o histórico e os PDFs e mantenha a outra unidade inalterada. Abra um título, registre uma análise e confirme que o histórico de contatos e o saldo foram preservados. A amostra de metas do beta é independente.
+4. Com perfis de teste, verifique unidade única, troca de mês, prazo futuro, virada de semana, concorrência e falhas de leitura. Em caso de reversão, restaure a interface anterior e a função de métricas anterior. Preserve as tabelas de histórico.

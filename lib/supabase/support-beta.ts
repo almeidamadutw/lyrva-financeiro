@@ -1,3 +1,4 @@
+import { createReviewBeta, createRoutinesBeta, goalsBeta } from "./routines-beta.ts";
 import { createMonthlyBeta } from "./monthly-beta.ts";
 import { contactChannels } from "../collection-followup.ts";
 import type { CollectionPortfolioRow } from "./database.types";
@@ -64,6 +65,8 @@ function exampleCases(today: string, stamp: string): CollectionPortfolioRow[] {
 export function createBetaFetch(): typeof fetch {
   const today = localDay();
   const stamp = new Date().toISOString();
+  const routines = createRoutinesBeta();
+  const reviews = createReviewBeta();
   const monthlyClosing = createMonthlyBeta(stamp, units);
   const tasks = units.map(u => ({
     id: u.id, unit_id: u.id, patient_id: u.id, installment_id: u.id, kind: "payment_reminder",
@@ -170,6 +173,13 @@ export function createBetaFetch(): typeof fetch {
     }
 
     switch (name) {
+      case "finance_routines": return routines(args, localDay());
+      case "collection_goals": return goalsBeta(args.p_unit_code);
+      case "collection_review": {
+        const item = cases.find(c=>inUnit(c) && c.id===args.p_case_id && active(c) && c.is_eligible && c.source_verified_at);
+        if (!item) return unavailable();
+        return reviews(item.id, args.p_register===true, localDay());
+      }
       case "monthly_dre":
       case "monthly_closing":
       case "set_month_basis":

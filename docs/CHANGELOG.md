@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Metas e rotinas por unidade
+
+- A [nova aba](../components/finance-routines.tsx) reúne o calendário do Financeiro, o histórico das marcações e os PDFs. A [análise individual](../components/collection-review.tsx) registra a revisão do boleto separadamente dos contatos.
+- As três [migrações](03-dados-integracoes.md#dados-de-metas-e-rotinas) foram aplicadas. Conferi as funções, a recusa sem identidade e o calendário de 23 a 31/12, com 40 itens por unidade. Nenhuma marcação real foi feita durante os testes.
+- Passaram 190 testes Node, TypeScript, as compilações Vinext e Next.js e os testes PostgreSQL de [rotinas](../tests/run-finance-routines.mjs), [metas e análises](../tests/run-collection-goals.mjs) e [métricas do Hub](../tests/run-hub-team-metrics.mjs). O ESLint manteve quatro avisos anteriores em `lyvra-app.tsx`, sem erros. Em Chromium, conferi os PDFs, histórico e revisão no beta e simulei Financeiro e gestora com acesso apenas a Salto, incluindo conflito e falha de leitura.
+
 ## 2026-12-23 — Acompanhamento e filtros da cobrança
 
 - A [régua e a renegociação](../components/collections-journey-real.tsx) mostram as [ações com prazo até hoje](../lib/collection-followup.ts), os [filtros](../components/collection-followup.tsx), o último registro e a última tentativa. A equipe escolhe o canal também no [editor de acordos](../components/renegotiation-detail.tsx). As sugestões são internas e a liberação segue D+3 úteis.

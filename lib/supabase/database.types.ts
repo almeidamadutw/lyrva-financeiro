@@ -2110,6 +2110,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      finance_routines: {
+        Args: { p_month: string; p_unit_code?: string; p_change?: Json }
+        Returns: Json
+      }
+      collection_goals: {
+        Args: { p_unit_code?: string }
+        Returns: Json
+      }
+      collection_review: {
+        Args: { p_case_id: number; p_register?: boolean }
+        Returns: Json
+      }
       monthly_dre: {
         Args: { p_month: string }
         Returns: Json
