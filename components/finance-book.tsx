@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, ListFilter, PencilLine } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ListFilter, PencilLine } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { balances, byCategory, methodLabels, readCents } from "@/lib/finance-book";
+import { balances, byCategory, methodLabels, readCents, manualRevenue, revenueLabel, revenueNotice } from "@/lib/finance-book";
 import type { Basis, Book, Flow } from "@/lib/finance-book";
 import { currency, dateTime, periodName } from "@/lib/monthly-closing";
 
@@ -41,7 +41,7 @@ export function FinanceBook(props:Props) {
   const {change,profit,margin,partial}=balances(book);
   const current=tab==="profit"&&!basis?"overview":tab;
   const edit=props.editable && basis && source && !book.failed
-    ? <EditBasis key={basis.revision} {...props} basis={basis} source={source} /> : null;
+    ? <EditBasis key={basis.revision} {...props} basis={basis} /> : null;
   const unavailable=<p className={panel}>Aguardando o relatório do Clinicorp para {unit.name} em {periodName(month)}. A importação é automática.</p>;
   return <Tabs value={current} onValueChange={onTab} className="min-w-0 gap-4 text-[14px]">
     <TabsList aria-label="Análises do fechamento" className="h-auto! max-w-full flex-wrap justify-start gap-1 rounded-2xl border border-[#dfe8e1] bg-white p-1">
@@ -233,10 +233,10 @@ function Profit({book,basis:b,source}:{book:Book;basis:Basis;source:Flow}) {
   const {profit,costs,margin,partial}=balances(book);
   return <div className="grid gap-4">
     <div className="grid gap-3 @2xl:grid-cols-3">
-      <Stat title="Receita reconhecida" value={amount(b.revenueCents)} sub="Serviços e demais receitas do mês" />
+      <Stat title="Receita reconhecida" value={amount(b.revenueCents)} sub={revenueLabel(b)} />
       <Stat title="Custos e despesas" value={amount(costs)} sub="Por competência, com ajustes" />
       <Stat title={profit!==null&&profit<0?"Prejuízo líquido gerencial":"Lucro líquido gerencial"} value={amount(profit)} lead
-        sub={profit===null?"Aguardando conferência":(partial?"Prévia parcial · ":"")+(margin===null?"Sem margem calculável":"Margem de "+percent(margin))} />
+        sub={profit===null?"Aguardando conferência":(partial?"Prévia parcial · ":b.revenueSource==="clinicorp"?"Prévia · ":"")+(margin===null?"Sem margem calculável":"Margem de "+percent(margin))} />
     </div>
     <div className="grid gap-4 @3xl:grid-cols-2">
       <section className={panel}>
@@ -255,13 +255,16 @@ function Profit({book,basis:b,source}:{book:Book;basis:Basis;source:Flow}) {
       <section className={panel}>
         <h2 className={heading}>Conferência com o Clinicorp</h2>
         <dl className="my-3 grid divide-y divide-[#e5eee7]">
+          {b.revenueSource && <Pair label="Serviços executados" value={amount(b.automaticRevenueCents??null)}/>}
+          <Pair label="Entradas de caixa" value={book.failed||source.incomeReview?"Em conferência":amount(source.inCents)}/>
           <Pair label="Vendas informadas" value={amount(source.salesCents)}/>
           <Pair label="Despesas pagas no mês" value={amount(source.outCents)}/>
           <Pair label="Pagas sem competência" value={amount(b.undatedCents)}/>
           <Pair label="Meses consultados desde jan/2026" value={b.periods+" de "+b.expected}/>
         </dl>
         {partial && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-amber-900">Prévia parcial. {source.excludedAccount?"Há lançamento profissional fora da unidade. ":""}{b.periods<b.expected?"A carga do histórico ainda está incompleta. ":""}{b.undatedCents>0?"Confira as despesas sem competência. Elas ficaram fora do cálculo.":""}</p>}
-        <p className={muted}>Uma venda pode ser recebida ou executada em outro mês. A gestão confirma a receita correspondente aos serviços prestados. As despesas usam o mês informado no Clinicorp, mesmo quando pagas depois.</p>
+        {revenueNotice(b) && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-amber-900">{revenueNotice(b)}</p>}
+        {b.revenueSource && <p className={muted}>O automático soma o valor com desconto dos procedimentos marcados como executados no Clinicorp, pela data de execução. Serviços sem baixa ficam de fora. As entradas de caixa seguem a data do recebimento.</p>}
       </section>
     </div>
   </div>;
@@ -269,11 +272,11 @@ function Profit({book,basis:b,source}:{book:Book;basis:Basis;source:Flow}) {
 
 const numberText = (value:number|null) => value===null?"":(value/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 
-function EditBasis({unit,month,beta,refresh,basis,source}:Props&{basis:Basis;source:Flow}) {
+function EditBasis({unit,month,beta,refresh,basis}:Props&{basis:Basis}) {
   const [open,setOpen]=useState(false);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
-  const [revenue,setRevenue]=useState(numberText(basis.revenueCents));
+  const [revenue,setRevenue]=useState(numberText(manualRevenue(basis)));
   async function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -303,7 +306,7 @@ function EditBasis({unit,month,beta,refresh,basis,source}:Props&{basis:Basis;sou
   }
   return <Dialog open={open} onOpenChange={next=>{
     if(busy)return;
-    setRevenue(numberText(basis.revenueCents));setError("");setOpen(next);
+    setRevenue(numberText(manualRevenue(basis)));setError("");setOpen(next);
   }}>
     <DialogTrigger asChild><Button className="rounded-xl bg-[#17583f] text-white hover:bg-[#103c32]"><PencilLine />Conferir base do mês</Button></DialogTrigger>
     <DialogContent className="max-h-[92svh] overflow-y-auto rounded-[22px] sm:max-w-xl">
@@ -316,13 +319,17 @@ function EditBasis({unit,month,beta,refresh,basis,source}:Props&{basis:Basis;sou
           <input name="opening" className={input} defaultValue={numberText(basis.openingCents)} placeholder="Opcional" />
         </label>
         <div className="grid gap-2">
-          <label className="grid gap-1 font-medium">Receita reconhecida no mês (R$)
-            <input className={input} inputMode="decimal" value={revenue} onChange={e=>setRevenue(e.target.value)} placeholder="Em branco mantém o lucro pendente" />
+          <div className="rounded-xl bg-[#edf6f0] p-3">
+            <p className="font-semibold text-[#17583f]">Automático pelo Clinicorp · {amount(basis.automaticRevenueCents??null)}</p>
+            <p className={muted}>{revenueNotice(basis)||"Serviços marcados como executados, com descontos. O valor acompanha as atualizações do Clinicorp."}</p>
+          </div>
+          <label className="grid gap-1 font-medium">Receita reconhecida no mês (R$) · ajuste opcional
+            <input className={input} inputMode="decimal" value={revenue} onChange={e=>setRevenue(e.target.value)} placeholder="Em branco usa o automático" />
           </label>
-          <p className={muted}>Inclua a receita dos serviços prestados e outras receitas, já descontados os cancelamentos e descontos. Use o valor de vendas apenas se corresponder a essa receita.</p>
-          <button className="flex flex-wrap items-center gap-1.5 text-left font-medium text-[#146446] underline underline-offset-4" type="button" onClick={()=>setRevenue(numberText(source.salesCents))}>
-            Usar vendas do Clinicorp · {amount(source.salesCents)} <ChevronRight className="size-4"/>
-          </button>
+          <p className={muted}>Preencha apenas para substituir o total deste mês. Zero também substitui o valor. Para voltar ao automático, deixe em branco e salve.</p>
+          {revenue.trim() && <button className="w-fit text-left font-medium text-[#146446] underline underline-offset-4" type="button" onClick={()=>setRevenue("")}>
+            Voltar ao automático
+          </button>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 font-medium">Custos adicionais (R$)

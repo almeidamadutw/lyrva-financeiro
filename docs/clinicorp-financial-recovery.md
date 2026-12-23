@@ -102,9 +102,21 @@ Em erro comum, o mês aguarda 30 minutos e os demais podem avançar. Uma respost
 
 ## Conferir a DRE com o Clinicorp
 
-A [DRE mensal](04-funcionalidades.md#dre-mensal) usa a mesma importação do fechamento. **Atualizar** relê os dados locais. Para investigar diferenças, compare a mesma unidade e o mesmo mês.
+A [DRE mensal](04-funcionalidades.md#dre-mensal) usa as mesmas fontes do fechamento. As entradas e saídas vêm dos relatórios financeiros. A [receita por competência](03-dados-integracoes.md#receita-automática-do-clinicorp) vem dos procedimentos marcados como executados nos orçamentos aprovados. **Atualizar** relê os dados locais. Para investigar diferenças, compare a mesma unidade e o mesmo mês.
 
 - Confira **Despesas pagas** com as saídas do caixa. Uma conta paga neste mês pode pertencer a outra competência. Em **Gastos por competência**, selecione a categoria para conferir os valores originais antes dos ajustes gerais.
 - Pagamentos sem competência aparecem no caixa e ficam fora do resultado. Confira **Despesas gerais → Sem competência** no fechamento. Corrija a origem no Clinicorp e aguarde a importação.
 - O mês em andamento, a cobertura histórica incompleta e o lançamento profissional externo excluído sinalizam uma prévia parcial. A ausência de relatório, falha na atualização do mês ou divergência das entradas impede apurar seu resultado. Siga os [critérios de conciliação](#como-agir-diante-de-uma-divergência).
-- Se houver vendas e a receita continuar pendente, confira a [base gerencial](05-fluxos.md#conferir-a-base-do-mês). A gestão confirma a receita dos serviços e revisa exclusões que superem as despesas. Uma baixa tardia pode alterar a posição atual de um mês fechado sem substituir a versão salva.
+- Para conferir a receita, compare a quantidade de procedimentos executados e a soma dos valores com desconto na data de execução. Inclua orçamentos aprovados em meses anteriores. O mês da venda e o mês do recebimento podem ser diferentes. Quando só parte das execuções estiver registrada, o total automático pode ser parcial.
+- Se houver ajuste manual, confira a [base gerencial](05-fluxos.md#conferir-a-base-do-mês) da unidade e do mês. A correção prevalece até que a gestão restaure o automático. Uma baixa tardia pode alterar a posição atual sem substituir uma versão salva.
+
+### Pendências da receita automática
+
+| Sinal em `revenueIssue` | O que conferir |
+| --- | --- |
+| `loading` | A leitura dos orçamentos está incompleta. Verifique a cobertura das janelas de aprovação e a fila de checkouts. |
+| `stale` | A unidade está com erro de sincronização, a fonte foi desativada ou há uma leitura necessária com mais de 48 horas. Confira as pausas e a última atualização. |
+| `invalid` | Há uma lista inconsistente ou um identificador de execução duplicado na unidade. Verifique datas, marcações e preços dos procedimentos no Clinicorp. |
+| `empty` | A leitura terminou sem encontrar execuções para aquela competência. Confira se a equipe registrou a baixa dos procedimentos. A receita fica pendente. |
+
+Se os relatórios financeiros estiverem conciliados, a gestão pode consultar o resultado de caixa enquanto a apuração dos serviços estiver pendente. Uma execução válida com preço zero entra na contagem e na soma pelo valor registrado.

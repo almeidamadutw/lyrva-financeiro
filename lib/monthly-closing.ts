@@ -1,4 +1,4 @@
-import { bookSchema, balances, byCategory } from "./finance-book.ts";
+import { bookSchema, balances, byCategory, revenueLabel, revenueNotice } from "./finance-book.ts";
 import { z } from "zod";
 import type { FinanceReport } from "./finance-report-pdf";
 
@@ -142,6 +142,10 @@ function financeSummary(book: NonNullable<Statement["finance"]>, month: string) 
     ...byCategory(source.expenses).map(row => ["Despesas pagas",row.category,amount(row.cents)]),
   ] : [["Clinicorp","Dados ainda indisponíveis","—"]];
   if (source && b) rows.push(
+    ...(b.revenueSource ? [
+      ["Competência","Origem da receita",revenueLabel(b)],
+      ["Clinicorp","Serviços executados com desconto",amount(b.automaticRevenueCents??null)],
+    ] : []),
     ["Competência","Receita reconhecida",amount(b.revenueCents)],
     ["Competência","Despesas identificadas",amount(b.expenseCents)],
     ["Competência","Custos adicionais",amount(b.extraCostsCents)],
@@ -155,6 +159,7 @@ function financeSummary(book: NonNullable<Statement["finance"]>, month: string) 
     title:"Despesas e fluxo de caixa" + (b ? " • Resultado gerencial" : ""),
     subtitle:[periodName(month)+" · Clinicorp · "+dateTime(book.checkedAt),
       "A variação de caixa considera pagamentos e recebimentos. O resultado segue a competência das despesas.",
+      ...(b?.revenueSource ? [revenueNotice(b)||"A receita automática considera somente os serviços registrados como executados."] : []),
       ...(book.cutoffPending ? ["Aguardando atualização após a virada do dia em São Paulo."] :
         source?.incomeReview ? [incomeNotice(source)] : book.failed ? ["Última sincronização com erro. Confira a origem."] : []),
       ...(source?.excludedAccount ? ["Verifique o lançamento profissional sem vínculo com esta unidade, excluído das despesas."] : []),

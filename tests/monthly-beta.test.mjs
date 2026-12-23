@@ -185,7 +185,9 @@ test("as revisões da base beta invalidam prévias, preservam fechamentos e não
   assert.equal(book.basis.revision,1);
   assert.equal(book.basis.note,"Ajuste interno");
   assert.equal(book.basis.openingCents,-3400);
-  assert.equal(balances(book).profit,null);
+  assert.equal(book.basis.revenueSource,"clinicorp");
+  assert.equal(book.basis.revenueCents,draft.live.finance.basis.automaticRevenueCents);
+  assert.equal(balances(book).profit,balances(draft.live.finance).profit-3200);
   assert.equal(balances(book).costs,book.basis.expenseCents+3200);
   assert.deepEqual(book.source,draft.live.finance.source);
   const closed = await read(app,{p_action:"close",p_preview:updated.live});
@@ -196,6 +198,8 @@ test("as revisões da base beta invalidam prévias, preservam fechamentos e não
   assert.equal((await review(second)).data,true);
   const revised = await read(app);
   assert.equal(revised.live.finance.basis.revision,2);
+  assert.equal(revised.live.finance.basis.revenueSource,"manual");
+  assert.equal(revised.live.finance.basis.automaticRevenueCents,book.basis.automaticRevenueCents);
   assert.equal(balances(revised.live.finance).final,null);
   assert.equal(balances(revised.live.finance).profit,3070000-book.basis.expenseCents);
   assert.equal((await call(app,{p_action:"close",p_revision:2,p_preview:updated.live})).error.code,"40001");
@@ -247,10 +251,18 @@ test("a DRE beta compara as duas unidades com os dados do fechamento e os últim
     for (const row of unit.months) {
       const { live } = await read(app, { p_unit_code: unit.code, p_month: row.month });
       const { source, basis, throughDay, checkedAt } = live.finance;
+      assert.equal(basis.revenueSource, "clinicorp");
+      assert.equal(basis.revenueIssue, null);
+      assert.ok(basis.procedureCount > 0);
+      assert.equal(basis.revenueCents, basis.automaticRevenueCents);
+      assert.notEqual(basis.revenueCents, source.salesCents);
+      assert.notEqual(basis.revenueCents, source.inCents);
       assert.deepEqual(row, {
         month: row.month, throughDay, checkedAt, available: true, failed: false, closed: false,
         incomeReview: false, excludedAccount: false, partialHistory: false,
-        paidCents: source.outCents, salesCents: source.salesCents,
+        receivedCents: source.inCents, paidCents: source.outCents, salesCents: source.salesCents,
+        automaticRevenueCents: basis.automaticRevenueCents, procedureCount: basis.procedureCount,
+        revenueSource: basis.revenueSource, revenueIssue: basis.revenueIssue,
         expenseCents: basis.expenseCents, undatedCents: basis.undatedCents,
         revenueCents: basis.revenueCents, extraCostsCents: basis.extraCostsCents,
         excludedCents: basis.excludedCents, categories: byCategory(source.expenses),
@@ -284,16 +296,26 @@ test("a DRE beta reflete ajustes, fechamento e reabertura sem notas, rede ou imp
   const draft = await read(app);
   await read(app, { p_action: "close", p_preview: draft.live, p_note: "Fechado no teste" });
   const closed = await dre(app);
-  assert.deepEqual(target(closed), { ...target(initial), revenueCents: null, extraCostsCents: 2400,
+  assert.deepEqual(target(closed), { ...target(initial), extraCostsCents: 2400,
     excludedCents: 105, closed: true });
   assert.deepEqual(closed.units[1], initial.units[1]);
   assert.deepEqual(closed.units[0].months.at(-1), initial.units[0].months.at(-1));
   assert.doesNotMatch(JSON.stringify(closed), /Revisão interna|Fechado no teste|openingCents|note|actor/);
   await read(app, { p_action: "reopen", p_revision: 1, p_note: "Correção" });
   assert.equal((await review(1, 0)).data, true);
-  const revised = target(await dre(app));
-  assert.equal(revised.revenueCents, 0);
-  assert.equal(revised.closed, false);
+  const revised = await dre(app);
+  assert.deepEqual(target(revised), { ...target(closed), revenueCents: 0, revenueSource: "manual", closed: false });
+  assert.deepEqual(revised.units[1], initial.units[1]);
+  assert.deepEqual(revised.units[0].months.at(-1), initial.units[0].months.at(-1));
+  const zero = await read(app);
+  assert.equal(balances(zero.live.finance).profit, -balances(zero.live.finance).costs);
+  assert.equal(balances(zero.live.finance).margin, null);
+  assert.deepEqual(zero.history[1].report, draft.live);
+  assert.equal((await review(2, null)).data, true);
+  assert.deepEqual(target(await dre(app)), { ...target(closed), closed: false });
+  const restored = await read(app);
+  assert.deepEqual(restored.live.finance.basis, { ...draft.live.finance.basis, revision: 3 });
+  assert.deepEqual(restored.history, zero.history);
   assert.deepEqual(await dre(client()), initial);
   assert.equal(network.mock.callCount(), 0);
 });

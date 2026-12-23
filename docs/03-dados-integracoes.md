@@ -144,7 +144,7 @@ A [consulta mensal](../supabase/migrations/20261223165147_finance_book.sql) usa 
 | Recebimentos | Uma vez por pagamento do Clinicorp, na data local de recebimento ou, se ausente, na confirmação. Veja [critérios e limites](clinicorp-financial-recovery.md#recebimentos-do-fechamento). |
 | Despesas gerais | Saídas realizadas no mês de pagamento, agrupadas por dia, categoria e competência informada pelo Clinicorp. |
 | Fluxo de caixa | Entradas e saídas realizadas na data do movimento. Previsões aparecem à parte. O saldo final depende do saldo inicial informado pela gestão. |
-| Lucro líquido | Receita reconhecida pela gestão e despesas da competência, inclusive quando pagas em outro mês do histórico importado. Ajustes gerenciais afetam somente o resultado. |
+| Lucro líquido | [Receita dos procedimentos executados](#receita-automática-do-clinicorp) ou substituição manual da gestão, com as despesas da competência, inclusive quando pagas em outro mês do histórico importado. Ajustes gerenciais afetam somente o resultado. |
 | Cobrança | Boletos vencidos no mês e ainda abertos quando consultados. A regra das carteiras verifica origem, unidade, paciente, parcela, valor e vencimento. Itens sem confirmação ficam fora da soma. |
 | Renegociações | Acordos fechados por data do acordo. Soma dos valores acordados, independente das baixas. |
 | Notas fiscais | Boletos pagos com a data da fila fiscal, priorizando confirmação. A agregação ocorre antes da paginação. Enviadas integram as emitidas. As pendentes de conferência ficam separadas das sem emissão. |
@@ -160,20 +160,31 @@ A [importação mensal](../supabase/migrations/20261223164438_clinicorp_month_bo
 
 Em `private.mc_finance`, o caixa vem do mês escolhido. Para a apuração gerencial, a consulta percorre os meses importados desde janeiro de 2026 até o atual e soma as despesas com a competência escolhida. As saídas pagas no mês sem competência formam um indicador separado. O sistema conta os meses cobertos até o último dia esperado, ou até hoje no mês corrente, com relatório disponível e sem falha.
 
-A chamada `set_month_basis` acrescenta uma revisão em `private.month_basis` com unidade, mês, autora, data, saldo inicial, receita reconhecida, custos adicionais, exclusões e justificativa. A consulta usa a última revisão disponível. Os controles de recebimentos, Diárias e Distratos continuam independentes, sem nova soma ao caixa. Uma atualização posterior da origem pode alterar a posição atual de outra competência sem substituir uma versão já fechada.
+A chamada `set_month_basis` acrescenta uma revisão em `private.month_basis` com unidade, mês, autora, data, saldo inicial, eventual substituição da receita, custos adicionais, exclusões e justificativa. A consulta usa a última revisão disponível. Os controles de recebimentos, Diárias e Distratos continuam independentes, sem nova soma ao caixa. Uma atualização posterior da origem pode alterar a posição atual de outra competência sem substituir uma versão já fechada.
 
 ### Consulta de checkouts no fechamento
 
 A sincronização automática continua recalculando todos os orçamentos do período e aqueles com pagamentos alterados. A [consulta de totais](../supabase/migrations/20261223162915_checkout_monthly_lookup.sql) separa a busca por tratamento da busca por cabeçalho avulso. O [índice parcial](../supabase/migrations/20261223162747_checkout_treatment_online.sql) atende à primeira busca. Regras de identificação, filtros de unidade, conciliação, decisões manuais e confirmação da janela permanecem as mesmas.
 
+### Receita automática do Clinicorp
+
+O [serviço de checkouts](../supabase/functions/clinicorp-checkout-sync/index.ts) lê `/estimates/list` por unidade e mês de aprovação. O [processamento de procedimentos](../supabase/functions/clinicorp-checkout-sync/production.mjs) percorre `ProcedureList`, descarta itens excluídos ou fora da aprovação e considera as execuções marcadas com `Executed = X`. A data vem de `ExecutedDate`. Datas locais conservam o dia informado e horários com fuso explícito passam para São Paulo. Cada `FinalAmount` já inclui o desconto e é arredondado para centavos antes da soma.
+
+A [gravação por orçamento](../supabase/migrations/20261223182914_clinicorp_production.sql) atualiza `private.clinicorp_production` com a chave do orçamento, o horário da leitura e, por execução, apenas identificador, data e valor em centavos. A nova leitura substitui a lista anterior. Uma lista vazia indica que nenhum item elegível estava executado. O valor nulo sinaliza dados insuficientes ou inconsistentes. A conferência dos checkouts pode prosseguir em ambos os casos.
+
+A [apuração por unidade](../supabase/migrations/20261223183555_automatic_revenue.sql) considera somente orçamentos ativos e exclui cabeçalhos de pagamentos avulsos. `production_summary` verifica as janelas de aprovação desde o orçamento ativo mais antigo até o mês atual. O agrupamento segue o mês de execução, inclusive para um plano aprovado antes de 2026. A consulta traz os totais desde janeiro de 2026. Consulte os [motivos de pendência](clinicorp-financial-recovery.md#conferir-a-dre-com-o-clinicorp).
+
+Em `production_basis`, o total automático fica em `automaticRevenueCents`, com a contagem em `procedureCount` e a eventual pendência em `revenueIssue`. Se a revisão mais recente tem `revenue_cents` preenchido, inclusive zero, esse valor substitui o total automático para aquela unidade e mês. Se o campo está nulo, vale o cálculo automático. `revenueCents` indica o valor usado e `revenueSource` identifica a origem como `clinicorp`, `manual` ou `pending`.
+
 ## Dados da DRE
 
-A [consulta mensal da DRE](../supabase/migrations/20261223175048_monthly_dre.sql) recebe apenas o primeiro dia da competência, de janeiro de 2026 ao mês atual em São Paulo. A resposta traz a data da consulta e uma série em ordem crescente para cada unidade, com até 11 meses anteriores e o mês escolhido. Um mês sem relatório aparece com `available=false`, separando falta de dados de movimento zero.
+A [consulta mensal da DRE](../supabase/migrations/20261223183555_automatic_revenue.sql) recebe apenas o primeiro dia da competência, de janeiro de 2026 ao mês atual em São Paulo. A resposta traz a data da consulta e uma série em ordem crescente para cada unidade, com até 11 meses anteriores e o mês escolhido. Um mês sem relatório aparece com `available=false`, separando falta de dados de movimento zero.
 
 | Origem | Uso na DRE |
 | --- | --- |
-| `private.clinicorp_month_books` | Agrupa as despesas por competência e categoria, inclusive quando o pagamento está fora dos meses exibidos. As saídas e os valores sem competência seguem o mês de pagamento. |
-| `private.month_basis` | A revisão mais recente de cada unidade e mês fornece receita reconhecida, custos adicionais e exclusões, em centavos. |
+| `private.clinicorp_month_books` | Agrupa as despesas por competência e categoria, inclusive quando o pagamento está fora dos meses exibidos. As saídas e os valores sem competência seguem o mês de pagamento. As entradas em `receivedCents` exigem cobertura válida e concordância entre os relatórios. Vendas aparecem como referência. |
+| `private.clinicorp_production` | Fornece a receita dos serviços registrados na competência e a quantidade de execuções por unidade. |
+| `private.month_basis` | A revisão mais recente de cada unidade e mês fornece eventual substituição da receita, custos adicionais e exclusões, em centavos. |
 | `private.monthly_closing_events` | A última ação indica se o mês está fechado. O relatório salvo continua disponível no fechamento. |
 
 O banco verifica a cobertura de todo o histórico de pagamentos desde janeiro de 2026 até hoje, pois lançamentos posteriores podem alterar o resultado de um mês anterior. A resposta distingue histórico incompleto, falha de leitura da competência selecionada, divergência nas entradas e lançamento profissional externo. Consulte [como conferir a origem](clinicorp-financial-recovery.md#conferir-a-dre-com-o-clinicorp).

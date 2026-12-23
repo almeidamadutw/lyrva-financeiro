@@ -242,7 +242,7 @@ function Decision({ scope, data, closed, busy, onSave }: {
       </AlertDialogHeader>
       {!closed && data.live.finance && <p className="text-[14px]">
         Saídas de caixa do Clinicorp · {data.live.finance.source ? currency(data.live.finance.source.outCents) : "Pendente"}.{" "}
-        {data.live.finance.basis?.revenueCents==null ? "A receita ainda não foi informada. O fechamento ficará sem lucro apurado." : "Revise também a apuração gerencial."}
+        {data.live.finance.basis?.revenueCents==null ? "A receita por competência está pendente. Esta versão ficará sem lucro apurado." : "Revise também a apuração gerencial."}
       </p>}
       {!closed && <label className="flex items-start gap-2 text-[14px] font-medium">
         <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#16543f]" checked={verified} onChange={e => setVerified(e.target.checked)} />

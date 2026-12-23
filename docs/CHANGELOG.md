@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Receita automática nas duas unidades
+
+- O [serviço de checkouts](../supabase/functions/clinicorp-checkout-sync/production.mjs) separa os procedimentos executados durante a consulta aos orçamentos aprovados. O [registro privado](../supabase/migrations/20261223182914_clinicorp_production.sql) substitui a lista por orçamento e mantém as rotinas de autorização, revisão e sincronização. A [apuração](../supabase/migrations/20261223183555_automatic_revenue.sql) agrupa pelo mês de execução em São Paulo e considera os preços com desconto.
+- A [DRE](../components/monthly-dre.tsx) mostra caixa, competência, origem da receita e evolução por unidade. O [fechamento](../components/finance-book.tsx) aceita uma correção opcional que preserva zero e permite voltar ao automático. Os relatórios salvos conservam os dados da versão. A [conferência](clinicorp-financial-recovery.md#pendências-da-receita-automática) explica como distinguir falta de baixa, divergência e carga pendente.
+- Passaram os 171 testes Node, as simulações PostgreSQL de [checkouts](../tests/run-checkout-review.mjs) e [fechamento](../tests/run-monthly-closing.mjs), TypeScript, ESLint dos arquivos alterados e as compilações Vinext e Next.js. No Chromium, sessões simuladas cobriram permissões por unidade, receita automática, correção, retorno ao automático, comparação, gráficos, PDF, acesso negado, nova tentativa e telas de 350 a 1320 px.
+- Em produção, as duas migrações e o serviço de checkouts foram aplicados. A verificação das 24 posições mensais comparou os campos agregados da DRE e do fechamento, inclusive a ocultação da base gerencial. A carga do histórico é progressiva. Nenhuma revisão manual ou fechamento foi criado. A verificação de que toda execução clínica está registrada continua nas [pendências](08-pendencias.md#dre-mensal).
+
 ## 2026-12-23 — DRE mensal por competência
 
 - A [DRE gerencial](../components/monthly-dre.tsx) reúne o comparativo entre as unidades autorizadas, o consolidado, o detalhamento por categoria e o PDF. A [evolução mensal](../components/dre-trend.tsx) separa gastos por competência, despesas pagas, resultado e margem. [DRE](../lib/monthly-dre.ts) e [fechamento](../lib/finance-book.ts) compartilham o cálculo do resultado.

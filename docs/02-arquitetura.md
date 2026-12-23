@@ -23,6 +23,7 @@ lib/collection-contact.ts
 lib/collection-analytics.ts
 supabase/functions/
   clinicorp-financial-sync/     # reconciliação durável
+  clinicorp-checkout-sync/      # orçamentos, checkouts e procedimentos executados
   clinicorp-monthly-finance/    # relatórios de despesas e caixa
   clinicorp-auto-sync/          # conciliação periódica
   clinicorp-sync/               # integração de recebimentos
@@ -81,10 +82,12 @@ A [RPC mensal](../supabase/migrations/20261223165147_finance_book.sql) usa as un
 
 O [agendador](../supabase/migrations/20261223164617_month_book_schedule.sql) aciona o [serviço mensal](../supabase/functions/clinicorp-monthly-finance/index.ts) para consultar os relatórios do Clinicorp. O [processamento](../supabase/functions/clinicorp-monthly-finance/report.mjs) confere a unidade, o período e os totais antes de enviar os valores agrupados ao banco. A consulta da página lê o resultado local. Abrir ou atualizar a tela não dispara uma nova importação.
 
+O [serviço de checkouts](../supabase/functions/clinicorp-checkout-sync/index.ts) aproveita a mesma consulta de orçamentos aprovados para [validar os procedimentos](../supabase/functions/clinicorp-checkout-sync/production.mjs). O banco grava a produção e os orçamentos na mesma transação. A DRE e o fechamento usam a mesma [regra de receita por execução](03-dados-integracoes.md#receita-automática-do-clinicorp). A apuração automática dispensa uma revisão mensal e preserva as versões fechadas.
+
 O [painel financeiro](../components/finance-book.tsx) e o [PDF do fechamento](../lib/monthly-closing.ts) compartilham os [cálculos de caixa e resultado](../lib/finance-book.ts). O banco reserva a base gerencial para gestoras e CEO, inclusive ao devolver as versões anteriores. Versões salvas antes da inclusão dos relatórios financeiros conservam o conteúdo original.
 
 ## DRE mensal
 
-O [menu](../components/lyvra-app.tsx) carrega a [DRE](../components/monthly-dre.tsx) sob demanda. Uma consulta a [monthly_dre](../supabase/migrations/20261223175048_monthly_dre.sql) devolve até 12 meses de todas as unidades autorizadas. Trocar a competência cancela a consulta anterior. A escolha de unidade, indicador, categoria ou período do [gráfico](../components/dre-trend.tsx) usa a resposta local.
+O [menu](../components/lyvra-app.tsx) carrega a [DRE](../components/monthly-dre.tsx) sob demanda. Uma consulta a [monthly_dre](../supabase/migrations/20261223183555_automatic_revenue.sql) devolve até 12 meses de todas as unidades autorizadas. Trocar a competência cancela a consulta anterior. A escolha de unidade, indicador, categoria ou período do [gráfico](../components/dre-trend.tsx) usa a resposta local.
 
 O [módulo da DRE](../lib/monthly-dre.ts) verifica a sequência de meses, as unidades e a soma das categorias. A DRE e o fechamento usam a mesma função [managementResult](../lib/finance-book.ts). A tela e o PDF da DRE compartilham o cálculo das colunas e do consolidado. No [beta](../lib/supabase/monthly-beta.ts), as duas telas leem as mesmas revisões fictícias da sessão.
