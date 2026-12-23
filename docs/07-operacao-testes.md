@@ -192,7 +192,21 @@ Aplique [a migração de paginação](../supabase/migrations/20261222170310_pati
 4. Execute `npm test` e, com `LYVRA_PGLITE_MODULE` configurado, `node tests/run-checkout-review.mjs` e `node tests/run-checkout-contracts.mjs`. Verifique permissões, período, boletos futuros, valor parcial, troca de unidade e assinatura referente a outro orçamento. Use dados sintéticos para gravações.
 5. Para suspender a importação, desative `private.checkout_sources.enabled` nas unidades afetadas e pause `lyvra_checkout_sync` no LYVRA. O job de documentos pode ser pausado de forma independente no AVERA. Preserve as tabelas de eventos.
 
+### Ativar e testar a classificação automática
+
+Depois das migrações de [priorização de meses](../supabase/migrations/20261223132043_checkout_report_months.sql) e de [conciliação do relatório](../supabase/migrations/20261223132309_checkout_report.sql), aplique a [migração de classificação automática](03-dados-integracoes.md#classificação-automática). Para reavaliar os orçamentos já carregados nas unidades ativas, somente o administrador do banco pode executar a consulta abaixo.
+
+```sql
+select private.refresh_checkout_signals(unit_id, null, null)
+from private.checkout_sources
+where enabled;
+```
+
+Em ambiente de teste, simule as duas origens automáticas em unidades diferentes, uma referência ao próprio cabeçalho sem orçamento, um dia financeiro incompleto e um cancelamento. Confira o filtro de origem, a data do último checkout e a preservação das decisões manuais. Quando houver relatório da unidade, valide se a rotina impede a abertura automática de casos com último checkout anterior à conferência. Verifique que uma diferença sem evidência suficiente fica em **Para conferir**.
+
 ### Validação da exportação de Pagamentos parciais
+
+A exportação é uma referência opcional para conferência pontual. A sincronização periódica independe dessa etapa.
 
 1. Confira as colunas **Lançamento**, **Pagamento** e **Paciente** e a unidade de origem. Verifique a unicidade na base. Não versione a planilha ou seus dados. A fila de prioridade aceita o primeiro dia dos meses ainda ausentes em cada unidade.
 2. Em ambiente administrativo, use `private.import_checkout_report` somente para uma exportação conferida. A rotina espera unidade, data de conferência, sal aleatório hexadecimal de uso único e uma lista de linhas com datas ISO em `posted` e `paid`. Os campos `full_key` e `short_key` são os resumos SHA-256 em hexadecimal do sal concatenado ao nome normalizado, com e sem o código numérico entre parênteses ao final. A normalização usa minúsculas, NFD e apenas letras de a a z e dígitos. Não registre o sal nem os dados individuais.

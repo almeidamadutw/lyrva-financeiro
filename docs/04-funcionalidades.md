@@ -7,7 +7,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | Visão geral → Tarefas | Acompanhar a antiga Jornada financeira por prazo e responsável | Acessível também pelo sino |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
-| [Checkouts](05-fluxos.md#conferir-checkouts) | Conferir orçamentos aprovados com valor de checkout parcial ou sem lançamento localizado | Conferência assistida com observação e situação do contrato |
+| [Checkouts](05-fluxos.md#conferir-checkouts) | Acompanhar lançamentos parciais e orçamentos que exigem conferência | Conciliação automática por unidade, observação e situação do contrato |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
 | [Renegociações](renegociacoes.md) | Atender pacientes com dois ou mais vencidos, registrar AR e protesto e acompanhar acordos | Implementada |
 | Régua de cobrança | Acompanhar o único boleto vencido de cada paciente na unidade | Implementada |
@@ -20,7 +20,7 @@ Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem 
 
 ### Financeiro
 
-Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **Régua de cobrança**, **Renegociações** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. Os acessos anteriores continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
+Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **Checkouts**, **Régua de cobrança**, **Renegociações** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. Os acessos anteriores continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
 
 ### Lembretes de boleto
 
@@ -30,7 +30,17 @@ O valor continua disponível para conferência interna na tabela. A mensagem ao 
 
 ### Checkouts
 
-**Para conferir** reúne as diferenças encontradas na conciliação. **Em aberto** é a lista inicial. Mostra as pendências confirmadas pelo relatório de Pagamentos parciais ou pela equipe. A tela diferencia orçamentos com e sem observação dos lançamentos antigos sem vínculo confirmado com orçamento. **Concluídos** permite corrigir marcações manuais enquanto houver diferença na fonte. A lista permite buscar o paciente ou o número do orçamento, filtrar o mês de aprovação, a presença de observação e a situação do contrato. O cabeçalho indica o início do histórico carregado e o horário da última leitura do mês atual por unidade.
+A tela abre em **Em aberto**. O filtro **Todas as origens** separa os registros conforme a indicação em cada ficha.
+
+| Filtro | Como interpretar |
+| --- | --- |
+| Cálculo do LYVRA | **Parcial identificado pelo LYVRA** indica que o sistema cruzou o orçamento e os lançamentos. Confirme no Clinicorp se houver dúvida. |
+| Sinal do Clinicorp | **Parcial sinalizado pelo Clinicorp** indica que a fonte marcou o lançamento como parcial. |
+| Relatório | A ficha mostra a data da conferência e as datas registradas no relatório de Pagamentos parciais. |
+| Equipe | A equipe registrou a situação diretamente no LYVRA. |
+| Triagem | **Para conferir** reúne os casos sem checkout localizado, com dados insuficientes ou enviados para revisão. |
+
+**Concluídos** permite corrigir a situação enquanto houver diferença na fonte. A busca aceita paciente ou número do orçamento. Os filtros incluem mês da aprovação, observação e contrato. Sem orçamento localizado, vale o mês do lançamento e a observação aparece como **indisponível**, separada de **Sem observação**.
 
 ### Régua de cobrança
 

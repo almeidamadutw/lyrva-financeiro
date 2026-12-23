@@ -50,5 +50,5 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 
 ## Checkouts
 
-- A primeira exportação de **Pagamentos parciais** foi conciliada. Validar um relatório independente da outra unidade quando disponível. O marcador de pagamento parcial aparece só em parte dos registros da API. Uma diferença de valor, isoladamente, continua em **Para conferir**. O relatório representa a data da conferência. Novas diferenças podem ser confirmadas pela equipe.
+- A primeira exportação de **Pagamentos parciais** permitiu comparar a [classificação automática](03-dados-integracoes.md#classificação-automática) com a lista de Salto. Conferir uma amostra independente de Sorocaba quando disponível. A cobertura integral do relatório permanece sem confirmação, sobretudo em lançamentos antigos com várias parcelas.
 - Acompanhar a carga histórica pelo menor mês em cada unidade. Verificar o primeiro retorno de uma marcação real de contrato na ficha do NEZVA, sem cadastrar documentos fictícios em produção.
