@@ -116,3 +116,10 @@ O CRC acompanha as vendas e registra alterações no **AVERA → Entrada Program
 5. Confirme a situação do checkout no Clinicorp. Registre **Em aberto** ou **Concluído** na ficha e salve. Para corrigir, reabra a ficha na lista correspondente e altere a opção. Um aviso de alteração simultânea exige nova conferência.
 
 Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas após a atualização das fontes. As ações da tela registram a conferência interna. A confirmação financeira e a geração de boletos continuam no Clinicorp.
+
+## Testar com a conta de suporte
+
+1. Entre pelo Hub e abra o LYVRA. Selecione **Modo beta**. Confira a faixa de teste antes de preencher formulários.
+2. Use apenas exemplos fictícios. Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página.
+3. Selecione **Sair do beta** para voltar ao papel e às unidades do cadastro original. Recarregar a página também apaga os exemplos editados.
+4. Para consultar a atividade da equipe, abra **Métricas** no Hub e filtre por LYVRA. Os testes beta ficam fora dos totais.

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getSupabaseBrowserClient, inSupportBeta } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Row = Database["public"]["Functions"]["get_patient_directory_page"]["Returns"][number];
@@ -72,6 +72,10 @@ export function PatientsView({ unit, units, canEdit }: Props) {
   }, [key, unitCode, status, search, page]);
 
   const requestSettlement = async (row: Row) => {
+    if (inSupportBeta()) {
+      toast.info("A abertura do Clinicorp está desativada no modo beta.");
+      return;
+    }
     const clinicorpUrl = row.clinicorp_url || "https://sistema.clinicorp.com/";
     if (row.settlement_state === "requested") {
       window.open(clinicorpUrl, "_blank", "noopener,noreferrer");

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getLyvraUserId, getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getLyvraUserId, getSupabaseBrowserClient, inSupportBeta } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 
 type PaidBoleto = Database["public"]["Functions"]["get_fiscal_paid_boleto_queue"]["Returns"][number];
@@ -212,6 +212,10 @@ function DeliveryHistoryDialog({ row, onClose }: { row: PaidBoleto; onClose: () 
   }, [attempt, row.installment_id]);
 
   async function openProof(path: string) {
+    if (inSupportBeta()) {
+      toast.info("O beta descarta o print após a simulação.");
+      return;
+    }
     setProof({ path });
     try {
       const { data, error } = await getSupabaseBrowserClient().storage.from(proofBucket).createSignedUrl(path, 60);
@@ -400,7 +404,7 @@ export function PaidBoletoInvoices({ unit, canRegister }: { unit: string; canReg
             </TableCell>
             <TableCell>
               <FiscalStatus status={row.invoice_status} />
-              {row.invoice_status !== "issued" && <a href={clinicorpUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs text-[#355e46] underline underline-offset-2">
+              {!inSupportBeta() && row.invoice_status !== "issued" && <a href={clinicorpUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs text-[#355e46] underline underline-offset-2">
                 {row.invoice_status === "unissued" ? "Emitir no Clinicorp" : "Conferir no Clinicorp"}
               </a>}
               {row.renegotiation_status && <p className="mt-1 text-xs text-[#506357]">{row.renegotiation_status === "renegotiated" ? "Renegociado" : "Negociação registrada"}</p>}

@@ -4,15 +4,40 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { projectUrl, publishableKey } from "@/lib/supabase/config";
 
-type HubBrowserSession = { accessToken: string; subject: string; validUntil: number };
+type HubBrowserSession = { accessToken: string; subject: string; validUntil: number; isSupport: boolean };
 
 let browserClient: SupabaseClient<Database> | undefined;
 let hubClient: SupabaseClient<Database> | undefined;
 let hubManaged = false;
+let betaRequested = false;
+let betaClient: SupabaseClient<Database> | undefined;
+export const betaSubject = "00000000-0000-4000-8000-000000000001";
+
+export function inSupportBeta() {
+  return betaRequested;
+}
+
+export async function openSupportBeta() {
+  if (!hubManaged) return false;
+  betaRequested = true;
+  const response = await fetch("/api/hub/session", {
+    method: "POST", cache: "no-store", headers: { "X-Lyvra-Mode": "beta" },
+  });
+  if (!response.ok || (await response.json()).beta !== true) return false;
+  if (!betaClient) {
+    const { createBetaFetch } = await import("./support-beta");
+    betaClient ??= createClient<Database>("https://beta.lyvra.invalid", "beta", {
+      global: { fetch: createBetaFetch() },
+      accessToken: async () => null,
+    });
+  }
+  return true;
+}
 let cachedHubSession: HubBrowserSession | null = null;
 let pendingHubSession: Promise<HubBrowserSession | null> | null = null;
 
 export function getLegacySupabaseBrowserClient() {
+  if (betaRequested) throw new Error("Acesso real indisponível no modo beta.");
   if (!browserClient) {
     browserClient = createClient<Database>(projectUrl, publishableKey, {
       auth: {
@@ -34,6 +59,7 @@ export function configureHubAccess(managed: boolean) {
 }
 
 export async function getHubBrowserSession() {
+  if (betaRequested) return null;
   if (cachedHubSession && cachedHubSession.validUntil > Date.now()) return cachedHubSession;
   if (!pendingHubSession) {
     const request = fetch("/api/hub/session", { method: "POST", cache: "no-store" }).then(async response => {
@@ -45,6 +71,7 @@ export async function getHubBrowserSession() {
       return {
         accessToken: data.accessToken as string,
         subject: data.subject as string,
+        isSupport: data.isSupport === true,
         validUntil: Math.min(Date.now() + 20000, data.expiresAt),
       };
     }).catch(() => null);
@@ -59,6 +86,10 @@ export async function getHubBrowserSession() {
 }
 
 export function getSupabaseBrowserClient() {
+  if (betaRequested) {
+    if (!betaClient) throw new Error("Aguardando a confirmação do modo beta.");
+    return betaClient;
+  }
   if (!hubManaged) return getLegacySupabaseBrowserClient();
   hubClient ??= createClient<Database>(projectUrl, publishableKey, {
     accessToken: async () => (await getHubBrowserSession())?.accessToken ?? null,
@@ -73,6 +104,7 @@ export async function getLyvraAccessToken() {
 }
 
 export async function getLyvraUserId() {
+  if (betaRequested) return betaSubject;
   if (hubManaged) return (await getHubBrowserSession())?.subject ?? null;
   const { data, error } = await getLegacySupabaseBrowserClient().auth.getUser();
   return error ? null : data.user?.id ?? null;

@@ -53,3 +53,8 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 
 - A primeira exportação de **Pagamentos parciais** permitiu comparar a [classificação automática](03-dados-integracoes.md#classificação-automática) com a lista de Salto. Conferir uma amostra independente de Sorocaba quando disponível. A cobertura integral do relatório permanece sem confirmação, sobretudo em lançamentos antigos com várias parcelas.
 - Acompanhar a carga histórica pelo menor mês em cada unidade. Verificar o primeiro retorno de uma marcação real de contrato na ficha do NEZVA, sem cadastrar documentos fictícios em produção.
+
+## Métricas e beta
+
+- Homologar a navegação com uma sessão real de suporte no Hub e conferir a primeira conclusão manual de tarefa. A ausência de autoria anterior limita os totais históricos.
+- O beta simula as telas e ações locais. Integrações externas, validações de produção, leitura posterior de anexos e parte das alterações de acordos continuam fora da simulação.

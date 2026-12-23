@@ -132,7 +132,7 @@ Deno.serve(async (request: Request) => {
     const accessToken = unseal(encrypted, secret);
     const native = accessToken && nativeClaims(accessToken);
     return native && native.subject === current.grant.subject
-      ? respond({ accessToken, subject: native.subject })
+      ? respond({ accessToken, subject: native.subject, isSupport: current.user.isSupport })
       : respond({}, 403);
   } catch {
     return respond({}, 503);

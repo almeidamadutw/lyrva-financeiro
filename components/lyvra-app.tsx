@@ -93,7 +93,7 @@ import { LYVRA_ICON_DATA_URL } from "@/lib/lyvra-icon-data";
 import { ClinicorpSyncStatus } from "@/components/clinicorp-sync-status";
 import { FinancialNotifications } from "@/components/financial-notifications";
 import { DueTaskAlert } from "@/components/due-task-alert";
-import { configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClient, getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { betaSubject, openSupportBeta, configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClient, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
@@ -136,6 +136,7 @@ type UserAccount = {
   role: Role;
   operationalArea: OperationalArea;
   units: FinancialUnit[];
+  beta?: boolean;
 };
 
 type Patient = {
@@ -238,6 +239,7 @@ function operationalAreaFor(role: Role, area: unknown): OperationalArea {
 const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.operationalArea === "support";
 
 const allowedViewsFor = (user: UserAccount) => {
+  if (user.beta) return new Set<View>([...navItems.map(item => item.id), "journey"]);
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
   if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts");
@@ -371,6 +373,8 @@ function LoginScreen({ onLogin }: { onLogin: (username: string, password: string
 
 export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const [authReady, setAuthReady] = useState(false);
+  const [canTest, setCanTest] = useState(false);
+  const [previewDirection, setPreviewDirection] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [professionalPayAccess, setProfessionalPayAccess] = useState<{ userId: string; units: ProfessionalPayUnit[] }>();
   const [view, setView] = useState<View>("dashboard");
@@ -495,6 +499,27 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   useEffect(() => {
     let active = true;
     configureHubAccess(hubManaged);
+    if (hubManaged && new URLSearchParams(window.location.search).get("beta") === "1") {
+      const validate = async (initial: boolean) => {
+        const allowed = await openSupportBeta().catch(() => false);
+        if (!active) return;
+        if (!allowed) {
+          window.location.replace("/hub/indisponivel");
+          return;
+        }
+        if (initial) {
+          setCurrentUser({
+            id: betaSubject, name: "Suporte · Beta", email: "", role: "membro",
+            operationalArea: "financeiro", units: [...financialUnits], beta: true,
+          });
+          setAuthReady(true);
+          notifyHub("ready");
+        }
+      };
+      void validate(true);
+      const timer = window.setInterval(() => void validate(false), 60000);
+      return () => { active = false; window.clearInterval(timer); };
+    }
     if (hubManaged) {
       void getHubBrowserSession().then(async session => {
         const account = session && await loadProfile(session.subject);
@@ -503,6 +528,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           window.location.replace("/hub/indisponivel");
           return;
         }
+        setCanTest(session?.isSupport === true);
         setCurrentUser(account);
         setView(defaultViewFor(account));
         setAuthReady(true);
@@ -586,8 +612,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const supportAccount = currentUser ? isSupportUser(currentUser) : false;
   const supportOnly = supportAccount && professionalPayAccess?.userId === currentUser?.id && !professionalPayAccess?.units.length;
   useEffect(() => {
-    if (supportOnly && !notifyHub("tickets")) window.location.replace(hubSupportUrl("tickets"));
-  }, [supportOnly]);
+    if (supportOnly && !canTest && !notifyHub("tickets")) window.location.replace(hubSupportUrl("tickets"));
+  }, [supportOnly, canTest]);
 
   const login = async (username: string, password: string) => {
     const supabase = getLegacySupabaseBrowserClient();
@@ -627,8 +653,10 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   if (!currentUser && !hubManaged) return <LoginScreen onLogin={login} />;
   if (!currentUser) return <main className="login-shell grid place-items-center"><a href="/hub/indisponivel">Reabrir pelo Hub</a></main>;
 
+  const enterBeta = <a className="rounded-xl bg-[#d9f9e7] px-3 py-2 text-sm font-semibold text-[#104634]" href="/painel?beta=1">Modo beta</a>;
   if (supportOnly) return (
     <main className="login-shell grid place-items-center">
+      {canTest && enterBeta}
       <a href={hubSupportUrl("tickets")} onClick={event => { if (notifyHub("tickets")) event.preventDefault(); }}>Abrir CEO Club Hub</a>
     </main>
   );
@@ -640,7 +668,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   if (professionalPayUnits.length) allowedViews.add("professionalPay");
   const visibleNavItems = navItems.filter((item) => allowedViews.has(item.id));
   const userInitials = initials(currentUser.name);
-  const isExecutive = currentUser.role === "ceo";
+  const isExecutive = currentUser.role === "ceo" || Boolean(currentUser.beta && previewDirection);
   const inOverview = view === "dashboard" || view === "journey";
   const pageTitle = isExecutive && inOverview ? executiveDashboardTitle : viewTitles[view];
 
@@ -704,14 +732,25 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
             <div><p className="text-xs font-medium text-[#6b756f]">{pageTitle.eyebrow}</p><h1 className="font-display text-xl font-semibold tracking-tight text-[#16241f]">{pageTitle.title}</h1></div>
           </div>
           <div className="flex items-center gap-2">
+            {canTest && enterBeta}
             {currentUser.operationalArea !== "support" && view !== "professionalPay" && unitFilter}
             {currentUser.operationalArea !== "support" && <FinancialNotifications userId={currentUser.id} unit={unit} onOpenJourney={openFinancialJourney} onOpenCollections={openCollections} />}
           </div>
         </header>
 
+        {currentUser.beta && (
+          <aside className="sticky top-18 z-10 flex flex-wrap items-center gap-3 bg-[#14372e] px-4 py-2 text-sm text-white md:px-7">
+            <strong>Modo beta</strong>
+            <span className="mr-auto text-xs">Dados fictícios. Testes locais, sem envios ou alterações reais.</span>
+            {inOverview && <button type="button" className="underline underline-offset-4" onClick={() => setPreviewDirection(!previewDirection)}>
+              {previewDirection ? "Ver Financeiro" : "Ver Direção"}
+            </button>}
+            <a className="rounded-lg bg-white px-3 py-1.5 font-medium text-[#14372e]" href="/painel">Sair do beta</a>
+          </aside>
+        )}
         <main className="lyvra-page min-h-[calc(100svh-4.5rem)] bg-[#f7f8f4]">
           <div className="lyvra-page-inner">
-            {currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && <ClinicorpSyncStatus unit={unit} />}
+            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && <ClinicorpSyncStatus unit={unit} />}
             {inOverview && allowedViews.has("dashboard") && (
               <Tabs value={view} onValueChange={value => setView(value === "journey" ? "journey" : "dashboard")} className="gap-4">
                 <TabsList aria-label="Visão geral do financeiro" className="h-10 rounded-xl">
