@@ -1,4 +1,8 @@
 # Histórico da documentação | LYVRA
+## 2026-12-23 — Identificação automática de checkouts parciais
+
+- A [rotina de classificação](../supabase/migrations/20261223134210_checkout_automatic.sql) cruza lançamentos e orçamentos das duas unidades sem depender de uma exportação periódica. A [tela de Checkouts](../components/checkout-review.tsx) e o [filtro de origem](../lib/checkout-review.ts) distinguem o cálculo do LYVRA, o sinal explícito do Clinicorp, a conferência da equipe e o relatório. A triagem mantém os casos sem evidência suficiente.
+- Passaram os 134 testes Node, as compilações Vinext e Next.js, TypeScript, lint dos arquivos alterados e as duas suítes de PostgreSQL isolado. O [teste de conciliação](../tests/run-checkout-review.mjs) inclui dia financeiro em processamento, lançamento sem orçamento, estorno, cobertura integral, reprocessamento e preservação de decisões manuais. O Chromium validou os filtros e a exibição das origens com dados simulados, em larguras de 320 a 1366 pixels. A classificação foi comparada com uma exportação de referência. A conferência independente da outra unidade consta nas [pendências](08-pendencias.md#checkouts).
 
 ## 2026-12-23 — Conferência com Pagamentos parciais
 

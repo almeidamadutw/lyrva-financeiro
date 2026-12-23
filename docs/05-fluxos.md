@@ -4,7 +4,7 @@
 
 1. Na área de trabalho do **CEO Club Hub**, abra **LYVRA** com sua própria conta. Para novos acessos operacionais, o responsável pelo cadastro seleciona o perfil **Financeiro** e as unidades autorizadas.
 2. Confira a unidade antes de abrir uma tarefa. Ao trocar de unidade, confira também o paciente e o título.
-3. No mesmo menu, escolha **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** ou **Renegociações** para acompanhar atrasos ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
+3. No mesmo menu, escolha [Checkouts](#conferir-checkouts) para conferir lançamentos parciais, **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** ou **Renegociações** para acompanhar atrasos ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
 4. Registre as ações com a conta de quem as executou. Se faltar uma unidade, solicite a conferência do vínculo pelo Hub.
 
 ## 1. Conferir pacientes e unidade
@@ -108,8 +108,8 @@ O CRC acompanha as vendas e registra alterações no **AVERA → Entrada Program
 
 ## Conferir checkouts
 
-1. Em **LYVRA → Checkouts**, escolha a unidade. **Em aberto** identifica a data da conferência de cada relatório e as datas de lançamento e pagamento. A data de pagamento do relatório não comprova a baixa integral. Confira a cobertura do histórico. **Atualizar lista** relê os dados já sincronizados.
-2. Em **Para conferir**, compare cada orçamento com o relatório **Pagamentos parciais** do Clinicorp. A diferença pode decorrer de um boleto por gerar, de um lançamento incompleto ou de uma atualização ainda em curso. O valor do checkout inclui também boletos já gerados que vencerão no futuro.
+1. Em **LYVRA → Checkouts**, escolha a unidade. O sistema consulta o Clinicorp automaticamente, sem precisar de planilha. Confira o início do histórico e a última atualização do mês por unidade. **Atualizar lista** relê os dados já sincronizados.
+2. Na lista **Em aberto**, confira a [origem](04-funcionalidades.md#checkouts), as datas e o valor localizado. O checkout pode incluir boletos a vencer. Em **Para conferir**, verifique no Clinicorp se a entrada foi confirmada e se os boletos previstos foram gerados. Se faltar o orçamento, procure pelo paciente, unidade e data de lançamento.
 3. Selecione **Conferir** para ler a observação do próprio orçamento. A assinatura na ficha do NEZVA é uma referência para aquele paciente na unidade. Confira se o contrato de prestação de serviço assinado corresponde ao orçamento. A nota promissória é outro documento.
 4. Escolha a situação do contrato e clique em **Salvar no LYVRA**. Se o documento ainda não foi conferido, mantenha **A conferir**.
 5. Confirme a situação do checkout no Clinicorp. Registre **Em aberto** ou **Concluído** na ficha e salve. Para corrigir, reabra a ficha na lista correspondente e altere a opção. Um aviso de alteração simultânea exige nova conferência.

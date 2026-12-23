@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { checkoutUnit, emptyFilters, filterCheckouts, readCheckoutPages } from "../lib/checkout-review.ts";
+import { checkoutSource, checkoutUnit, emptyFilters, filterCheckouts, readCheckoutPages } from "../lib/checkout-review.ts";
 
 const salto = { code: "salto_de_pirapora", name: "Salto", since: "2026-11-01", updated_at: "2026-12-23T12:30:00+00:00", last_error: false };
 const sorocaba = { code: "sorocaba", name: "Sorocaba", since: null, updated_at: null, last_error: true };
@@ -57,6 +57,7 @@ test("descarta resposta incompleta, repetida, de outra unidade ou com alteraçã
     { items: [] }, { items: [rows[0]] }, { items: [item({ unit_code: sorocaba.code })] },
     { items: [item()], units: [sorocaba] }, { items: [item()], total: 252 },
     { items: [item()], units: [{ ...salto, updated_at: "2026-12-23T12:35:00Z" }] },
+    { items: [item({ auto_source: "unknown" })] },
     { items: [item({ paid_on: "2026-02-31" })] }, { items: [item({ estimate_found: null })] },
     { items: [item({ amount_cents: 0.22 })] }, { items: [item({ stage: "paid" })] },
   ]) {
@@ -82,4 +83,24 @@ test("mantém a situação conferida do relatório e distingue observação indi
   assert.deepEqual(groups({ notes: "yes" }).open, []);
   assert.deepEqual(groups({ search: "interno" }).open, []);
   assert.deepEqual(groups({ month: "2026-12" }).open, []);
+});
+
+test("separa a conciliação das duas unidades, o sinal da fonte, o relatório e a marcação da equipe", async () => {
+  const opened = { stage: "open", posted_on: "2026-11-20", paid_on: "2026-12-03", checkout_cents: 5000 };
+  const partial = item({ ...opened, auto_source: "partial" });
+  const explicit = item({ ...opened, auto_source: "explicit", unit_code: sorocaba.code, unit_name: sorocaba.name });
+  const manual = item({ stage: "open", auto_source: null });
+  const report = item({ ...opened, report_on: "2026-12-23" });
+  const noSource = item({ checkout_cents: 5000 });
+  const items = [partial, explicit, manual, report, noSource];
+  const page = await readCheckoutPages("todas", async () => ({ items, units: [salto, sorocaba], total: items.length }));
+  const bySource = source => filterCheckouts(page.items, { ...emptyFilters, source });
+  assert.deepEqual(page.items.map(checkoutSource), ["partial", "explicit", "manual", "report", "review"]);
+  assert.deepEqual(bySource("").open, [partial, explicit, manual, report]);
+  assert.deepEqual(bySource("partial").open, [partial]);
+  assert.deepEqual(bySource("explicit").open, [explicit]);
+  assert.deepEqual(bySource("manual").open, [manual]);
+  assert.deepEqual(bySource("report").open, [report]);
+  assert.deepEqual(bySource("review").review, [noSource]);
+  assert.deepEqual(bySource("review").open, []);
 });

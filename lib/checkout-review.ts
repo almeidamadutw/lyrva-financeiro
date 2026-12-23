@@ -27,6 +27,7 @@ const pageSchema = z.object({
     patient_name: text,
     approved_on: z.string().date(),
     report_on: z.string().date().nullable(),
+    auto_source: z.enum(["partial", "explicit"]).nullish(),
     posted_on: z.string().date().nullable(),
     paid_on: z.string().date().nullable(),
     estimate_found: z.boolean(),
@@ -83,7 +84,22 @@ export function noteState(row: Checkout) {
   return row.notes?.trim() ? "yes" : "no";
 }
 
-export const emptyFilters = { search: "", month: "", notes: "", contract: "" };
+export const sourceLabels = {
+  partial: "Parcial identificado pelo LYVRA",
+  explicit: "Parcial sinalizado pelo Clinicorp",
+  report: "Relatório do Clinicorp",
+  manual: "Conferência da equipe",
+  review: "Triagem",
+} as const;
+
+// A situação é definida pelo servidor. Uma diferença de valores isolada não identifica a origem.
+export function checkoutSource(row: Checkout) {
+  if (row.report_on) return "report";
+  if (row.auto_source) return row.auto_source;
+  return row.stage === "review" ? "review" : "manual";
+}
+
+export const emptyFilters = { search: "", month: "", notes: "", contract: "", source: "" };
 const normalize = (value: string) => value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function filterCheckouts(rows: Checkout[], filters: typeof emptyFilters) {
@@ -92,6 +108,7 @@ export function filterCheckouts(rows: Checkout[], filters: typeof emptyFilters) 
   for (const row of rows) {
     if (filters.month && row.approved_on.slice(0, 7) !== filters.month) continue;
     if (filters.contract && row.contract !== filters.contract) continue;
+    if (filters.source && checkoutSource(row) !== filters.source) continue;
     if (filters.notes && filters.notes !== noteState(row)) continue;
     if (search && !normalize(row.patient_name).includes(search) && !(row.estimate_found && row.treatment_id.includes(search))) continue;
     grouped[row.stage].push(row);

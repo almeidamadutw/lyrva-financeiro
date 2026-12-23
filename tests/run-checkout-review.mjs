@@ -16,6 +16,10 @@ const optimization = await readFile(new URL("20261223131136_checkout_changes_onl
 const latestApply = optimization.slice(optimization.indexOf("create or replace function private.apply_checkout_window"));
 const priority = await readFile(new URL("20261223132043_checkout_report_months.sql", migrations), "utf8");
 const report = await readFile(process.env.LYVRA_REPORT_SQL || new URL("20261223132309_checkout_report.sql", migrations), "utf8");
+const autoFile = process.env.LYVRA_AUTO_SQL ??
+  (await readdir(migrations)).find(name => name.endsWith("_checkout_automatic.sql"));
+assert.ok(autoFile, "Migração _checkout_automatic.sql não encontrada");
+const automatic = await readFile(process.env.LYVRA_AUTO_SQL || new URL(autoFile, migrations), "utf8");
 const db = new PGlite();
 const sql = async (expression, values = []) => (await db.query("select " + expression + " as result", values)).rows[0].result;
 const admin = (command = "") => db.exec("reset role; " + command);
@@ -42,6 +46,159 @@ const expire = async () => {
   return claim();
 };
 
+async function checkAutomaticPartials(start) {
+  const paid = await sql("least($1::date+1,(now() at time zone 'America/Sao_Paulo')::date)::text", [start]);
+  const estimates = [31, 32, 33, 34, 35, 36].map(id => ({
+    business: "100", patient: String(100 + id), treatment: String(id), plan: String(200 + id),
+    name: "Teste parcial " + id, approved: start, cents: 30001, notes: "Entrada de teste",
+  }));
+  const refresh = async (batch = estimates) => {
+    assert.equal(await apply(await expire(), batch), batch.length);
+    await login(1);
+  };
+
+  // Identical source IDs in two units. Only the second unit has finished loading the posting day.
+  // The checkout is late evening in São Paulo, already the following day in the fixture's time zone.
+  await admin(`begin;
+    insert into private.clinicorp_sync_days(unit_id,posting_day,last_success_at,status,phase)
+    values (1,'${start}',now()-interval '1 day','working','apply'),(2,'${start}',now(),'done','fetch');
+    insert into clinicorp_payment_snapshot(unit_id,clinicorp_patient_id,clinicorp_payment_id,patient_name,
+      posting_day,due_date,amount,payment_form,payment_received,payment_confirmed,raw)
+    select u,(100+i)::text,(300+i)::text,'Teste parcial '||i,'${start}','${paid}',amount,form,false,false,
+      jsonb_build_object('ReceiverBusinessId',100*u,'TreatmentId',i,'PaymentHeaderId',200+i,
+        'TotalPostAmount',case when i=36 then 400.01 else 300.01 end,'InstallmentsCount',1,
+        'CheckOutDate','${paid}T22:45:00-03:00','Type',case when i=35 then 'BOLETO' else 'PIX_EXTERNAL' end,
+        'PaymentForm',form) ||
+      case when i=32 then jsonb_build_object('PaymentHeader',jsonb_build_object(
+        'IsPartialPayment','X','PartialPayment','X','PartialPaymentHeaderId',200+i)) else '{}'::jsonb end
+    from (values (1,31,80.01,'Pix'),(1,32,90,'Pix'),(1,33,300.01,'Pix'),
+                 (1,35,70,'Boleto'),(1,36,60,'Pix'),(2,31,55,'Pix')) f(u,i,amount,form);`);
+  await service();
+  assert.equal(await apply(await claim(other), [{ ...estimates[0], business: "200" }]), 1);
+  await login(2);
+  const salto = await find("31");
+  assert.equal(salto.unit_code, other);
+  assert.equal(salto.stage, "open");
+  assert.equal(salto.auto_source, "partial");
+  assert.equal(salto.checkout_cents, 5500);
+
+  await refresh();
+  const loading = await find("31");
+  assert.equal(loading.stage, "review");
+  assert.equal(loading.auto_source, null);
+  assert.equal((await find("32")).stage, "review", "Dia em processamento mesmo com indicação de parcial");
+  // A contract review must not count as a manual decision on the checkout itself.
+  await record(loading, "contract", "pending");
+  await admin("update private.clinicorp_sync_days set status='done',phase='fetch',last_success_at=now() where unit_id=1");
+  await refresh();
+  const opened = await find("31");
+  assert.equal(opened.stage, "open");
+  await refresh();
+  assert.deepEqual(await find("31"), opened, "Uma nova leitura idêntica não deve gerar revisão");
+  await refresh(estimates.slice(1));
+  assert.equal(await find("31"), undefined);
+  // Restoring an approved estimate must restore the classification even when its original signal is unchanged.
+  await refresh();
+  assert.equal((await find("31")).stage, "open");
+  await admin("update clinicorp_payment_snapshot set cancelled=true where unit_id=1 and clinicorp_payment_id='332'");
+  await refresh();
+  const canceled = await find("32");
+  assert.equal(canceled.stage, "review");
+  assert.equal(canceled.auto_source, null);
+  assert.equal(canceled.checkout_cents, 0);
+  await admin("update clinicorp_payment_snapshot set cancelled=false where unit_id=1 and clinicorp_payment_id='332'");
+  await refresh();
+  const partial = await find("31");
+  const explicit = await find("32");
+  assert.equal(partial.id, loading.id);
+  assert.equal(partial.contract, "pending");
+  assert.equal(partial.auto_source, "partial");
+  assert.equal(partial.checkout_cents, 8001);
+  assert.equal(explicit.auto_source, "explicit");
+  for (const row of [partial, explicit]) {
+    assert.equal(row.stage, "open");
+    assert.equal(row.unit_code, unit);
+    assert.equal(row.posted_on, start);
+    assert.equal(row.paid_on, paid);
+    assert.equal(row.report_on, null);
+    assert.equal(row.notes, "Entrada de teste");
+  }
+  assert.equal(await find("33"), undefined, "Cobertura integral sai da lista");
+  for (const id of ["34", "35", "36"]) {
+    const candidate = await find(id);
+    assert.equal(candidate.stage, "review", "Sem lançamento, boleto ou total divergente exige conferência");
+    assert.equal(candidate.auto_source, null);
+  }
+
+  await record(partial, "stage", "closed");
+  await record(explicit, "stage", "review");
+  const decisions = [await find("31"), await find("32")];
+  assert.deepEqual(decisions.map(row => row.stage), ["closed", "review"]);
+  assert.ok(decisions.every(row => row.auto_source === null && row.paid_on === null && row.posted_on === null));
+  await refresh();
+  assert.deepEqual([await find("31"), await find("32")], decisions);
+  await admin("update clinicorp_payment_snapshot set amount=300.01,last_seen_at=now() where unit_id=1 and clinicorp_payment_id='331'");
+  await refresh();
+  assert.equal(await find("31"), undefined);
+  await admin("update clinicorp_payment_snapshot set amount=80.01,last_seen_at=now() where unit_id=1 and clinicorp_payment_id='331'");
+  await refresh();
+  assert.equal((await find("31")).stage, "closed", "Conferência manual mantida após reversão");
+  await login(2);
+  assert.deepEqual(await find("31"), salto);
+
+  // Legacy postings have no TreatmentId. Only a self-referencing partial header is eligible.
+  await admin(`insert into clinicorp_payment_snapshot(unit_id,clinicorp_patient_id,clinicorp_payment_id,
+      patient_name,posting_day,due_date,amount,payment_form,raw)
+    select 1,(100+i)::text,(300+i)::text,'Teste sem orçamento '||i,'${start}','${paid}',100,'Pix',
+      jsonb_strip_nulls(jsonb_build_object('ReceiverBusinessId',100,'PaymentHeaderId',200+i,
+        'TotalPostAmount',case when i<>42 then 300.01 end,
+        'InstallmentsCount',1,'CheckOutDate','${paid}T22:45:00-03:00','Type','PIX_EXTERNAL','PaymentForm','Pix',
+        'PaymentHeader',jsonb_build_object('IsPartialPayment',case when i<>40 then 'X' end,
+          'PartialPayment',case when i<>41 then 'X' end,'PartialPaymentHeaderId',case when i=39 then 999 else 200+i end)))
+      from generate_series(38,42) i`);
+  await refresh();
+  const unlinked = (await page()).items.filter(row => !row.estimate_found);
+  assert.equal(unlinked.length, 1);
+  const [legacy] = unlinked;
+  assert.equal(legacy.treatment_id, "238");
+  assert.equal(legacy.stage, "open");
+  assert.equal(legacy.auto_source, "explicit");
+  assert.equal(legacy.report_on, null);
+  assert.equal(legacy.notes, null);
+  assert.equal(legacy.posted_on, start);
+  assert.equal(legacy.paid_on, paid);
+  assert.equal(legacy.checkout_cents, 10000);
+  assert.equal(legacy.amount_cents, 30001);
+  await refresh();
+  assert.deepEqual(await find("238"), legacy);
+  await db.exec("savepoint legacy_review");
+  await record(legacy, "stage", "review");
+  await refresh();
+  const reviewed = await find("238");
+  assert.equal(reviewed.stage, "review");
+  assert.equal(reviewed.auto_source, null);
+  assert.equal(reviewed.posted_on, legacy.posted_on);
+  assert.equal(reviewed.paid_on, legacy.paid_on);
+  await db.exec("rollback to legacy_review");
+  await admin(`insert into clinicorp_payment_snapshot(unit_id,clinicorp_patient_id,clinicorp_payment_id,
+      patient_name,posting_day,due_date,amount,payment_form,raw)
+    select unit_id,clinicorp_patient_id,'500',patient_name,posting_day,due_date,200.01,payment_form,raw
+    from clinicorp_payment_snapshot where unit_id=1 and clinicorp_payment_id='338'`);
+  await refresh();
+  assert.equal(await find("238"), undefined, "Complemento cobre todo o cabeçalho sem orçamento");
+  // Once the same header is corrected and tied to its estimate, it cannot appear twice.
+  await admin(`update clinicorp_payment_snapshot set raw=raw||jsonb_build_object('TreatmentId',38),
+      amount=case when clinicorp_payment_id='500' then 50 else amount end
+    where unit_id=1 and clinicorp_patient_id='138'`);
+  await refresh([...estimates, { ...estimates[0], patient: "138", treatment: "38", plan: "238" }]);
+  assert.equal(await find("238"), undefined);
+  const linked = await find("38");
+  assert.equal(linked.estimate_found, true);
+  assert.equal(linked.checkout_cents, 15000);
+  assert.equal(linked.notes, "Entrada de teste");
+  await admin("rollback;");
+}
+
 try {
   await db.exec(await readFile(new URL("./fixtures/payment-reminder-due-day-schema.sql", import.meta.url), "utf8"));
   await db.exec(`
@@ -52,15 +209,21 @@ try {
       unit_id bigint primary key, reminder_source_reserved_until timestamptz, next_source_at timestamptz,
       consecutive_failures integer default 0
     );
+    create table private.clinicorp_sync_days(
+      unit_id bigint, posting_day date, last_success_at timestamptz, status text, phase text,
+      primary key(unit_id,posting_day)
+    );
     insert into private.clinicorp_sync_unit_limits(unit_id) values (1),(2);
     alter table clinicorp_payment_snapshot add posting_day date default (now() at time zone 'America/Sao_Paulo')::date,
-      add last_seen_at timestamptz default now();
+      add last_seen_at timestamptz default now(), add patient_name text;
     insert into clinicorp_payment_snapshot(unit_id,clinicorp_patient_id,clinicorp_payment_id,due_date,amount,raw)
     select u,'900',i::text,current_date+30,1,jsonb_build_object('ReceiverBusinessId',u*100)
       from generate_series(1,2) u cross join generate_series(1,5) i;
   `);
-  for (let i = 0; i < 2; i++) await db.exec("begin;\n" + migration + "\n" + latestApply + "\n" + priority + "\n" + report + "\ncommit;");
+  const setup = ["begin;", migration, latestApply, priority, report, automatic, "commit;"].join("\n");
+  for (let i = 0; i < 2; i++) await db.exec(setup);
   const start = await sql("date_trunc('month',now() at time zone 'America/Sao_Paulo')::date::text");
+  await checkAutomaticPartials(start);
   const draft = { patient: "81", business: "100", approved: start, name: "Paciente de teste", cents: 30001 };
   const rows = [
     { ...draft, treatment: "91", plan: "101", notes: "Entrada em conferência" },
@@ -148,7 +311,6 @@ try {
   const entries = [line("teste"),line("antigo")];
   await denied(ingest(entries));
   await admin(`begin;
-    alter table clinicorp_payment_snapshot add patient_name text;
     update clinicorp_payment_snapshot set posting_day='${start}', patient_name='TÉSTE',
       raw=raw||jsonb_build_object('TotalPostAmount',300.01,'CheckOutDate','${start}T14:00:00Z')
       where unit_id=1 and clinicorp_payment_id='11';
@@ -270,7 +432,7 @@ try {
   assert.equal(a.items.length, 250);
   assert.equal(b.items.length, 3);
   assert.equal(new Set([...a.items, ...b.items].map(i => i.id)).size, a.total);
-  console.log("Checkout review passed. Access, leases, source checks, partial amounts, future boletos, refresh, revisions, NEZVA and pagination.");
+  console.log("Checkout review passed. Automatic partials, access, leases, source checks, future boletos, refresh, revisions, NEZVA and pagination.");
 } finally {
   await db.close();
 }

@@ -108,8 +108,23 @@ A [busca por paciente](../supabase/migrations/20261223130937_checkout_patient_lo
 
 A [integração de documentos](../supabase/bridges/avera/20261223130729_nezva_checkout_contracts.sql) roda no banco do AVERA, onde ficam as fichas do NEZVA. A rotina envia o estado de `serviceContract` por paciente e unidade com chave opaca, data de atualização e autenticação exclusiva. Ignora a nota promissória. Reenvia após 24 horas para alcançar orçamentos que entraram depois da assinatura. O LYVRA aceita referências com diferença de checkout e preserva a data mais recente. A assinatura na ficha e a confirmação do contrato por orçamento são campos independentes.
 
+### Classificação automática
+
+A [migração de classificação](../supabase/migrations/20261223134210_checkout_automatic.sql) executa `private.refresh_checkout_signals` na sincronização da unidade. A rotina reavalia os registros automáticos, o período em processamento e os dias financeiros recém-concluídos. Para orçamentos já conferidos num relatório, preserva a referência original. Na mesma unidade, o último checkout de um novo candidato precisa ser igual ou posterior à data do relatório mais recente, quando houver.
+
+A função `private.checkout_signal` agrupa lançamentos por `PaymentHeaderId` antes de avaliar o tratamento. Exige identificação consistente da clínica e do paciente, dia financeiro concluído, datas válidas e pelo menos um `TotalPostAmount` em cada grupo, compatível com o total de referência. A soma positiva dos checkouts deve ser inferior a esse total. Para um orçamento identificado, o lançamento deve coincidir com o dia da aprovação. Cancelamentos, dados contraditórios ou múltiplos planos para o mesmo tratamento impedem a classificação automática.
+
+| Origem em `auto_source` | Evidência adicional |
+| --- | --- |
+| `explicit` | Cada grupo tem sinal de parcial no Clinicorp. No mesmo registro, `PaymentHeader.IsPartialPayment` e `PaymentHeader.PartialPayment` valem `X`, e `PartialPaymentHeaderId` aponta para o próprio cabeçalho. Essa é a única via automática para um lançamento sem orçamento. |
+| `partial` | Com orçamento identificado, cada grupo tem um só lançamento com `InstallmentsCount = 1`, sem indicador de parcial, boleto ou indícios de reparcelamento. A comparação dos valores é uma inferência do LYVRA e pode divergir do relatório externo. |
+
+Para essas origens, `posted_on` indica o lançamento e `paid_on` indica a última data de checkout, no fuso de São Paulo. Esses campos não comprovam recebimento. Se os dados deixarem de sustentar a classificação de um orçamento ainda com diferença, o caso automático volta para **Para conferir**. Veja as [regras sobre decisões da equipe](06-regras-permissoes.md#conferência-de-checkout).
+
 ### Pagamentos parciais
+
+O relatório serve para conferência pontual. A rotina automática das duas unidades funciona sem envio de planilha.
 
 A [priorização do histórico](../supabase/migrations/20261223132043_checkout_report_months.sql) consulta meses de um relatório antes de completar os intervalos. O início de cobertura exibido considera apenas meses consecutivos até o atual. A [conciliação privada](../supabase/migrations/20261223132309_checkout_report.sql) exige unidade, data de lançamento, última data de checkout conforme a data de pagamento da planilha, identidade única do paciente, total lançado e soma positiva inferior a esse total. Quando existe tratamento, o plano ativo, a aprovação, o paciente e os valores precisam corresponder. Vários lançamentos do mesmo orçamento são considerados juntos.
 
-Um lançamento antigo sem tratamento exige cabeçalho único, marcadores explícitos de parcial e referência ao próprio cabeçalho. A observação fica indisponível. Nessa situação, o campo interno de ordenação usa a data de lançamento, sem exibir uma data de aprovação. O vínculo nunca é inferido de outro orçamento. A integração mantém as decisões manuais, rejeita duplicidades e interrompe o lote em caso de ambiguidade.
+Para conciliar uma linha do relatório sem tratamento, o sistema exige cabeçalho único e os [marcadores explícitos](#classificação-automática). A observação fica indisponível. Nessa situação, o campo interno de ordenação usa a data de lançamento, sem exibir uma data de aprovação. O vínculo nunca é inferido de outro orçamento. A integração mantém as decisões manuais, rejeita duplicidades e interrompe o lote em caso de ambiguidade.

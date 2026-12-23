@@ -9,7 +9,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatPayAmount as money } from "@/lib/professional-pay";
 import { comparePersonNames } from "@/lib/person-name-order";
 import {
-  contractLabels, emptyFilters, filterCheckouts, noteLabels, noteState, readCheckoutPages, stageLabels,
+  checkoutSource, contractLabels, emptyFilters, filterCheckouts, noteLabels, noteState, readCheckoutPages, sourceLabels, stageLabels,
   type Checkout, type CheckoutList,
 } from "@/lib/checkout-review";
 
@@ -17,8 +17,8 @@ const day = (value: string) => value.split("-").reverse().join("/");
 const localTime = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 const selectStyle = "h-10 w-full min-w-0 rounded-xl border bg-white px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-[#00bf63]";
 const explanations = {
-  review: "Confira no Clinicorp os casos sem checkout localizado, com valor parcial ou encaminhados para revisão.",
-  open: "Pendências do relatório de Pagamentos parciais do Clinicorp ou confirmadas pela equipe. Cada relatório reflete a data da conferência.",
+  review: "Confira no Clinicorp os casos sem checkout localizado, com dados insuficientes ou encaminhados para revisão.",
+  open: "O LYVRA confere automaticamente os lançamentos do Clinicorp por unidade, sem precisar de planilha. A lista também inclui conferências da equipe e relatórios anteriores.",
   closed: "Registros que a equipe marcou como concluídos no LYVRA. Abra a ficha para corrigir a conferência.",
 };
 const stageOptions = { review: "Para conferir", open: "Em aberto", closed: "Concluído" };
@@ -47,6 +47,12 @@ function ReviewDetails({ row, busy, save }: { row: Checkout; busy: boolean; save
       <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap text-[#43594b] [overflow-wrap:anywhere]">
         {row.estimate_found ? row.notes || "Sem observação." : "Observação indisponível. Confira o orçamento no Clinicorp com o nome do paciente, a unidade e a data do lançamento."}
       </p>
+      {row.auto_source === "partial" && <p className="mt-2 text-[#865319]">
+        A soma dos checkouts localizados ficou abaixo do total. Essa comparação pode divergir do relatório de Pagamentos parciais do Clinicorp.
+      </p>}
+      {row.auto_source && <p className="mt-2 text-[#43594b]">
+        O checkout pode incluir boletos a vencer. Confira o recebimento no Clinicorp.
+      </p>}
       {row.report_on && <p className="mt-2 text-[#43594b]">A data de pagamento vem do relatório. Confirme a baixa no Clinicorp.</p>}
     </div>
     <div className="border-y py-3 text-[#43594b]">
@@ -179,8 +185,8 @@ export function CheckoutReview({ unit }: { unit: string }) {
           <RefreshCw className={busy ? "animate-spin" : ""} /> {busy ? "Atualizando…" : "Atualizar lista"}
         </Button>
       </div>
-      <div className="grid gap-3 border-t pt-4 @md:grid-cols-2 @4xl:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div className="relative min-w-0"><Search className="absolute top-3 left-3 size-4 text-[#72847a]" />
+      <div className="grid gap-3 border-t pt-4 @md:grid-cols-2 @5xl:grid-cols-[1.4fr_1fr_1fr_1fr_1.2fr]">
+        <div className="relative min-w-0 @md:col-span-2 @5xl:col-span-1"><Search className="absolute top-3 left-3 size-4 text-[#72847a]" />
           <Input type="search" className="h-10 rounded-xl pl-9" aria-label="Paciente ou orçamento" placeholder="Paciente ou orçamento"
             value={filters.search} onChange={e => change({ search: e.target.value })} />
         </div>
@@ -195,6 +201,14 @@ export function CheckoutReview({ unit }: { unit: string }) {
         <select aria-label="Contrato do orçamento" className={selectStyle} value={filters.contract} onChange={e => change({ contract: e.target.value })}>
           <option value="">Todos os contratos</option>
           {Object.entries(contractLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <select aria-label="Origem do registro" className={selectStyle} value={filters.source} onChange={e => change({ source: e.target.value })}>
+          <option value="">Todas as origens</option>
+          <option value="partial">Cálculo do LYVRA</option>
+          <option value="explicit">Sinal do Clinicorp</option>
+          <option value="report">Relatório</option>
+          <option value="manual">Equipe</option>
+          <option value="review">Triagem</option>
         </select>
       </div>
     </section>
@@ -218,6 +232,7 @@ export function CheckoutReview({ unit }: { unit: string }) {
       </div> : <ul className="divide-y">
         {list.slice(0, visible).map(row => {
           const open = expanded === row.id;
+          const source = checkoutSource(row);
           return <li key={row.id} className="p-4 text-sm @2xl:px-5">
             <div className="grid items-center gap-3 @lg:grid-cols-2 @4xl:grid-cols-[1.4fr_1fr_1fr_auto]">
               <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -226,19 +241,21 @@ export function CheckoutReview({ unit }: { unit: string }) {
                   {row.unit_name}{row.estimate_found && " · Aprovação em " + day(row.approved_on)}
                 </p>
                 <p className="mt-1 text-xs text-[#52675a]">{row.estimate_found ? "Orçamento #" + row.treatment_id : "Orçamento não localizado"}</p>
-                {row.report_on && <p className="mt-1 text-xs font-medium text-[#2d6862]">Relatório do Clinicorp · Conferido em {day(row.report_on)}</p>}
-                {(row.report_on || !row.estimate_found) && <p className="mt-1 text-xs text-[#52675a]">
+                <p className={"mt-1 text-xs font-semibold " + (source === "partial" ? "text-[#865319]" : "text-[#2d6862]")}>
+                  {sourceLabels[source]}{row.report_on && " · Conferido em " + day(row.report_on)}
+                </p>
+                {(row.report_on || row.auto_source || !row.estimate_found) && <p className="mt-1 text-xs text-[#52675a]">
                   Lançamento · {row.posted_on ? day(row.posted_on) : row.estimate_found ? "Sem data" : day(row.approved_on)}
                 </p>}
-                {row.report_on && <p className="mt-1 text-xs text-[#52675a]">
-                  Pagamento no relatório · {row.paid_on ? day(row.paid_on) : "Sem data"}
+                {(row.report_on || row.auto_source) && <p className="mt-1 text-xs text-[#52675a]">
+                  {row.report_on ? "Pagamento no relatório" : "Último checkout"} · {row.paid_on ? day(row.paid_on) : "Sem data"}
                 </p>}
               </div>
               <div className="min-w-0 tabular-nums">
                 <p className="font-semibold">
                   <span className="text-xs font-normal text-[#52675a]">{row.estimate_found ? "Orçamento" : "Total do lançamento"}</span> {money(row.amount_cents)}
                 </p>
-                <p className="mt-1 text-xs text-[#52675a]">{row.report_on || !row.estimate_found
+                <p className="mt-1 text-xs text-[#52675a]">{row.report_on || row.auto_source || !row.estimate_found
                   ? "Valor localizado · " + money(row.checkout_cents)
                   : row.checkout_cents ? "Checkout parcial · " + money(row.checkout_cents) : "Sem checkout localizado"}</p>
               </div>
