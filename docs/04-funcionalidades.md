@@ -7,6 +7,7 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | Visão geral → Tarefas | Acompanhar a antiga Jornada financeira por prazo e responsável | Acessível também pelo sino |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
+| [Checkouts](05-fluxos.md#conferir-checkouts) | Conferir orçamentos aprovados com valor de checkout parcial ou sem lançamento localizado | Conferência assistida com observação e situação do contrato |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
 | [Renegociações](renegociacoes.md) | Atender pacientes com dois ou mais vencidos, registrar AR e protesto e acompanhar acordos | Implementada |
 | Régua de cobrança | Acompanhar o único boleto vencido de cada paciente na unidade | Implementada |
@@ -26,6 +27,10 @@ Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **R
 A lista reúne os boletos com vencimento na data selecionada e oferece a prévia do lembrete para o próprio dia. **Conferir no Clinicorp** consulta a situação e a identidade do pagador. A rotina diária prioriza o celular da ficha e pode usar o [telefone do boleto](lembretes-vencimento.md#telefone-do-boleto) após confirmar o pagador. Outro pagador fica no filtro **Conferir pagador**. O Financeiro pode [aprovar o envio automático por boleto](lembretes-vencimento.md#aprovar-o-lembrete-de-um-boleto). Após 12 horas sem confirmação da fonte, a lista oferece **Atualizar pagamento no LYVRA**. O [piloto](lembretes-vencimento.md#conferência-e-envio-piloto) habilita a tentativa para um único boleto autorizado e exibe a confirmação de entrega.
 
 O valor continua disponível para conferência interna na tabela. A mensagem ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Veja [a regra e os limites](lembretes-vencimento.md).
+
+### Checkouts
+
+**Para conferir** reúne as diferenças encontradas na conciliação. **Em aberto** mostra as pendências confirmadas pela equipe. **Concluídos** permite corrigir marcações manuais enquanto houver diferença na fonte. A lista permite buscar o paciente ou o número do orçamento, filtrar o mês de aprovação, a presença de observação e a situação do contrato. O cabeçalho indica o início do histórico carregado e o horário da última leitura do mês atual por unidade.
 
 ### Régua de cobrança
 

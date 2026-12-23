@@ -63,3 +63,7 @@ Em [Renegociações](../components/renegotiations.tsx), **Acordos e histórico**
 ## Consulta de pacientes
 
 A [tela de pacientes](../components/patient-directory.tsx) carrega sob demanda. A montagem depende do usuário e da unidade. Cada consulta cancela a anterior e só exibe resultados com os mesmos filtros e página. A [consulta no banco](../supabase/migrations/20261222170310_patient_directory_page.sql) calcula o estado da baixa por vínculo antes de buscar os planos das 50 linhas selecionadas. Isso evita percorrer todos os planos e enviar uma lista de identificadores na URL.
+
+## Checkouts
+
+O [menu](../components/lyvra-app.tsx) carrega a [lista](../components/checkout-review.tsx) sob demanda. A [validação das páginas](../lib/checkout-review.ts) exige unidade, identificadores e contagens consistentes. O serviço de [orçamentos](../supabase/functions/clinicorp-checkout-sync/index.ts) usa as credenciais da unidade no servidor. A consulta da tela usa a sessão do membro e o [banco do LYVRA](03-dados-integracoes.md#conferência-de-checkout). A integração de documentos transmite apenas a indicação de assinatura da ficha e a data vinculadas a uma chave opaca.

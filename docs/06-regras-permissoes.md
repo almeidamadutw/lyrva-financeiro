@@ -84,3 +84,9 @@ Convite e recuperação de contas operacionais pelo Hub exigem um chamado aprova
 ## Pacientes e conferência
 
 A consulta paginada usa `security invoker` e mantém as políticas de acesso por unidade. O papel anônimo não tem permissão para executar a função. O motivo fiscal é informativo. Consultar o aviso ou concluir uma tarefa não confirma um pagamento, não emite nota e não autoriza o envio de um lembrete.
+
+## Conferência de checkout
+
+A leitura e as marcações exigem conta ativa, unidade autorizada e perfil CEO, Gestora ou Financeiro, incluindo as áreas operacionais anteriores. Suporte fica sem acesso. O banco confere a revisão e registra autor, campo, horário e alteração. O contrato do orçamento exige conferência própria. Ausência de marcação na ficha do NEZVA significa que a assinatura ainda precisa de conferência.
+
+Uma diferença entre orçamento aprovado e lançamentos com checkout serve para triagem. Só a marcação do Financeiro inclui o caso na lista **Em aberto**. O módulo mantém o estado dos pagamentos, cobranças, acordos, notas fiscais e documentos originais.

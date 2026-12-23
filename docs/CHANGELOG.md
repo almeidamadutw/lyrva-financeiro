@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Checkouts do Financeiro
+
+- A [aba Checkouts](../components/checkout-review.tsx) separa a triagem automática dos casos confirmados pela equipe. Mostra a observação do orçamento, o contrato de prestação de serviço e a indicação separada da ficha do NEZVA. A [integração](03-dados-integracoes.md#conferência-de-checkout) mantém a consulta de orçamentos e o histórico de alterações sem efetuar baixas.
+- Passaram 132 testes Node, as compilações Vinext e Next.js, TypeScript e as duas suítes isoladas de PostgreSQL. O lint dos arquivos alterados manteve quatro avisos anteriores no painel. O Chromium cobriu filtros, permissões, revisão, falhas e paginação de dados simulados entre 320 e 1366 pixels. A consulta de orçamentos de novembro e dezembro foi verificada em ambas as unidades após a criação dos índices. A conferência com o relatório externo e com a primeira assinatura real está nas [pendências](08-pendencias.md#checkouts).
+
 ## 2026-12-23 — Carteiras por paciente, carta de AR e protesto
 
 - A [régua](../components/collections-journey-real.tsx) recebe um vencido por paciente e unidade. [Para renegociar](../components/renegotiations.tsx) agrupa dois ou mais e preserva o acesso a acordos e retomadas. O saldo usa os títulos conferidos de todos os meses. O PDF acompanha a seleção.

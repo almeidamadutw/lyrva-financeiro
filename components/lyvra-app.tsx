@@ -24,6 +24,7 @@ import {
   CircleDollarSign,
   Database,
   FileSpreadsheet,
+  ListChecks,
   FileX2,
   FileText,
   Eye,
@@ -96,6 +97,7 @@ import { configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClien
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
+const CheckoutReview = dynamic(() => import("@/components/checkout-review").then(module => module.CheckoutReview), { loading: loadingView });
 const PatientsView = dynamic(() => import("@/components/patient-directory").then(module => module.PatientsView), { loading: loadingView });
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
@@ -117,7 +119,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -193,6 +195,7 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "approvals", label: "Aprovações", icon: ShieldCheck },
   { id: "reminders", label: "Lembretes de boleto", icon: Bell },
+  { id: "checkouts", label: "Checkouts", icon: ListChecks },
   { id: "invoices", label: "Notas fiscais", icon: FileText },
   { id: "terminations", label: "Distratos", icon: FileX2 },
   { id: "collections", label: "Régua de cobrança", icon: WalletCards },
@@ -207,6 +210,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
   journey: { eyebrow: "Consulte os prazos e responsáveis", title: "Visão geral" },
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
+  checkouts: { eyebrow: "Conferência de orçamentos", title: "Checkouts" },
   invoices: { eyebrow: "Emissão e envio ao paciente", title: "Notas fiscais" },
   terminations: { eyebrow: "Acompanhe os pagamentos, estornos e assinaturas", title: "Distratos" },
   renegotiations: { eyebrow: "Dois ou mais boletos vencidos, acordos e pagamentos", title: "Renegociações" },
@@ -236,6 +240,7 @@ const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.ope
 const allowedViewsFor = (user: UserAccount) => {
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
+  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
 
@@ -708,7 +713,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
 
         <main className="lyvra-page min-h-[calc(100svh-4.5rem)] bg-[#f7f8f4]">
           <div className="lyvra-page-inner">
-            {currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && <ClinicorpSyncStatus unit={unit} />}
+            {currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && <ClinicorpSyncStatus unit={unit} />}
             {inOverview && allowedViews.has("dashboard") && (
               <Tabs value={view} onValueChange={value => setView(value === "journey" ? "journey" : "dashboard")} className="gap-4">
                 <TabsList aria-label="Visão geral do financeiro" className="h-10 rounded-xl">
@@ -734,6 +739,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                 canRegister={isExecutive || currentUser.role === "gestora" || currentUser.operationalArea === "financeiro"}
               />
             )}
+            {view === "checkouts" && allowedViews.has("checkouts") && <CheckoutReview key={currentUser.id + unit} unit={unit} />}
             {view === "terminations" && allowedViews.has("terminations") && <PatientTerminations key={currentUser.id + unit} unit={unit} />}
             {view === "collections" && allowedViews.has("collections") && <CollectionsJourney key={currentUser.id + unit} unit={unit} portfolio="one" onAgreements={() => { setRenegotiationTab("agreements"); setView("renegotiations"); }} />}
             {view === "renegotiations" && allowedViews.has("renegotiations") && <Renegotiations key={currentUser.id + unit} unit={unit} initialTab={renegotiationTab} />}
