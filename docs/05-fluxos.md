@@ -4,7 +4,7 @@
 
 1. Na área de trabalho do **CEO Club Hub**, abra **LYVRA** com sua própria conta. Para novos acessos operacionais, o responsável pelo cadastro seleciona o perfil **Financeiro** e as unidades autorizadas.
 2. Confira a unidade antes de abrir uma tarefa. Ao trocar de unidade, confira também o paciente e o título.
-3. No mesmo menu, escolha **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** para registrar contatos e negociações ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
+3. No mesmo menu, escolha **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** ou **Renegociações** para acompanhar atrasos ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
 4. Registre as ações com a conta de quem as executou. Se faltar uma unidade, solicite a conferência do vínculo pelo Hub.
 
 ## 1. Conferir pacientes e unidade
@@ -28,13 +28,12 @@ O [fluxo técnico do piloto](lembretes-vencimento.md#fluxo-técnico-do-piloto) d
 Na [rotina diária](lembretes-vencimento.md#telefone-do-boleto), quando o WhatsApp devolve falha de entrega no celular da ficha, o LYVRA confere se o boleto oferece um contato alternativo do mesmo pagador. A equipe acompanha o resultado no histórico do dia.
 
 ## 3. Cobrança e negociação
-1. Após o prazo previsto, abra **Régua de cobrança**.
-2. Use **Todos** para localizar quem aguarda o primeiro contato. Os pacientes com um boleto vencido na unidade ficam na carteira da Duda e aparecem primeiro. Dentro de cada carteira, os casos aparecem pela data de entrada na régua. Para a mesma data, os nomes aparecem de A a Z.
-3. Para localizar pacientes com dois boletos vencidos antes de avisá-los, escolha **Exatamente 2 vencidos** no filtro **Boletos vencidos**. Ajuste unidade e período; use **Todos** para o primeiro contato ou **Hoje** para acompanhar quem aguarda resposta. **Limpar** restaura todos os vencimentos e carteiras.
-4. Abra o caso, confira a conciliação e registre contato, canal, resultado e próxima ação.
-5. Casos aguardando resposta aparecem em **Hoje**; datas combinadas em **Promessas**.
-6. Registre renegociação somente com contexto da parcela e sem confundir promessa com quitação.
-7. Uma baixa confirmada remove o título elegível da régua; revisar divergências antes de decidir.
+
+1. Selecione a unidade. Abra **Régua de cobrança** para um vencido ou **Renegociações → Para renegociar** para dois ou mais.
+2. Em **Carteira**, busque o nome ou filtre o vencimento. Em **Para renegociar**, use **Exatamente 2 vencidos** ou filtre por **Carta de AR e protesto**. **Limpar** restaura a carteira atual com todos os meses.
+3. Confira o saldo geral e o subtotal da seleção. Em **Primeiro contato**, escolha **Negociar** na régua ou expanda o paciente e selecione **Abrir ficha** em renegociações.
+4. Aguarde a conferência do boleto e registre o resultado. Acompanhe retornos em **Hoje** e pagamentos combinados em **Promessas**. Se não conseguir contato, consulte o [fluxo de AR e protesto](renegociacoes.md#carta-de-ar-e-protesto).
+5. Após uma baixa confirmada, atualize a carteira. Se restar um vencido, ele aparece na régua. Sem vencidos, o paciente sai das duas listas daquela unidade.
 
 ### Consultar quem voltou a pagar
 
@@ -90,7 +89,8 @@ Para revisar a competência de toda a equipe da unidade, selecione **Todos** em 
 4. Consulte **Histórico deste dia** na folha individual para verificar a decisão, a pessoa responsável e a data.
 
 ## Controle de Entrada de Vendas
-Após o pagamento no Clinicorp, aguarde a importação e a consulta do AVERA. Abra de novo a negociação e confira a data da baixa antes de lançar uma exceção. Veja [como conferir parcelas](entrada-de-vendas.md).
+
+O CRC acompanha as vendas e registra alterações no **AVERA → Entrada Programada**. O LYVRA mantém a [consulta de pagamentos do Clinicorp](entrada-de-vendas.md#conciliação-com-o-clinicorp) para a conciliação automática.
 
 ## Acompanhar um distrato
 

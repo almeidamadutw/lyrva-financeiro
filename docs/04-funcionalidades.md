@@ -8,8 +8,8 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Visão geral → Tarefas | Acompanhar a antiga Jornada financeira por prazo e responsável | Acessível também pelo sino |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
-| [Renegociações](renegociacoes.md) | Acompanhar contatos, acordos, boletos, baixas, atrasos e histórico externo | Implementada |
-| Régua de cobrança | Separar carteiras, contatos, negociações e promessas | Implementada |
+| [Renegociações](renegociacoes.md) | Atender pacientes com dois ou mais vencidos, registrar AR e protesto e acompanhar acordos | Implementada |
+| Régua de cobrança | Acompanhar o único boleto vencido de cada paciente na unidade | Implementada |
 | Gráficos | Para renegociar, dívida renegociada, quitados em atraso | Implementada com critérios descritos no README |
 | Diárias | Conferir folha de ponto mensal, regras de remuneração, pendências e pagamentos de profissionais | Implementada para perfis autorizados por unidade |
 | Pacientes | Buscar, conferir cadastro e situação financeira | Implementada |
@@ -19,7 +19,7 @@ Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem 
 
 ### Financeiro
 
-Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **Régua de cobrança** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. As contas que antes usavam uma dessas três áreas continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
+Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **Régua de cobrança**, **Renegociações** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. Os acessos anteriores continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
 
 ### Lembretes de boleto
 
@@ -28,17 +28,17 @@ A lista reúne os boletos com vencimento na data selecionada e oferece a prévia
 O valor continua disponível para conferência interna na tabela. A mensagem ao paciente não inclui valor, número da parcela, arquivo ou link de pagamento. O boleto e seus dados ficam para o atendimento quando o paciente solicitar. Veja [a regra e os limites](lembretes-vencimento.md).
 
 ### Régua de cobrança
-A interface `components/collections-journey-real.tsx` separa:
-- **Todos:** casos sem primeiro contato, com os pacientes da carteira da Duda no topo;
-- **Hoje:** aguardando resposta;
-- **Promessas:** pagamento com data combinada;
-- **Negociações** e **Protestados:** situações específicas.
 
-Casos com a mesma prioridade e a mesma data de entrada na régua aparecem de A a Z. As datas de promessa e de última atualização continuam orientando as abas **Promessas** e **Negociações**.
+| Boletos vencidos em aberto por paciente na unidade | Onde acompanhar | Responsável |
+| --- | --- | --- |
+| Um | **Régua de cobrança** | Duda |
+| Dois ou mais | **Renegociações → Para renegociar** | Daiane |
 
-O filtro **Boletos vencidos** oferece **Exatamente 2 vencidos** para localizar os pacientes com dois boletos vencidos e ainda abertos na unidade. A contagem considera todos os vencimentos do paciente, mesmo fora do período escolhido. A opção aplica-se às abas da régua e pode ser combinada com a busca por nome. O estado de protesto segue o registro do caso.
+O topo mostra o saldo de todos os meses da carteira, os pacientes e os boletos. Os títulos **Em conferência** entram na contagem e ficam fora da soma até a validação. Nesse caso o saldo é parcial. Em **Para renegociar**, expanda o paciente para ver cada boleto. O total do paciente continua visível mesmo quando só parte dos boletos corresponde aos filtros.
 
-Além da lista filtrada, existe conferência de estado externo do Clinicorp para evitar cobrar valores incorretos.
+**Carteira** inclui os vencidos que aguardam o prazo de contato. As outras abas mostram os casos liberados. **Primeiro contato** reúne quem ainda aguarda a primeira abordagem e **Hoje** mostra quem aguarda resposta. Em caso de empate na data de entrada, os nomes aparecem de A a Z. **Promessas** segue a data combinada, **Negociações** prioriza atualizações recentes e **Protestados** reúne títulos com protesto registrado.
+
+A **Conciliação geral do Clinicorp** abrange ambas as carteiras nas unidades e no período selecionados. A busca por paciente e os filtros de etapa se aplicam apenas à lista e aos subtotais.
 
 ### Gráficos
 Não somar indicadores com bases distintas. Consultar critérios no README original e `lib/collection-analytics.ts`.
@@ -66,16 +66,16 @@ Em remuneração por entrega ou procedimento, o botão **Calcular valores** fica
 Em **Valor fixo por serviço do dia**, selecione o serviço realizado no lançamento. A folha exibe o serviço e preenche o valor tabelado. Use **A confirmar** e **Salvar pendência** se ainda faltar definir o serviço ou o valor.
 
 ## Controle de Entrada de Vendas
-Em **Parcelas**, confira a baixa vinculada pelo AVERA após a importação do Clinicorp. Use a confirmação manual somente após conferir as exceções. Consulte [a tela e seus indicadores](entrada-de-vendas.md).
 
+O CRC acompanha as vendas e registra alterações no **AVERA → Entrada Programada**. O LYVRA mantém a [consulta de pagamentos do Clinicorp](entrada-de-vendas.md#conciliação-com-o-clinicorp) para a conciliação automática.
 
 ## Relatório de retomadas
 
-Em **Régua de cobrança**, abra **Relatório de retomadas**. A seleção começa em 01/01/2026. A lista confirmada considera cada acordo com primeiro boleto pago, mostra a origem da baixa e permanece visível mesmo que outro boleto entre na régua. A leitura anterior fica em uma lista separada para conferência. Veja os [critérios](06-regras-permissoes.md#retomadas-de-pagamento) e as [opções de exportação](renegociacoes.md#gestão-e-relatórios).
+Em qualquer carteira, abra **Relatório de retomadas**. A seleção começa em 01/01/2026. A lista confirmada considera cada acordo com primeiro boleto pago, mostra a origem da baixa e permanece visível mesmo que outro boleto entre na régua. A leitura anterior fica em uma lista separada para conferência. Veja os [critérios](06-regras-permissoes.md#retomadas-de-pagamento) e as [opções de exportação](renegociacoes.md#gestão-e-relatórios).
 
 ## Baixar relatórios financeiros
 
-Em **Régua de cobrança**, selecione a unidade, o período, a quantidade de boletos e a aba desejada. Use a busca de paciente se precisar e clique em **Baixar PDF** junto à lista. O arquivo inclui todos os títulos daquela seleção, inclusive os que aparecem ao pedir mais resultados. A aba **Todos** corresponde aos primeiros contatos. Em **Negociações**, a última interação apresenta a data, o resultado e a autoria quando disponíveis. O total soma os saldos conferidos e informa quantos títulos aguardam conferência.
+Na **Régua de cobrança** ou em **Para renegociar**, selecione a unidade, o período e a etapa. Use a busca por nome e clique em **Baixar PDF**. O arquivo inclui uma linha por boleto da seleção, mesmo nos grupos fechados ou além do primeiro lote exibido. O cabeçalho informa os filtros, as quantidades de pacientes e boletos, o saldo conferido e as pendências de conferência. **Para renegociar** inclui a etapa de AR e protesto de cada boleto. Em **Negociações**, a última interação apresenta data, resultado e autoria quando disponíveis.
 
 Em **Diárias**, escolha a unidade e a competência. Selecione um profissional para baixar a folha do mês com os dias, as assinaturas, a situação e os valores. A opção **Todos** gera o resumo por profissional e distingue os valores que aguardam aprovação. **Arquivados** permite exportar o grupo arquivado. O PDF é gerado no navegador a partir dos registros carregados com as permissões da sessão.
 

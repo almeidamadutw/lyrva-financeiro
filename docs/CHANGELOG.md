@@ -1,5 +1,13 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Carteiras por paciente, carta de AR e protesto
+
+- A [régua](../components/collections-journey-real.tsx) recebe um vencido por paciente e unidade. [Para renegociar](../components/renegotiations.tsx) agrupa dois ou mais e preserva o acesso a acordos e retomadas. O saldo usa os títulos conferidos de todos os meses. O PDF acompanha a seleção.
+- O [registro manual de AR e protesto](../components/collection-notices.tsx) mantém os canais e a autoria. A carta física depende das tentativas digitais e a visualização no WhatsApp bloqueia a postagem. O encaminhamento e a confirmação do protesto são etapas separadas por boleto.
+- Aplicadas as migrações de [leitura das carteiras](../supabase/migrations/20261223124703_collection_portfolio_page.sql) e [registro de AR e protesto](../supabase/migrations/20261223125016_collection_notices.sql). As verificações de acesso confirmaram a restrição da tabela privada e das funções públicas. A rotina anterior de interações foi preservada. Nenhum disparo ou protesto foi executado.
+- Removidos do [LYVRA](../components/lyvra-app.tsx) a tela e o acesso de menu de Entrada de Vendas. O CRC opera a Entrada Programada no AVERA. A [conciliação de recebimentos](entrada-de-vendas.md) segue disponível.
+- Passaram as compilações Vinext e Next.js, TypeScript e 125 testes Node. O ESLint dos arquivos alterados manteve cinco avisos anteriores, sem erros. No PostgreSQL isolado, passaram os testes de [carteiras](../tests/run-collection-portfolio.mjs), [AR e protesto](../tests/run-collection-notices.mjs), [acordos](../tests/run-renegotiations.mjs) e [recebimentos do AVERA](../tests/run-programmed-entry-receipts.mjs). O teste com dados fictícios em Chromium cobriu filtros, paginação, PDF, troca de unidade, tela vazia, falha de leitura, alertas, histórico e ambas as rotas de AR em telas de 320 a 1366 pixels.
+
 ## 2026-12-22 — Acesso pelo CEO Club Hub
 
 Os [favoritos e o login](../app/page.tsx) encaminham à área de trabalho com o LYVRA selecionado. O [painel](../app/painel/page.tsx) usa sessão incorporada. O navegador descarta parâmetros de pesquisa e mantém os atalhos reconhecidos da Central. As três verificações de [navegação e sessão](../tests/rendered-html.test.mjs) passaram no Vinext. No servidor de produção local do Next.js foram conferidos raiz, login, painel, integrações, início incorporado, tratamento de sessão ausente e privacidade.

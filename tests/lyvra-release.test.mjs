@@ -81,31 +81,37 @@ test("keeps renegotiated patients easy to find", async () => {
   assert.match(collections, /<CollectionReturnsButton key=\{unit\} unit=\{unit\}/);
 });
 
-test("loads only actionable collection rows and renders them in batches", async () => {
+test("paginates each overdue portfolio and renders complete patients in batches", async () => {
   const collections = await read("components/collections-journey-real.tsx");
 
   assert.match(collections, /COLLECTION_PAGE_SIZE = 300/);
-  assert.match(collections, /rpc\("get_collection_queue_filtered"/);
+  assert.match(collections, /rpc\("get_collection_portfolio_page"/);
   assert.match(collections, /p_limit: COLLECTION_PAGE_SIZE/);
   assert.match(collections, /COLLECTION_RENDER_BATCH = 200/);
-  assert.match(collections, /patients\.slice\(0, visibleCount\)/);
+  assert.match(collections, /groups\.slice\(0, visibleCount\)/);
 });
 
 test("separates Duda and Daiane by total overdue boletos, not only the selected period", async () => {
-  const [collections, migration] = await Promise.all([
+  const [app, collections, renegotiations, migration] = await Promise.all([
+    read("components/lyvra-app.tsx"),
     read("components/collections-journey-real.tsx"),
-    read("supabase/migrations/20261005172000_add_overdue_boleto_counts.sql"),
+    read("components/renegotiations.tsx"),
+    read("supabase/migrations/20261223124703_collection_portfolio_page.sql"),
   ]);
 
-  assert.match(collections, /rpc\("get_overdue_boleto_count_map"/);
-  assert.match(collections, /overdueFilter === "one" && patient\.overdueCount === 1/);
-  assert.match(collections, /overdueFilter === "multiple" && patient\.overdueCount >= 2/);
+  assert.match(app, /<CollectionsJourney .*portfolio="one"/);
+  assert.match(renegotiations, /<CollectionsJourney .*portfolio="multiple"/);
+  assert.match(renegotiations, /Acordos e histórico/);
+  assert.match(collections, /p_portfolio: portfolio/);
   assert.match(collections, /collectionOwner: overdueCount === 1 \? "Duda" : "Daiane"/);
-  assert.match(collections, /Duda • 1 vencido/);
-  assert.match(collections, /Daiane • 2\+ vencidos/);
+  assert.match(collections, /overdueFilter === "two" && patient\.overdueCount !== 2/);
+  assert.match(collections, /queueRows\.filter\(row => row\.is_eligible\)/);
+  assert.match(collections, /get_collection_notices/);
   assert.match(migration, /pp\.payment_method = 'boleto'/);
-  assert.match(migration, /i\.due_date < \(now\(\) at time zone 'America\/Sao_Paulo'\)::date/);
-  assert.match(migration, /group by pu\.unit_id, pu\.patient_id/);
+  assert.match(migration, /i\.due_date < v_today/);
+  assert.match(migration, /partition by cc\.unit_id, pu\.patient_id/);
+  assert.match(migration, /p_portfolio = 'one' and c\.overdue_count = 1/);
+  assert.match(migration, /p_portfolio = 'multiple' and c\.overdue_count >= 2/);
 });
 
 test("opens promises from the metric and removes completed or renegotiated cases", async () => {
@@ -114,11 +120,12 @@ test("opens promises from the metric and removes completed or renegotiated cases
     read("supabase/migrations/20261005173500_collection_promises_and_renegotiation.sql"),
   ]);
 
-  assert.match(collections, /const \[collectionTab, setCollectionTab\] = useState\("all"\)/);
+  assert.match(collections, /const \[collectionTab, setCollectionTab\] = useState\("portfolio"\)/);
   assert.match(collections, /const promisesToCheck = promises\.filter/);
   assert.match(collections, /onClick=\{\(\) => setCollectionTab\("promises"\)\}/);
   assert.match(collections, /TabsTrigger value="promises"/);
-  assert.match(collections, /TabsContent value="promises"/);
+  assert.match(collections, /promises: \{ title: "Promessas", rows: promises \}/);
+  assert.match(collections, /TabsContent value=\{collectionTab\}/);
   assert.match(collections, /value="payment">Pagamento informado/);
   assert.match(collections, /value="renegotiated">Renegociação concluída/);
   assert.match(migration, /p_outcome = 'renegotiated' then 'closed'/);
@@ -149,9 +156,11 @@ test("reconciles paid and cancelled Clinicorp rows before leaving cases in colle
 test("uses the same filtered collection rows for the pending total card", async () => {
   const collections = await read("components/collections-journey-real.tsx");
 
-  assert.match(collections, /const pendingSummary = useMemo\(\(\) => searched\.reduce/);
-  assert.match(collections, /value=\{brl\(pendingSummary\.amount\)\}/);
-  assert.match(collections, /pendingSummary\.count} boleto\(s\) em aberto/);
+  assert.match(collections, /summarizePortfolio\(selectedUnit\)/);
+  assert.match(collections, /summarizePortfolio\(searched\)/);
+  assert.match(collections, /balanceLabel\(portfolioSummary\)/);
+  assert.match(collections, /balanceLabel\(pendingSummary\)/);
+  assert.match(collections, /summarizePortfolio\(activeQueue.rows\)/);
   assert.doesNotMatch(collections, /get_clinicorp_pending_total/);
   assert.doesNotMatch(collections, /todas as formas de pagamento/);
 });
@@ -197,7 +206,7 @@ test("shows a common finance workspace without granting approvals or Diárias", 
   assert.match(app, /financeiro: "Financeiro"/);
   assert.match(app, /user\.operationalArea === "none" \? "patients" : "dashboard"/);
   assert.match(app, /financialViews: View\[\] = \[.*"reminders".*"invoices".*"collections"/);
-  assert.match(app, /allowedViews\.has\("salesEntries"\) && <SalesEntries unit=\{unit\}/);
+  assert.doesNotMatch(app, /salesEntries|SalesEntries|sales-entries|Entrada de Vendas|Controle de Vendas/);
   assert.match(app, /canRegister=\{isExecutive \|\| currentUser\.role === "gestora" \|\| currentUser\.operationalArea === "financeiro"\}/);
   assert.match(app, /if \(user\.role === "ceo" \|\| user\.role === "gestora"\) financialViews\.push\("approvals"\)/);
   assert.match(app, /isSupportUser\(user\) \? \[\] : financialViews/);

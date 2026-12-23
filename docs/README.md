@@ -1,11 +1,11 @@
 # Documentação oficial | LYVRA
 
-Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` inspecionada em 2026-11-11.
+A documentação acompanha o código e as migrações do repositório `lyrva-financeiro`. Consulte o [histórico](CHANGELOG.md) para identificar as alterações e validações de cada versão.
 
 1. [Objetivo e escopo](01-visao-geral.md)
 2. [Arquitetura](02-arquitetura.md)
 3. [Banco, Clinicorp e integrações](03-dados-integracoes.md)
-4. [Módulos e telas](04-funcionalidades.md), incluindo [Distratos](04-funcionalidades.md#distratos-de-pacientes), o [relatório de retomadas](04-funcionalidades.md#relatório-de-retomadas) e os [relatórios em PDF da Régua e de Diárias](04-funcionalidades.md#baixar-relatórios-financeiros)
+4. [Módulos e telas](04-funcionalidades.md), incluindo [Distratos](04-funcionalidades.md#distratos-de-pacientes), o [relatório de retomadas](04-funcionalidades.md#relatório-de-retomadas) e os [relatórios em PDF das carteiras e de Diárias](04-funcionalidades.md#baixar-relatórios-financeiros)
 5. [Fluxos operacionais](05-fluxos.md), incluindo [como trabalhar com o perfil Financeiro](05-fluxos.md#rotina-do-financeiro)
 6. [Regras e permissões](06-regras-permissoes.md), com o [escopo por unidade do Financeiro](06-regras-permissoes.md#perfil-financeiro)
 7. [Instalação, testes e publicação](07-operacao-testes.md)
@@ -19,12 +19,13 @@ Repositório: `lyrva-financeiro`. Referência do código e migrações: `main` i
 - Para os sistemas do CEO Club, um status de divergência deve explicar o motivo registrado ao passar o mouse, focar com teclado ou tocar. Se faltar a justificativa, indique o que conferir sem presumir a causa.
 
 ## Documentos especializados preservados
-- [Renegociações](renegociacoes.md) explica o registro na régua, a conferência do histórico desde janeiro de 2026 e a leitura dos indicadores.
+- Consulte [qual carteira abrir](04-funcionalidades.md#régua-de-cobrança), [como registrar carta de AR e protesto](renegociacoes.md#carta-de-ar-e-protesto) e [como validar a separação das carteiras](07-operacao-testes.md#carteiras-de-cobrança-e-renegociação).
+- [Renegociações](renegociacoes.md) explica o registro de acordos, a conferência do histórico desde janeiro de 2026 e a leitura dos indicadores.
 - [Conferência financeira Clinicorp](clinicorp-financial-recovery.md): detalhes do processamento de histórico, identidade, limites e reconciliação.
 - [Lembretes no dia do vencimento](lembretes-vencimento.md): [aprovação por boleto](lembretes-vencimento.md#aprovar-o-lembrete-de-um-boleto), [consulta a cada 12 horas](lembretes-vencimento.md#conferência-de-pagamento-a-cada-12-horas), envio diário e entrega.
 
 **Escopo da revisão:** documentação, não homologação operacional. Uma página, rotina ou migração presente no código não comprova que a API externa e os dados da instância estejam corretos.
 
-- [Entrada de Vendas e conciliação com o AVERA](entrada-de-vendas.md) reúne as regras de baixa automática e conferência pela equipe.
+- [Conciliação da Entrada Programada](entrada-de-vendas.md) descreve a consulta de pagamentos para o CRC no AVERA.
 
 - [Pacientes e tarefas do financeiro](04-funcionalidades.md#pacientes-e-tarefas-do-financeiro) inclui a conferência das divergências de NFS-e e a busca por unidade.

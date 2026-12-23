@@ -28,6 +28,14 @@ A assinatura no tablet e a folha física são fontes de conferência usadas na f
 - O mecanismo conservador não deve duplicar pacientes/títulos nem unificar parcelas apenas por valor e data.
 - Reconciliação do histórico usa controle de cursor, limite de API, concessão de trabalho e verificações de status externo. Detalhes em [clinicorp-financial-recovery.md](clinicorp-financial-recovery.md).
 
+## Carteiras e histórico de AR
+
+A [consulta de carteiras](../supabase/migrations/20261223124703_collection_portfolio_page.sql) usa o vencimento anterior ao dia atual em São Paulo e saldo positivo. Exige vínculo ativo, plano ativo do Clinicorp, boleto identificado no plano ou confirmado na parcela e caso em aberto. Exclui títulos pagos, cancelados e estornados. `get_collection_portfolio_page` calcula `overdue_count` por unidade e paciente antes de filtrar a carteira e paginar por ID do caso. O campo `is_eligible` controla o contato. A [conferência da fonte](clinicorp-financial-recovery.md#leitura-da-interface) controla o valor exibido.
+
+A [migração de AR e protesto](../supabase/migrations/20261223125016_collection_notices.sql) mantém os eventos em `private.collection_notice_events`, com RLS e sem acesso direto pela conta autenticada. `record_collection_notice` acrescenta autor, data, canal, observação e casos vinculados. A gravação compara a revisão informada com o último evento ativo do paciente na unidade. Em conflito, releia o histórico antes de repetir.
+
+`get_collection_notices` retorna os eventos da carteira de dois ou mais vencidos. Cada registro de AR acompanha as dívidas abrangidas enquanto alguma delas continuar aberta na unidade. O protesto acompanha um único boleto. A confirmação grava o evento e a interação de cobrança na mesma transação.
+
 ## Pagamentos após renegociação
 
 A [migração de acompanhamento](../supabase/migrations/20261222163300_renegotiation_tracking.sql) guarda acordos, reservas de títulos, cronogramas e eventos no esquema privado. As consultas públicas usam a sessão da unidade para ler as baixas pelo ID do título e paciente, com controle de versão nas gravações. O [histórico](../supabase/migrations/20261222163646_renegotiation_history.sql) reúne indícios por unidade, paciente e dia. O processamento é independente da sincronização financeira e não escreve no Clinicorp. Consulte [as regras da aba](renegociacoes.md).
