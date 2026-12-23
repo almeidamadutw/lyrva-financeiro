@@ -44,7 +44,7 @@ A tela abre em **Em aberto**. O filtro **Todas as origens** separa os registros 
 
 ### Régua de cobrança
 
-| Boletos vencidos em aberto por paciente na unidade | Onde acompanhar | Responsável |
+| Boletos vencidos em aberto por paciente na unidade | Onde acompanhar | Responsável padrão |
 | --- | --- | --- |
 | Um | **Régua de cobrança** | Duda |
 | Dois ou mais | **Renegociações → Para renegociar** | Daiane |
@@ -53,7 +53,28 @@ O topo mostra o saldo de todos os meses da carteira, os pacientes e os boletos. 
 
 **Carteira** inclui os vencidos que aguardam o prazo de contato. As outras abas mostram os casos liberados. **Primeiro contato** reúne quem ainda aguarda a primeira abordagem e **Hoje** mostra quem aguarda resposta. Em caso de empate na data de entrada, os nomes aparecem de A a Z. **Promessas** segue a data combinada, **Negociações** prioriza atualizações recentes e **Protestados** reúne títulos com protesto registrado.
 
-A **Conciliação geral do Clinicorp** abrange ambas as carteiras nas unidades e no período selecionados. A busca por paciente e os filtros de etapa se aplicam apenas à lista e aos subtotais.
+A **Conciliação geral do Clinicorp** abrange ambas as carteiras nas unidades e no período selecionados. A busca por paciente e os filtros de cobrança e etapa se aplicam à lista, aos subtotais e ao PDF da seleção.
+
+#### Filtros de cobrança
+
+Em **Filtros de cobrança**, combine os critérios na carteira aberta. Os limites incluem o primeiro e o último valor ou dia informados. **Limpar filtros de cobrança** remove apenas esses critérios.
+
+| Critério | Como interpretar |
+| --- | --- |
+| Dias de atraso e **Etapa por atraso** | Os dias corridos partem do vencimento do boleto. A faixa indica o [prazo de acompanhamento](06-regras-permissoes.md#prazos-e-próxima-ação), que começa após a liberação em D+3 úteis. |
+| Saldo do paciente | Usa todos os boletos vencidos em aberto na mesma unidade, inclusive fora do mês selecionado. Com limite de valor preenchido, um saldo incompleto fica fora da seleção. |
+| Saldo do boleto | Compara cada título individualmente. Se houver limite de valor, somente boletos com saldo conferido podem entrar. |
+| Responsável | Usa a pessoa cadastrada no caso. Se esse nome faltar, vale a responsável padrão da carteira. A autoria da última tentativa pode ser de outra pessoa. |
+| Última cobrança e canal | Considera os boletos liberados e a última tentativa humana de cada um. Selecione **Com cobrança** ou **Sem cobrança**, um período ou o canal. Uma tentativa sem resposta também conta. **Sem cobrança** limpa o período e o canal da última tentativa. |
+| Próxima ação | Filtre pelo período ou por **Até hoje**, **Atrasada**, **Hoje**, **Futura** ou **Sem data**. As opções de ações vencidas ou do dia exigem boleto liberado e saldo conferido. **Sem data** limpa o período da próxima ação. |
+
+Em **Para renegociar**, use **Filtrar saldo por → Paciente na unidade** para localizar uma dívida distribuída entre dois meses. Escolha **Boleto** para analisar só as parcelas que atingem o valor mínimo. Na régua de um vencido, os dois valores coincidem.
+
+#### Ações até hoje
+
+**Ações até hoje** reúne os boletos liberados e conferidos com uma ação prevista para hoje ou em atraso, da data mais antiga para a mais recente. O número na aba conta pacientes por unidade. A aba **Hoje** continua mostrando quem aguarda resposta. Uma data combinada pode coincidir com uma sugestão da régua. A ficha indica a próxima ação aplicável, sem criar uma tentativa a cada prazo já vencido. Em **Ver etapas da régua**, confira os prazos calculados para aquele boleto.
+
+A quantidade de vencidos em aberto do paciente na unidade orienta a abordagem. Um boleto indica cobrança **Preventiva**, dois indicam **Intensiva · telefone**, três indicam **Notificação e renegociação** e quatro ou mais indicam **Recuperação individual**. A orientação considera todos os meses da carteira. Veja [como avaliar cada prazo](06-regras-permissoes.md#prazos-e-próxima-ação).
 
 ### Gráficos
 Não somar indicadores com bases distintas. Consultar critérios no README original e `lib/collection-analytics.ts`.
@@ -90,7 +111,7 @@ Em qualquer carteira, abra **Relatório de retomadas**. A seleção começa em 0
 
 ## Baixar relatórios financeiros
 
-Na **Régua de cobrança** ou em **Para renegociar**, selecione a unidade, o período e a etapa. Use a busca por nome e clique em **Baixar PDF**. O arquivo inclui uma linha por boleto da seleção, mesmo nos grupos fechados ou além do primeiro lote exibido. O cabeçalho informa os filtros, as quantidades de pacientes e boletos, o saldo conferido e as pendências de conferência. **Para renegociar** inclui a etapa de AR e protesto de cada boleto. Em **Negociações**, a última interação apresenta data, resultado e autoria quando disponíveis.
+Na **Régua de cobrança** ou em **Para renegociar**, selecione a unidade, o período e a etapa. Use a busca por nome e os [filtros de cobrança](#filtros-de-cobrança) e clique em **Baixar PDF**. O arquivo inclui uma linha por boleto da seleção, mesmo nos grupos fechados ou além do primeiro lote exibido. O cabeçalho informa os filtros, as quantidades de pacientes e boletos, o saldo conferido e as pendências de conferência. As linhas mostram a responsável, a etapa por atraso, a situação, a última cobrança e a próxima ação. **Para renegociar** inclui a etapa de AR e protesto de cada boleto. Em **Negociações**, a última interação apresenta data, resultado e autoria quando disponíveis.
 
 Em **Diárias**, escolha a unidade e a competência. Selecione um profissional para baixar a folha do mês com os dias, as assinaturas, a situação e os valores. A opção **Todos** gera o resumo por profissional e distingue os valores que aguardam aprovação. **Arquivados** permite exportar o grupo arquivado. O PDF é gerado no navegador a partir dos registros carregados com as permissões da sessão.
 

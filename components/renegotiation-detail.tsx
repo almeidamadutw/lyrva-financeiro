@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { contactChannels } from "@/lib/collection-followup";
 import { returnAmount as money, returnDate as date } from "@/lib/collection-returns";
 import type { AgreementChange, AgreementDetail, AgreementPart, Title } from "@/lib/renegotiations";
 import { useClinicorpCaseVerification } from "@/lib/use-clinicorp-case-verification";
@@ -151,6 +152,7 @@ function Proposal({ detail, onSave, busy, initialAction, initialNote }: DetailPr
   const { row, originals, choices, today } = detail;
   const historical = row.status === "review";
   const [action, setAction] = useState<"contact" | "close" | "dismiss">(historical ? "close" : initialAction ?? "contact");
+  const [channel, setChannel] = useState<keyof typeof contactChannels | "">("");
   const [checked, setChecked] = useState(() => originals.filter(t => !t.blocked).map(t => t.id));
   const [day, setDay] = useState(historical ? row.day : today);
   const [value, setValue] = useState(row.offered?.toFixed(2).replace(".", ",") ?? "");
@@ -187,7 +189,10 @@ function Proposal({ detail, onSave, busy, initialAction, initialNote }: DetailPr
       return setError("Aguarde a conferência de todos os boletos no Clinicorp.");
     if ((action === "close" || value.trim()) && !offer) return setError("Informe o valor total oferecido com até duas casas decimais.");
     const base = { note: text, day, originals: selected.map(t => t.id), offered: offer ? offer / 100 : undefined };
-    if (action === "contact") return void onSave({ ...base, action });
+    if (action === "contact") {
+      if (!channel) return setError("Selecione o canal do contato.");
+      return void onSave({ ...base, action, channel });
+    }
     if (!parts.length || parts.some((p, i) => !cents(p.value) || p.due < day || (i > 0 && parts[i - 1].due > p.due)))
       return setError("Inclua as parcelas com valores positivos e em ordem de vencimento.");
     if (parts.some(p => p.id ? !options.some(t => t.id === p.id) : historical))
@@ -241,6 +246,12 @@ function Proposal({ detail, onSave, busy, initialAction, initialNote }: DetailPr
           <label className={field}>Valor total oferecido (R$){action === "contact" && " · opcional"}
             <Input inputMode="decimal" className={input} placeholder="0,00" required={action === "close"} value={value} onChange={e => setValue(e.target.value)} />
           </label>
+          {action === "contact" && <label className={field}>Canal do contato
+            <select required className={select} value={channel} onChange={e => setChannel(e.target.value as typeof channel)}>
+              <option value="">Selecione o canal</option>
+              {Object.entries(contactChannels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>}
           {action === "close" && <label className={field}>Data combinada do 1º pagamento
             <Input type="date" required className={input} min={day} value={promised} onChange={e => setPromised(e.target.value)} />
           </label>}

@@ -1,3 +1,5 @@
+import type { contactChannels } from "./collection-followup";
+
 export type RenegotiationStatus = "negotiating" | "waiting" | "paid" | "unpaid" | "review";
 export type Title = {
   id: string; // Clinicorp payment ID
@@ -50,8 +52,10 @@ export type AgreementDetail = {
   events: { at: string; author: string | null; note: string }[];
   today: string;
 };
-export type AgreementChange = {
-  action: "contact" | "close" | "dismiss" | "link" | "manual" | "undo";
+export type AgreementChange = (
+  | { action: "contact"; channel: keyof typeof contactChannels }
+  | { action: "close" | "dismiss" | "link" | "manual" | "undo" }
+) & {
   note: string;
   day?: string;
   originals?: string[];

@@ -2,6 +2,8 @@
 
 **Para renegociar** abre com os pacientes que têm dois ou mais boletos vencidos em aberto na unidade selecionada. A lista inclui todos os meses. Em **Acordos e histórico**, acompanhe as propostas e os acordos registrados. O período inicial desse histórico começa em **01/01/2026**, inclusive para dívidas que venceram antes disso.
 
+A aba [Ações até hoje](04-funcionalidades.md#ações-até-hoje) e os [filtros de cobrança](04-funcionalidades.md#filtros-de-cobrança) ajudam a selecionar os títulos da carteira. Os prazos de notificação, proposta, AR e análise jurídica são orientações para a equipe. O histórico mostra as ações registradas. A fila não envia notificações nem encaminha títulos a protesto.
+
 ## Carta de AR e protesto
 
 Em **Para renegociar**, expanda o paciente, escolha um boleto liberado e clique em **Abrir ficha → Carta de AR e protesto**. Escolha a **Etapa a registrar** e clique em **Salvar registro**. O LYVRA guarda o canal, o horário, o responsável e a observação opcional. A equipe realiza os envios fora do sistema.
@@ -16,8 +18,10 @@ O AR vale para a dívida do paciente na unidade. Cada boleto tem seu próprio pr
 
 ## Como registrar um acordo
 
-1. Escolha o boleto na [carteira correspondente](04-funcionalidades.md#régua-de-cobrança) e registre **Em negociação** com a anotação do contato. Em **Renegociações → Acordos e histórico**, abra a ficha para informar uma proposta e registrar outros contatos.
-2. Quando o paciente aceitar, escolha **Fechar acordo** na ficha. A opção **Renegociação concluída** em qualquer carteira abre a mesma conferência. Selecione apenas os boletos vencidos incluídos no acordo. Aguarde a validação de cada um no Clinicorp.
+Na ficha de cobrança e em **Acordos e histórico → Registrar contato**, escolha o canal de cada nova tentativa. Contatos antigos podem aparecer como **Ligação**, padrão das versões que não pediam o canal. O filtro conserva o histórico original. Em caso de dúvida, consulte a anotação do atendimento.
+
+1. Escolha o boleto na [carteira correspondente](04-funcionalidades.md#régua-de-cobrança) e registre **Em negociação** com a anotação do contato. Para acompanhar a proposta, abra a ficha em **Renegociações → Acordos e histórico**. Em **Registrar contato**, escolha o **Canal do contato**, descreva o atendimento, informe o valor oferecido se houver e clique em **Salvar contato**.
+2. Quando o paciente aceitar, escolha **Fechar acordo** na ficha. A opção **Renegociação concluída** em qualquer carteira abre a mesma conferência. Selecione apenas os boletos vencidos incluídos no acordo. O fechamento fica no histórico como acordo e não conta como outra tentativa de cobrança. Aguarde a validação de cada um no Clinicorp.
 3. Informe o valor total oferecido, a data prometida pelo paciente para o primeiro pagamento e as parcelas. O primeiro vencimento contratual pode ser diferente da data prometida.
 4. Vincule os boletos novos do paciente na mesma unidade. Se ainda não tiverem sido emitidos, monte o cronograma, revise os centavos e os vencimentos. Assim que estiverem disponíveis, abra **Vínculos a conferir** e selecione cada boleto pelo identificador, valor e vencimento. O cronograma local não emite boletos.
 5. Confira a soma antes de concluir. A operação encerra os casos de origem selecionados. As demais dívidas do paciente permanecem independentes. A trava vale para cada boleto original e cada novo boleto vinculado, inclusive depois de uma baixa.
