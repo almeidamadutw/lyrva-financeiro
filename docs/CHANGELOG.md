@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — DRE mensal por competência
+
+- A [DRE gerencial](../components/monthly-dre.tsx) reúne o comparativo entre as unidades autorizadas, o consolidado, o detalhamento por categoria e o PDF. A [evolução mensal](../components/dre-trend.tsx) separa gastos por competência, despesas pagas, resultado e margem. [DRE](../lib/monthly-dre.ts) e [fechamento](../lib/finance-book.ts) compartilham o cálculo do resultado.
+- Aplicada a [consulta de gestão](../supabase/migrations/20261223175048_monthly_dre.sql). Em produção, a chamada sem identidade foi recusada. Os agregados das duas unidades coincidiram com a posição atual do fechamento nos 24 períodos avaliados. Nenhum fechamento ou ajuste de receita foi registrado para teste em produção.
+- Passaram os 165 testes Node, incluindo [cálculos e filtros da DRE](../tests/monthly-dre.test.mjs), o [teste PostgreSQL isolado](../tests/run-monthly-closing.mjs), TypeScript e as compilações Vinext e Next.js. ESLint dos arquivos alterados sem erros, com quatro avisos anteriores no painel. Chromium com sessões simuladas cobriu acesso por perfil e unidade, consulta negada, nova tentativa, ausência de dados, filtros, retorno do fechamento, prejuízo, PDF e larguras de 350 a 1320 px. A homologação com a gestão segue nas [pendências](08-pendencias.md#dre-mensal).
+
 ## 2026-12-23 — Despesas gerais, fluxo de caixa e lucro líquido
 
 - O [fechamento](../components/finance-book.tsx) ganhou filtros de despesas, movimento diário, extrato e apuração gerencial por competência. A [base da gestão](../supabase/migrations/20261223165147_finance_book.sql) separa saldo inicial, receita reconhecida e ajustes justificados. O [PDF](../lib/monthly-closing.ts) respeita as permissões e preserva as versões anteriores.

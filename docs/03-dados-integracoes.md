@@ -165,3 +165,15 @@ A chamada `set_month_basis` acrescenta uma revisão em `private.month_basis` com
 ### Consulta de checkouts no fechamento
 
 A sincronização automática continua recalculando todos os orçamentos do período e aqueles com pagamentos alterados. A [consulta de totais](../supabase/migrations/20261223162915_checkout_monthly_lookup.sql) separa a busca por tratamento da busca por cabeçalho avulso. O [índice parcial](../supabase/migrations/20261223162747_checkout_treatment_online.sql) atende à primeira busca. Regras de identificação, filtros de unidade, conciliação, decisões manuais e confirmação da janela permanecem as mesmas.
+
+## Dados da DRE
+
+A [consulta mensal da DRE](../supabase/migrations/20261223175048_monthly_dre.sql) recebe apenas o primeiro dia da competência, de janeiro de 2026 ao mês atual em São Paulo. A resposta traz a data da consulta e uma série em ordem crescente para cada unidade, com até 11 meses anteriores e o mês escolhido. Um mês sem relatório aparece com `available=false`, separando falta de dados de movimento zero.
+
+| Origem | Uso na DRE |
+| --- | --- |
+| `private.clinicorp_month_books` | Agrupa as despesas por competência e categoria, inclusive quando o pagamento está fora dos meses exibidos. As saídas e os valores sem competência seguem o mês de pagamento. |
+| `private.month_basis` | A revisão mais recente de cada unidade e mês fornece receita reconhecida, custos adicionais e exclusões, em centavos. |
+| `private.monthly_closing_events` | A última ação indica se o mês está fechado. O relatório salvo continua disponível no fechamento. |
+
+O banco verifica a cobertura de todo o histórico de pagamentos desde janeiro de 2026 até hoje, pois lançamentos posteriores podem alterar o resultado de um mês anterior. A resposta distingue histórico incompleto, falha de leitura da competência selecionada, divergência nas entradas e lançamento profissional externo. Consulte [como conferir a origem](clinicorp-financial-recovery.md#conferir-a-dre-com-o-clinicorp).

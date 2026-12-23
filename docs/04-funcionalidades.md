@@ -152,3 +152,32 @@ Se o resumo e o fluxo do Clinicorp divergirem sobre as entradas e os lançamento
 A gestão consulta a receita reconhecida, os custos e o lucro ou prejuízo gerencial. O resultado é a receita reconhecida menos as despesas da competência e os custos adicionais, mais os valores excluídos. A margem corresponde ao resultado dividido pela receita, em percentual, quando a receita é positiva.
 
 Sem receita informada, o resultado fica **Pendente**. Se a gestão registrar receita zero, o sistema pode calcular prejuízo, mas a margem fica sem valor. O painel indica prévia parcial quando faltam meses do histórico, existem pagamentos sem competência no mês ou houve exclusão de lançamento profissional externo. Compare a cobertura e as despesas antes de [conferir a base do mês](05-fluxos.md#conferir-a-base-do-mês).
+
+## DRE mensal
+
+Na **DRE mensal**, a gestão vê os gastos por competência, a variação percentual frente ao mês anterior, a receita reconhecida, o resultado líquido e a margem. A variação fica indisponível se faltar um dos valores ou se o gasto anterior for zero. Com acesso às duas unidades, **Comparar** mostra Sorocaba, Salto de Pirapora e o consolidado. Também é possível selecionar uma unidade por vez.
+
+### Demonstração do resultado
+
+A tabela parte da receita reconhecida pela gestão, já descontados cancelamentos e descontos. **Expandir categorias** revela as categorias originais do Clinicorp dentro de cada grupo de despesas. Os nomes sem correspondência ficam em **Outras categorias**. Os grupos organizam a leitura e preservam os valores da origem.
+
+| Indicador | Cálculo |
+| --- | --- |
+| Gastos após ajustes | Despesas da competência mais custos adicionais, menos exclusões. |
+| Resultado líquido | Receita reconhecida menos os gastos após ajustes. Um valor negativo indica prejuízo. |
+| Margem líquida | Resultado dividido pela receita reconhecida positiva, em percentual. |
+| Margem consolidada | Soma dos resultados dividida pela soma das receitas das duas unidades, em percentual, quando a receita total é positiva. |
+
+Se faltar um valor em uma unidade, o indicador consolidado correspondente fica pendente. Receita zero permite apurar resultado, mas deixa a margem da unidade sem valor. Confira os avisos de [dados parciais ou pendentes](clinicorp-financial-recovery.md#conferir-a-dre-com-o-clinicorp). **Mês fechado** indica o estado do fechamento. A DRE sempre apresenta a posição atual.
+
+### Evolução mensal
+
+O gráfico mostra até 3, 6 ou 12 meses, terminando na competência escolhida e respeitando o início do histórico em janeiro de 2026. O período inicial é de seis meses. Escolha o indicador conforme a pergunta.
+
+- **Gastos por competência** inclui os ajustes da gestão quando todas as categorias estão selecionadas. Ao escolher uma categoria, o gráfico mostra apenas os valores dessa categoria antes dos ajustes gerais.
+- **Despesas pagas** segue a saída de caixa e inclui pagamentos sem competência.
+- **Resultado líquido** e **Margem líquida** acompanham a apuração gerencial.
+
+As listras identificam valores parciais. O contorno tracejado indica ausência de dado. A diferença entre unidades é absoluta, em reais ou em pontos percentuais para a margem.
+
+**Baixar PDF** inclui o demonstrativo da competência, os grupos e categorias, os avisos e a evolução de gastos por competência, resultado e margem. O arquivo segue as unidades e a duração selecionadas. O filtro de categoria e a escolha de indicador afetam apenas o gráfico. O asterisco na evolução identifica meses em curso ou com ressalvas.

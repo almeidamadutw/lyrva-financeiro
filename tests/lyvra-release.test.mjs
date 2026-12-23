@@ -212,7 +212,7 @@ test("does not recycle stale snapshots and reconciles source presence with exact
   assert.match(migration, /payment_form_changed/);
 });
 
-test("shows a common finance workspace without granting approvals or Diárias", async () => {
+test("shows a common finance workspace without granting approvals, DRE or Diárias", async () => {
   const app = await read("components/lyvra-app.tsx");
 
   assert.match(app, /role === "membro" && financeArea\(area\) \? "financeiro" : "none"/);
@@ -221,7 +221,10 @@ test("shows a common finance workspace without granting approvals or Diárias", 
   assert.match(app, /financialViews: View\[\] = \[.*"reminders".*"invoices".*"collections"/);
   assert.doesNotMatch(app, /salesEntries|SalesEntries|sales-entries|Entrada de Vendas|Controle de Vendas/);
   assert.match(app, /canRegister=\{isExecutive \|\| currentUser\.role === "gestora" \|\| currentUser\.operationalArea === "financeiro"\}/);
-  assert.match(app, /if \(user\.role === "ceo" \|\| user\.role === "gestora"\) financialViews\.push\("approvals"\)/);
+  assert.match(app, /if \(user\.role === "ceo" \|\| user\.role === "gestora"\) financialViews\.push\("approvals", "dre"\)/);
+  assert.doesNotMatch(app, /financialViews: View\[\] = \[.*"(?:dre|approvals)"/);
+  assert.match(app, /view === "dre" && allowedViews\.has\("dre"\) && <MonthlyDre/);
+  assert.match(app, /openDre=\{allowedViews\.has\("dre"\)/);
   assert.match(app, /isSupportUser\(user\) \? \[\] : financialViews/);
   assert.match(app, /if \(professionalPayUnits\.length\) allowedViews\.add\("professionalPay"\)/);
 });

@@ -114,3 +114,9 @@ O registro preserva o relatório daquela consulta. Ele não paga diárias, alter
 - O banco confere a sessão ativa, a unidade e o papel de gestão para salvar a base. O mês precisa estar aberto. Cada alteração gera uma nova revisão com autoria e data. O servidor recusa uma revisão desatualizada.
 - Saldo inicial e receita são opcionais. Apenas o saldo inicial pode ser negativo. Custos adicionais ou exclusões maiores que zero exigem justificativa de até 400 caracteres. As exclusões têm como limite o total das despesas identificadas para a competência. Se uma atualização posterior reduzir esse total abaixo das exclusões, revise a base para voltar a apurar o resultado.
 - O banco retira a base gerencial das respostas aos demais perfis, inclusive no histórico. A geração do PDF usa os dados autorizados para quem consulta. A importação do Clinicorp continua independente dos ajustes e segue restrita ao serviço.
+
+## Acesso à DRE
+
+A [consulta da DRE](../supabase/migrations/20261223175048_monthly_dre.sql) exige sessão autenticada, perfil ativo de gestora ou CEO e área `management`. O servidor aplica `checkout_units` e `ra_allowed` para cada unidade ativa. Quem tem vínculo com uma unidade vê apenas essa unidade, inclusive no PDF. A comparação e o consolidado exigem acesso às duas.
+
+O perfil comum do Financeiro e o suporte técnico não podem consultar a DRE real. No [modo beta](04-funcionalidades.md#modo-beta), o suporte testa o fluxo com dados fictícios. A DRE é somente leitura. Revisões de receita, custos e exclusões seguem as [regras do fechamento](#base-gerencial-e-histórico). A consulta omite autoria, justificativas, saldo inicial e conteúdo das versões salvas.

@@ -42,13 +42,21 @@ export function byCategory(rows:Flow["expenses"]) {
 
 // The cash book and competence figures are distinct. Clinicorp sales are a
 // reference only. Without recognized revenue there is no profit calculation.
+export function managementResult(
+  b: Pick<Basis,"revenueCents"|"expenseCents"|"extraCostsCents"|"excludedCents"> | null,
+  ready: boolean,
+) {
+  const costs=b && b.excludedCents<=b.expenseCents ? b.expenseCents+b.extraCostsCents-b.excludedCents : null;
+  const profit=ready && b?.revenueCents!=null && costs!==null ? b.revenueCents-costs : null;
+  const margin=profit!==null && b?.revenueCents ? 100*profit/b.revenueCents : null;
+  return {costs,profit,margin};
+}
+
 export function balances(book:Book) {
   const {source,basis:b}=book;
   const change=source ? source.inCents-source.outCents : null;
   const final=!source?.incomeReview && !book.failed && change!==null && b?.openingCents!=null ? b.openingCents+change : null;
-  const costs=b && b.excludedCents<=b.expenseCents ? b.expenseCents+b.extraCostsCents-b.excludedCents : null;
-  const profit=source && !source.incomeReview && !book.failed && b?.revenueCents!=null && costs!==null ? b.revenueCents-costs : null;
-  const margin=profit!==null && b?.revenueCents ? 100*profit/b.revenueCents : null;
+  const {costs,profit,margin}=managementResult(b,!!source && !source.incomeReview && !book.failed);
   const partial=!!b && (b.periods!==b.expected || b.undatedCents>0 || source?.excludedAccount===true);
   // A provisional statement should never disclose a final balance as its
   // last running total. Show only cumulative movements during review.
