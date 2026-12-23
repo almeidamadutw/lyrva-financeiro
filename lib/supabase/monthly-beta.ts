@@ -34,6 +34,8 @@ function exampleBook(month: string, coveredDays: number, today: string, stamp: s
   });
   const inCents = days.reduce((sum, day) => sum + day.inCents, 0);
   const outCents = days.reduce((sum, day) => sum + day.outCents, 0);
+  // A separate simulated clinical total keeps sales, receipts and procedures distinct.
+  const automaticRevenueCents = inCents + n * 1600;
   const part = Math.floor(inCents / 10);
   const expected = (Number(today.slice(0, 4)) - 2026) * 12 + Number(today.slice(5, 7));
   return {
@@ -46,8 +48,11 @@ function exampleBook(month: string, coveredDays: number, today: string, stamp: s
     },
     basis: {
       periods: expected, expected, expenseCents: outCents, undatedCents: 0,
-      revision: 0, openingCents: 324000 + n * 3100, revenueCents: inCents + n * 1600,
+      revision: 0, openingCents: 324000 + n * 3100,
       extraCostsCents: 0, excludedCents: 0, note: null, ...saved,
+      automaticRevenueCents, procedureCount: coveredDays * 3 + n, revenueIssue: null,
+      revenueSource: saved?.revenueCents == null ? "clinicorp" : "manual",
+      revenueCents: saved?.revenueCents ?? automaticRevenueCents,
     },
   };
 }
@@ -90,8 +95,11 @@ export function createMonthlyBeta(stamp: string, units: readonly Unit[] = []) {
       closed: records.get(key)?.[0]?.action === "close",
       available: true, failed: book.failed, incomeReview: !!source.incomeReview,
       excludedAccount: !!source.excludedAccount, partialHistory: basis.periods < basis.expected,
-      paidCents: source.outCents, salesCents: source.salesCents, expenseCents: basis.expenseCents,
+      receivedCents: source.inCents, paidCents: source.outCents, salesCents: source.salesCents,
+      expenseCents: basis.expenseCents,
       undatedCents: basis.undatedCents, revenueCents: basis.revenueCents,
+      automaticRevenueCents: basis.automaticRevenueCents, procedureCount: basis.procedureCount,
+      revenueSource: basis.revenueSource, revenueIssue: basis.revenueIssue,
       extraCostsCents: basis.extraCostsCents, excludedCents: basis.excludedCents,
       categories: byCategory(source.expenses.filter(row => row.competence === month)),
     };

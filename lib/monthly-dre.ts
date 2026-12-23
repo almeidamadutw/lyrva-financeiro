@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { managementResult } from "./finance-book.ts";
+import { managementResult, productionFields, revenueLabel, revenueNotice } from "./finance-book.ts";
 import { currency, dateTime, periodName } from "./monthly-closing.ts";
 import type { FinanceReport } from "./finance-report-pdf";
 
@@ -14,6 +14,7 @@ export const practices = {
 };
 export type UnitCode = keyof typeof practices;
 const row = z.object({
+  ...productionFields, receivedCents:cents.nullable().optional(),
   month, checkedAt: stamp.nullable(), throughDay: date.nullable(),
   closed: z.boolean(), available: z.boolean(), failed: z.boolean(), incomeReview: z.boolean(),
   excludedAccount: z.boolean(), partialHistory: z.boolean(),
@@ -37,7 +38,8 @@ export type DreMonth = z.infer<typeof row>;
 export type DreUnit = DreData["units"][number];
 
 export const metricNames = {
-  costs: "Gastos por competência", paid: "Despesas pagas", profit: "Resultado líquido", margin: "Margem líquida",
+  costs: "Gastos por competência", revenue: "Receita por competência", profit: "Resultado líquido", margin: "Margem líquida",
+  received: "Entradas de caixa", paid: "Despesas pagas", cash: "Resultado de caixa",
 };
 export type Metric = keyof typeof metricNames;
 export const percent = (n: number) => n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
@@ -60,20 +62,23 @@ export function position(r: DreMonth, today: string) {
     if (costs === null) caveats.push("As exclusões superam as despesas. Revise os ajustes.");
   }
   const revenue=r.revenueCents;
+  const received=r.available && !r.failed && !r.incomeReview ? r.receivedCents??null : null;
+  const paid=r.available ? r.paidCents : null;
+  const cash=received!==null && paid!==null ? received-paid : null;
   const notes=[...caveats];
-  if (r.available && revenue===null) notes.push("Receita do mês ainda não confirmada.");
+  if (r.available && revenue===null) notes.push(revenueNotice(r)||"Receita por competência pendente.");
   if (revenue===0) notes.push("Receita zero. Margem não calculável.");
   return {
     revenue, expenses:basis?.expenseCents??null, extra:basis?.extraCostsCents??null, excluded:basis?.excludedCents??null,
     costs, profit, margin, current, partial: current || caveats.length>0, notes,
-    paid:r.available ? r.paidCents : null,
+    received,paid,cash,sales:r.available?r.salesCents:null,
   };
 }
 
 type Position = ReturnType<typeof position>;
 export function combined(items: Position[]) {
   // A missing value in one practice must never imply zero in the network.
-  function sum(key:"costs"|"profit"|"expenses"|"revenue"|"extra"|"excluded"|"paid") {
+  function sum(key:"costs"|"profit"|"expenses"|"revenue"|"extra"|"excluded"|"paid"|"received"|"cash"|"sales") {
     let total=0;
     for (const item of items) {
       const n=item[key];
@@ -86,6 +91,7 @@ export function combined(items: Position[]) {
   return {
     revenue, profit, margin:profit!==null && revenue ? 100*profit/revenue : null,
     expenses:sum("expenses"), extra:sum("extra"), excluded:sum("excluded"), costs:sum("costs"), paid:sum("paid"),
+    received:sum("received"),cash:sum("cash"),sales:sum("sales"),
     current:items.some(i=>i.current), partial:items.some(i=>i.partial), notes:[] as string[],
   };
 }
@@ -131,10 +137,13 @@ export function statement(units:DreUnit[],today:string) {
     positions.push(combined(positions));
     columns.push("Consolidado");
   }
-  const line=(label:string,key:"expenses"|"revenue"|"extra"|"excluded"|"costs"|"profit"|"margin")=>({
+  const line=(label:string,key:"expenses"|"revenue"|"extra"|"excluded"|"costs"|"profit"|"margin"|"received"|"paid"|"cash"|"sales")=>({
     label,key,values:positions.map(p=>p[key]),
   });
-  return {positions,columns,rows,groups:breakdown(rows),lines:[
+  return {positions,columns,rows,groups:breakdown(rows),cashLines:[
+    line("Entradas do Clinicorp","received"),line("Saídas do Clinicorp","paid"),line("Resultado de caixa","cash"),
+    line("Vendas do mês · referência","sales"),
+  ],lines:[
     line("Receita reconhecida","revenue"),line("Despesas da competência","expenses"),
     line("Custos adicionais","extra"),line("Exclusões das despesas","excluded"),
     line("Gastos após ajustes","costs"),line("Resultado líquido","profit"),line("Margem líquida","margin"),
@@ -145,31 +154,37 @@ export function seriesFor(units:DreUnit[],today:string,metric:Metric,limit:numbe
   return units.map(u=>({code:u.code,...practices[u.code],points:u.months.slice(-limit).map(r=>{
     const pos=position(r,today);
     const value=category && metric==="costs" ? (r.available ? r.categories.find(c=>c.category===category)?.cents??0 : null) : pos[metric];
-    return {month:r.month,value,partial:metric==="paid" ? pos.current||r.failed||!r.available : pos.partial};
+    return {month:r.month,value,partial:["paid","received","cash"].includes(metric) ? pos.current||r.failed||!r.available : pos.partial};
   })}));
 }
 
 export function drePdf(data:DreData,units:DreUnit[],limit:number,beta:boolean): FinanceReport {
-  const {columns,rows,positions,groups,lines}=statement(units,data.today);
+  const {columns,rows,positions,groups,lines,cashLines}=statement(units,data.today);
   const sub: string[]=[
-    periodName(data.month)+" · Posição atual por competência · "+dateTime(data.readAt)+" (São Paulo)",
+    periodName(data.month)+" · Posição atual · "+dateTime(data.readAt)+" (São Paulo)",
+    "Caixa = entradas menos saídas. A receita automática inclui somente serviços marcados como executados, pelo valor com desconto.",
     "Gastos = despesas da competência + custos adicionais - exclusões. Margem = resultado / receita reconhecida.",
     "Valores pagos sem competência ficam fora do resultado. Confira as versões salvas em Fechamento mensal.",
   ];
   if(positions.some(p=>p.current)) sub.push("Mês em andamento até "+data.today.split("-").reverse().join("/")+".");
   units.forEach((u,i)=>{
-    sub.push(columns[i]+" · "+(rows[i].closed?"Mês fechado, posição atual":"Mês aberto")+" · "+dateTime(rows[i].checkedAt));
+    sub.push(columns[i]+" · "+(rows[i].closed?"Mês fechado, posição atual":"Mês aberto")+" · "+dateTime(rows[i].checkedAt)+" · "+revenueLabel(rows[i]));
     if(positions[i].notes.length) sub.push(positions[i].notes.join(" "));
   });
-  const matrix=lines.map(line=>[line.label,...line.values.map(line.key==="margin"?ratio:money)]);
+  const matrix=[...cashLines,...lines].map(line=>[line.label,...line.values.map(line.key==="margin"?ratio:money)]);
   const evolution:string[][]=[];
   const monthly=units[0].months.slice(-limit);
   monthly.forEach((r,i)=>{
-    const pos=units.map(u=>position(u.months.slice(-limit)[i],data.today));
+    const reports=units.map(u=>u.months.slice(-limit)[i]);
+    const pos=reports.map(m=>position(m,data.today));
     if(pos.length>1)pos.push(combined(pos));
-    for(const metric of ["costs","profit","margin"] as const) {
-      evolution.push([monthLabel(r.month)+" · "+metricNames[metric],...pos.map(p=>
-        (metric==="margin"?ratio(p[metric]):money(p[metric]))+(p.partial?" *":""))]);
+    for(const metric of ["received","cash","revenue","costs","profit","margin"] as const) {
+      evolution.push([monthLabel(r.month)+" · "+metricNames[metric],...pos.map((p,j)=>{
+        const cashMetric=metric==="received"||metric==="cash";
+        const partial=cashMetric?p.current||p[metric]===null:p.partial;
+        const override=metric==="revenue" && (reports[j]?[reports[j]]:reports).some(m=>m.revenueSource==="manual");
+        return (metric==="margin"?ratio(p[metric]):money(p[metric]))+(partial?" *":"")+(override?" (ajuste)":"");
+      })]);
     }
   });
   return {

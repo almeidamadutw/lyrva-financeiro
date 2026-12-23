@@ -149,9 +149,13 @@ Se o resumo e o fluxo do Clinicorp divergirem sobre as entradas e os lançamento
 
 ### Lucro líquido
 
-A gestão consulta a receita reconhecida, os custos e o lucro ou prejuízo gerencial. O resultado é a receita reconhecida menos as despesas da competência e os custos adicionais, mais os valores excluídos. A margem corresponde ao resultado dividido pela receita, em percentual, quando a receita é positiva.
+O LYVRA soma automaticamente os valores com desconto dos procedimentos marcados como executados no Clinicorp em cada unidade. A gestão já pode ver a receita do mês e os custos sem confirmar um valor. Um procedimento vendido em outubro, executado em novembro e pago em dezembro gera receita em novembro e entrada de caixa em dezembro.
 
-Sem receita informada, o resultado fica **Pendente**. Se a gestão registrar receita zero, o sistema pode calcular prejuízo, mas a margem fica sem valor. O painel indica prévia parcial quando faltam meses do histórico, existem pagamentos sem competência no mês ou houve exclusão de lançamento profissional externo. Compare a cobertura e as despesas antes de [conferir a base do mês](05-fluxos.md#conferir-a-base-do-mês).
+A [receita automática](03-dados-integracoes.md#receita-automática-do-clinicorp) depende das execuções registradas. Se a equipe registrar só parte dos procedimentos, o total também será parcial. A gestão pode substituir a receita de uma unidade e mês em caso de exceção.
+
+O resultado é a receita reconhecida menos as despesas da competência e os custos adicionais, mais os valores excluídos. A margem corresponde ao resultado dividido pela receita, em percentual, quando a receita é positiva.
+
+Sem execuções registradas ou com a leitura incompleta, a receita automática e o resultado ficam **Pendentes** até a regularização ou o ajuste manual. Quando há execuções registradas e o total é zero, o LYVRA calcula o resultado e deixa a margem sem valor. O mesmo vale para um ajuste manual de zero. O painel indica prévia parcial quando faltam meses do histórico, existem pagamentos sem competência no mês ou houve exclusão de lançamento profissional externo. Compare a cobertura e as despesas antes de [conferir a base do mês](05-fluxos.md#conferir-a-base-do-mês).
 
 ## DRE mensal
 
@@ -159,7 +163,7 @@ Na **DRE mensal**, a gestão vê os gastos por competência, a variação percen
 
 ### Demonstração do resultado
 
-A tabela parte da receita reconhecida pela gestão, já descontados cancelamentos e descontos. **Expandir categorias** revela as categorias originais do Clinicorp dentro de cada grupo de despesas. Os nomes sem correspondência ficam em **Outras categorias**. Os grupos organizam a leitura e preservam os valores da origem.
+A tabela usa a mesma receita de **Lucro líquido**, com a origem identificada por unidade. O caixa aparece à parte. As entradas e saídas seguem o dia de movimento e o resultado de caixa é a diferença entre ambas. As vendas do Clinicorp servem de referência. Somar vendas ou recebimentos à receita de serviços duplicaria valores. **Expandir categorias** revela as categorias originais do Clinicorp dentro de cada grupo de despesas. Os nomes sem correspondência ficam em **Outras categorias**. Os grupos organizam a leitura e preservam os valores da origem.
 
 | Indicador | Cálculo |
 | --- | --- |
@@ -174,10 +178,12 @@ Se faltar um valor em uma unidade, o indicador consolidado correspondente fica p
 
 O gráfico mostra até 3, 6 ou 12 meses, terminando na competência escolhida e respeitando o início do histórico em janeiro de 2026. O período inicial é de seis meses. Escolha o indicador conforme a pergunta.
 
+- **Receita por competência** inclui o valor dos serviços registrados ou o total ajustado pela gestão.
+- **Entradas de caixa** e **Resultado de caixa** permitem acompanhar o movimento da unidade mesmo quando faltam registros de execução.
 - **Gastos por competência** inclui os ajustes da gestão quando todas as categorias estão selecionadas. Ao escolher uma categoria, o gráfico mostra apenas os valores dessa categoria antes dos ajustes gerais.
 - **Despesas pagas** segue a saída de caixa e inclui pagamentos sem competência.
 - **Resultado líquido** e **Margem líquida** acompanham a apuração gerencial.
 
 As listras identificam valores parciais. O contorno tracejado indica ausência de dado. A diferença entre unidades é absoluta, em reais ou em pontos percentuais para a margem.
 
-**Baixar PDF** inclui o demonstrativo da competência, os grupos e categorias, os avisos e a evolução de gastos por competência, resultado e margem. O arquivo segue as unidades e a duração selecionadas. O filtro de categoria e a escolha de indicador afetam apenas o gráfico. O asterisco na evolução identifica meses em curso ou com ressalvas.
+**Baixar PDF** inclui os dados de caixa, o demonstrativo da competência, os grupos e categorias e os avisos. A evolução mostra entradas, resultado de caixa, receita por competência, gastos, resultado líquido e margem. A indicação **(ajuste)** identifica uma substituição manual na receita da unidade ou de pelo menos uma unidade no consolidado. O arquivo segue as unidades e a duração selecionadas. O filtro de categoria e a escolha de indicador afetam apenas o gráfico. O asterisco na evolução identifica meses em curso ou com ressalvas.

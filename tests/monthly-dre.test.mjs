@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMonthlyBeta } from "../lib/supabase/monthly-beta.ts";
-import { balances } from "../lib/finance-book.ts";
+import { balances, manualRevenue, revenueLabel } from "../lib/finance-book.ts";
 import { combined, drePdf, dreSchema, position, seriesFor, statement, variation } from "../lib/monthly-dre.ts";
 
 const units = [{id:1,code:"sorocaba"},{id:2,code:"salto_de_pirapora"}];
@@ -124,10 +124,45 @@ test("PDF respeita escopo e indica pendências e simulação",async()=>{
   assert.match(pdf.title,/BETA.*fictícios/);
   assert.match(pdf.subtitle,/4,15 pagos sem competência/);
   assert.equal(pdf.rows.find(row=>row[0]==="Resultado líquido").at(-1),"Pendente");
-  assert.equal(pdf.supplement.rows.length,18);
+  assert.equal(pdf.supplement.rows.length,36);
   const individual=drePdf(data,[data.units[1]],3,false);
   assert.deepEqual(individual.columns,["Indicador","Salto de Pirapora"]);
   assert.doesNotMatch(JSON.stringify(individual),/Sorocaba|BETA|Consolidado/);
-  assert.equal(individual.supplement.rows.length,9);
+  assert.equal(individual.supplement.rows.length,18);
   assert.ok(individual.rows.every(r=>r.length===2));
+});
+
+test("caixa segue as entradas sem depender de baixas clínicas ou ajustes de competência",async()=>{
+  const data=await dataFor();
+  const [a,b]=data.units.map(u=>u.months.at(-1));
+  Object.assign(a,{receivedCents:12000,paidCents:15000,revenueCents:null,automaticRevenueCents:null,
+    procedureCount:0,revenueIssue:"empty",revenueSource:"pending"});
+  Object.assign(b,{receivedCents:18000,paidCents:13000,revenueCents:0,revenueSource:"manual"});
+  const {positions,cashLines}=statement(data.units,today);
+  assert.match(positions[0].notes.join(" "),/Nenhuma execução/);
+  assert.equal(positions[0].profit,null);
+  assert.equal(positions[0].cash,-3000);
+  assert.equal(positions[2].cash,2000);
+  assert.equal(positions[2].profit,null);
+  assert.deepEqual(cashLines.find(c=>c.key==="received").values,[12000,18000,30000]);
+  assert.deepEqual(seriesFor(data.units,today,"cash",3).map(s=>s.points.at(-1).value),[-3000,5000]);
+  assert.deepEqual(seriesFor(data.units,today,"revenue",3).map(s=>s.points.at(-1).value),[null,0]);
+  const pdf=drePdf(data,data.units,3,false);
+  assert.match(pdf.subtitle,/Ajuste manual/);
+  assert.ok(pdf.rows.some(row=>row[0]==="Resultado de caixa"));
+  assert.ok(pdf.supplement.rows.some(row=>row[2].includes("(ajuste)")));
+  a.incomeReview=true;
+  const review=statement(data.units,today).positions;
+  assert.equal(review[0].received,null);
+  assert.equal(review[2].cash,null);
+  assert.equal(review[1].cash,5000);
+});
+
+test("a edição preserva exceções, sem copiar o valor automático para a revisão", async()=>{
+  const b=(await dataFor()).units[0].months.at(-1);
+  assert.match(revenueLabel(b),/Clinicorp/);
+  assert.equal(manualRevenue(b),null);
+  assert.equal(manualRevenue({...b,revenueSource:"manual",revenueCents:0}),0);
+  assert.equal(manualRevenue({revenueCents:3310}),3310);
+  assert.equal(manualRevenue({...b,revenueSource:"pending",revenueCents:null}),null);
 });

@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.113.0";
 import { approvedEstimates, retrySeconds } from "./estimates.mjs";
+import { procedureProduction } from "./production.mjs";
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 const prefixes = { sorocaba: "CLINICORP_SOROCABA", salto_de_pirapora: "CLINICORP_SALTO" };
@@ -57,7 +58,10 @@ Deno.serve(async req => {
       if (res.headers.get("link")?.includes('rel="next"')) throw new Error();
       const payload = await res.text();
       if (payload.length > 12000000) throw new Error();
-      const rows = approvedEstimates(JSON.parse(payload), job);
+      const estimates = JSON.parse(payload);
+      const rows = approvedEstimates(estimates, job).map((row: Record<string, unknown>, index: number) => ({
+        ...row, production: procedureProduction(estimates[index]),
+      }));
       step = "database";
       const result = await commit(rows);
       if (result.error || result.data !== rows.length) {

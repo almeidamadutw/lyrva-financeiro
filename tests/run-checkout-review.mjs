@@ -22,6 +22,8 @@ assert.ok(autoFile, "Migração _checkout_automatic.sql não encontrada");
 const automatic = await readFile(process.env.LYVRA_AUTO_SQL || new URL(autoFile, migrations), "utf8");
 const monthlyFile = (await readdir(migrations)).find(name => name.endsWith("_checkout_monthly_lookup.sql"));
 const monthlyLookup = await readFile(new URL(monthlyFile, migrations), "utf8");
+const productionFile = (await readdir(migrations)).find(name => name.endsWith("_clinicorp_production.sql"));
+const production = await readFile(new URL(productionFile, migrations), "utf8");
 const db = new PGlite();
 const sql = async (expression, values = []) => (await db.query("select " + expression + " as result", values)).rows[0].result;
 const admin = (command = "") => db.exec("reset role; " + command);
@@ -222,7 +224,7 @@ try {
     select u,'900',i::text,current_date+30,1,jsonb_build_object('ReceiverBusinessId',u*100)
       from generate_series(1,2) u cross join generate_series(1,5) i;
   `);
-  const setup = ["begin;", migration, latestApply, priority, report, automatic, monthlyLookup, "commit;"].join("\n");
+  const setup = ["begin;", migration, latestApply, priority, report, automatic, monthlyLookup, production, "commit;"].join("\n");
   for (let i = 0; i < 2; i++) await db.exec(setup);
   const start = await sql("date_trunc('month',now() at time zone 'America/Sao_Paulo')::date::text");
   await checkAutomaticPartials(start);
@@ -233,6 +235,9 @@ try {
     { ...draft, treatment: "93", plan: "103" },
     { ...draft, treatment: "94", plan: "104", patient: "82" },
   ];
+  rows[0].production = [{day:start, id:"990", cents:20000, ignored:"discard"}];
+  rows[1].production = [];
+  rows[2].production = [{day:"2026-02-31",id:"100",cents:5000}];
   const doc = { key: digest("100", "81"), signed: true, at: "2025-02-01T12:00:00Z" };
   await admin(`
     -- One partial checkout, two unpaid future boletos with checkout, and one confirmed posting with no checkout.
@@ -287,6 +292,13 @@ try {
   await invalid(apply(current, [{ ...rows[0], approved: "2001-03-01" }]));
   assert.equal(await apply(current, rows), rows.length);
   await invalid(apply(current, rows));
+  await denied(sql("(select count(*) from private.clinicorp_production)"));
+  await admin();
+  const snapshots=()=>sql("(select jsonb_agg(p.items order by e.plan) from private.clinicorp_production p join private.checkout_estimates e on e.id=p.estimate_id where e.unit_id=1 and e.active)");
+  assert.deepEqual(await snapshots(), [[{day:start,id:"990",cents:20000}],[],null,null]);
+  assert.equal(await sql("(select count(*) from private.clinicorp_production p join private.checkout_estimates e on e.id=p.estimate_id where e.unit_id=2)"),1);
+  await login(1);
+  await denied(sql("(select count(*) from private.clinicorp_production)"));
   await login(1);
   const list = await page();
   assert.equal(list.units.length, 1);
@@ -387,7 +399,10 @@ try {
   // Refresh the same month, preserve review history, remove an estimate no longer approved.
   const repeat = await expire();
   await invalid(apply(repeat, []));
+  rows[0].production=[];
   assert.equal(await apply(repeat, rows.slice(0, 3)), 3);
+  await admin();
+  assert.deepEqual(await snapshots(), [[],[],null]);
   await login(1);
   assert.equal((await page()).total, 2);
   assert.deepEqual(await find("91"), afterDoc);

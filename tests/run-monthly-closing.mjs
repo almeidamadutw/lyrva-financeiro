@@ -474,6 +474,65 @@ try {
   assert.equal((await sorocaba(current)).excludedAccount,true);
   assert.equal((await dre()).units[1].months.at(-1).partialHistory,ready.finance.basis.expected>2);
 
+  // Upgrade over real prior revisions. Approval can be much earlier than execution.
+  await db.exec(`reset role;
+    alter table private.checkout_estimates add column id uuid default gen_random_uuid() primary key,
+      add column unlinked_header text;
+    create table private.clinicorp_production(estimate_id uuid primary key,items jsonb,checked_at timestamptz);
+    insert into private.checkout_estimates(unit_id,approved_on,active,stage,amount_cents,checkout_cents)
+      values(1,prev_month()-1,true,'closed',19000,12000);
+    insert into private.checkout_estimates(unit_id,approved_on,active,unlinked_header)
+      values(1,prev_month(),true,'90');
+    insert into private.checkout_windows values(1,(prev_month()-interval '1 month')::date,now()),(1,month_start(),now()),
+      (2,prev_month(),now()),(2,month_start(),now());
+  `);
+  const autoFile=(await readdir(migrations)).find(name=>name.endsWith("_automatic_revenue.sql"));
+  const autoSQL=await readFile(new URL(autoFile,migrations),"utf8");
+  await db.exec(autoSQL);
+  await db.exec(autoSQL);
+  await login(6);
+  await assert.rejects(db.query("select private.production_summary(1)"),{code:"42501"});
+  assert.equal((await sorocaba()).revenueIssue,"loading");
+  assert.equal((await sorocaba()).revenueSource,"manual");
+  assert.equal((await dre()).units[1].months.at(-1).revenueCents,0);
+  assert.deepEqual((await read()).history[1].report,ready);
+  await setup(`insert into private.clinicorp_production
+    select id,case when unit_id=2 or approved_on<prev_month() or not active then
+      jsonb_build_array(jsonb_build_object('id','123','day',prev_month(),'cents',case when unit_id=2 then 200 else 17001 end))
+      else '[]'::jsonb end,now() from private.checkout_estimates where unlinked_header is null`);
+  const manual=await sorocaba();
+  assert.equal(manual.procedureCount,1);
+  assert.equal(manual.automaticRevenueCents,17001);
+  assert.equal(manual.revenueCents,23000);
+  assert.equal(manual.receivedCents,revised.live.finance.source.inCents);
+  assert.equal((await dre()).units[1].months.at(-1).automaticRevenueCents,200);
+  assert.equal((await dre()).units[1].months.at(-1).revenueCents,0);
+  assert.equal((await sorocaba(current)).revenueIssue,"empty");
+  assert.equal((await sorocaba(current)).revenueCents,null);
+  assert.equal(await basis({revision:2,revenue:null}),true);
+  const restored=await sorocaba();
+  assert.equal(restored.revenueCents,17001);
+  assert.equal(restored.revenueSource,"clinicorp");
+  assert.equal(restored.revenueIssue,null);
+  const liveAuto=(await read()).live;
+  for(const key of ["revenueCents","automaticRevenueCents","procedureCount","revenueSource","revenueIssue"])
+    assert.equal(liveAuto.finance.basis[key],restored[key]);
+  assert.doesNotMatch(JSON.stringify(restored),/estimate_id|items|patient|treatment/);
+  await setup(`update private.clinicorp_production p set items=jsonb_set(items,'{0,cents}','0')
+    from private.checkout_estimates e where e.id=p.estimate_id and e.approved_on<prev_month()`);
+  assert.equal((await sorocaba()).revenueCents,0);
+  await assert.rejects(call("close",6,liveAuto),{code:"40001"});
+  await setup(`update private.clinicorp_production p set items=items||items
+    from private.checkout_estimates e where e.id=p.estimate_id and e.approved_on<prev_month()`);
+  assert.equal((await sorocaba()).revenueIssue,"invalid");
+  assert.equal((await sorocaba()).revenueCents,null);
+  await setup("update private.clinicorp_production set checked_at=now()-interval '3 days'");
+  assert.equal((await sorocaba()).revenueIssue,"stale");
+  await login(4);
+  assert.equal((await read()).live.finance.basis,null);
+  await assert.rejects(dre(),{code:"42501"});
+  await login(6);
+
   // Re-validate the current profile and grants even within the same session.
   await setup(`update public.profiles set role='gestora' where user_id='${actor(6)}';
     insert into public.profile_units values ('${actor(6)}',3)`);

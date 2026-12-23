@@ -10,7 +10,14 @@ const flow = z.object({
   days:z.array(z.object({day:date,inCents:value,outCents:value})),
   expenses:z.array(z.object({day:date,category:z.string(),competence:date.nullable(),cents:value})),
 });
+// Optional for reports saved before automatic revenue was introduced.
+export const productionFields = {
+  revenueSource:z.enum(["clinicorp","manual","pending"]).optional(),
+  automaticRevenueCents:value.nullable().optional(), procedureCount:value.optional(),
+  revenueIssue:z.enum(["loading","invalid","empty","stale"]).nullable().optional(),
+};
 export const basisSchema = z.object({
+  ...productionFields,
   periods:value, expected:value, expenseCents:value, undatedCents:value,
   revision:value, openingCents:z.number().int().nullable(), revenueCents:value.nullable(),
   extraCostsCents:value, excludedCents:value, note:z.string().nullable(),
@@ -23,6 +30,33 @@ export const bookSchema = z.object({
 export type Book = z.infer<typeof bookSchema>;
 export type Basis = z.infer<typeof basisSchema>;
 export type Flow = z.infer<typeof flow>;
+
+type Revenue = Pick<Basis,"revenueSource"|"revenueCents"|"procedureCount"|"revenueIssue">;
+
+export function revenueLabel(b:Revenue) {
+  if (b.revenueSource==="manual") return "Ajuste manual da gestão";
+  if (b.revenueSource==="clinicorp") {
+    const n=b.procedureCount??0;
+    return "Clinicorp · "+n+(n===1?" procedimento executado":" procedimentos executados");
+  }
+  return b.revenueSource==="pending" ? "Receita por competência pendente" : "Base da versão salva";
+}
+
+export function revenueNotice(b:Revenue) {
+  if (!b.revenueIssue) return "";
+  return {
+    loading:"O histórico de procedimentos ainda está sendo carregado.",
+    invalid:"Há dados incompletos ou duplicados nos procedimentos do Clinicorp.",
+    stale:"A sincronização dos procedimentos está desatualizada.",
+    empty:"Nenhuma execução registrada no mês. Confira as baixas dos procedimentos no Clinicorp.",
+  }[b.revenueIssue];
+}
+
+// Only explicit overrides belong in a new review. Saving other fields must
+// never convert an automatically refreshed amount into a fixed monthly value.
+export function manualRevenue(b:Revenue) {
+  return !b.revenueSource || b.revenueSource==="manual" ? b.revenueCents : null;
+}
 
 export function readCents(input:string, negative=false) {
   const s=input.trim().replace(/^R\$\s*/i,"");

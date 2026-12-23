@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import type { Metric } from "@/lib/monthly-dre";
 import { currency, periodName } from "@/lib/monthly-closing";
 
 type Point = { month: string; value: number | null; partial: boolean };
 type Props = {
   series: { code: string; name: string; color: string; points: Point[] }[];
-  metric: "costs" | "paid" | "profit" | "margin";
+  metric: Metric;
   onMonth: (month: string) => void;
 };
 

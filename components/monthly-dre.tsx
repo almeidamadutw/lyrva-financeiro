@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FinanceReportButton } from "@/components/finance-report-button";
 import { DreTrend } from "@/components/dre-trend";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { revenueLabel } from "@/lib/finance-book";
 import { availablePeriods, dateTime, periodName } from "@/lib/monthly-closing";
 import {
   combined, drePdf, dreSchema, metricNames, money, percent, position, practices, ratio,
@@ -30,7 +31,7 @@ export function MonthlyDre({beta,units,initialMonth,openClosing}:Props) {
   const [month,setMonth]=useState(initialMonth && periods.includes(initialMonth)?initialMonth:periods[0]);
   const [scope,setScope]=useState("all");
   const [limit,setLimit]=useState(6);
-  const [metric,setMetric]=useState<Metric>("costs");
+  const [metric,setMetric]=useState<Metric>("received");
   const [category,setCategory]=useState("");
   const [attempt,reload]=useState(0);
   const [data,setData]=useState<DreData>();
@@ -104,6 +105,10 @@ export function MonthlyDre({beta,units,initialMonth,openClosing}:Props) {
           Mês em andamento · até {source.today.split("-").reverse().join("/")}
         </span>}
       </div>
+      {visible.some(u=>u.months.at(-1)?.revenueSource==="clinicorp") &&
+        <p className="rounded-xl bg-[#e8f4ed] px-4 py-3 text-[13px] text-[#265846]">
+          A receita por competência é uma prévia dos serviços marcados como executados no Clinicorp. Se faltarem baixas, o resultado pode ficar abaixo do real.
+        </p>}
       <Highlights units={visible} today={source.today} onReview={toClosing}/>
       <section className={card} aria-label="Evolução mensal">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,12 +131,14 @@ export function MonthlyDre({beta,units,initialMonth,openClosing}:Props) {
         <p className={"mt-3 "+muted}>{metric==="costs" ? chosen ? "Categoria do Clinicorp por competência, antes dos ajustes gerais."
           : "Gastos por competência incluem os ajustes da gestão. Use Despesas pagas para comparar as saídas do caixa."
           : metric==="paid" ? "Pagamentos pela data de saída do caixa, inclusive os que ainda estão sem competência."
-          : "A gestão confirma a receita em Lucro líquido. Meses com divergências ou sem receita confirmada ficam sem resultado."}
+          : metric==="received" ? "Entradas efetivas do Clinicorp, sem previsões. Divergências entre relatórios ficam pendentes."
+          : metric==="cash" ? "Entradas menos saídas no mês, sem incluir o saldo inicial."
+          : "A receita automática soma somente os procedimentos registrados como executados no Clinicorp, já com descontos. Meses sem execução registrada ficam pendentes."}
           {visible[0].months.length<limit && " Histórico disponível desde janeiro de 2026."}</p>
       </section>
       <Statement key={month+active} units={visible} today={source.today}/>
       <p className={muted}>A DRE usa a posição atual, inclusive pagamentos registrados depois do fechamento. Consulte as versões salvas em Fechamento mensal.
-        O PDF inclui o demonstrativo e a evolução de gastos, resultado e margem das unidades selecionadas.</p>
+        O PDF inclui o caixa, a receita por competência, os gastos, o resultado e a margem das unidades selecionadas.</p>
     </>}
   </div>;
 }
@@ -153,33 +160,44 @@ function Highlights({units,today,onReview}:{units:DreUnit[];today:string;onRevie
             {u && <span className="size-2.5 rounded-full" style={{backgroundColor:practices[u.code].color}}/>}{columns[i]}
           </h2>
           <span className={"rounded-full px-2.5 py-1 text-xs font-medium "+(u?"bg-[#edf4ef] text-[#375c4d]":"bg-[#ffffff18] text-[#def5e9]")}>
-            {row?.closed?"Mês fechado":pos.partial?"Parcial":blocked?"A conferir":"Apurado"}
+            {row?.closed?"Mês fechado":pos.partial?"Parcial":blocked?"A conferir":(row?[row]:rows).some(r=>r.revenueSource==="clinicorp")?"Prévia":"Apurado"}
           </span>
         </div>
-        <div className={"mt-4 grid gap-4 "+(units.length===1?"@2xl:grid-cols-2":"")}>
+        <div className={"mt-4 grid gap-4 "+(units.length===1?"@3xl:grid-cols-3 @3xl:gap-6":"")}>
           <div>
+            <p className="text-[13px]">Entradas do Clinicorp</p>
+            <p className="mt-1 font-display text-[clamp(22px,2.4cqw,30px)] font-semibold tracking-tight tabular-nums">{money(pos.received)}</p>
+            <dl className="mt-2 grid gap-1">
+              {([["Saídas",pos.paid],["Resultado de caixa",pos.cash]] as const).map(([name,v])=>
+                <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                  <dt className="text-[13px]">{name}</dt><dd className="font-semibold tabular-nums">{money(v)}</dd>
+                </div>)}
+            </dl>
+          </div>
+          <div className={"border-t pt-3 "+(units.length===1?"@3xl:border-l @3xl:border-t-0 @3xl:pt-0 @3xl:pl-6 ":"")+(u?"border-[#e4ebe6]":"border-white/20")}>
             <p className="text-[13px]">Gastos por competência</p>
             <p className="mt-1 font-display text-[clamp(22px,2.4cqw,30px)] font-semibold tracking-tight tabular-nums">{money(pos.costs)}</p>
             <p className={"mt-1 text-[13px] "+(u?"text-[#536e62]":"text-[#bce6d3]")}>
               {delta===null?"Sem variação comparável":(delta>0?"+":"")+percent(delta)+" vs. mês anterior"+(partial?" · parcial":"")}
             </p>
           </div>
-          <dl className={"grid content-center gap-2 border-t pt-3 "+(u?"border-[#e4ebe6]":"border-white/20")}>
-            {[["Receita",money(pos.revenue)],["Resultado líquido",money(pos.profit)],["Margem líquida",ratio(pos.margin)]].map(([label,value])=>
+          <dl className={"grid content-center gap-2 border-t pt-3 "+(units.length===1?"@3xl:border-l @3xl:border-t-0 @3xl:pt-0 @3xl:pl-6 ":"")+(u?"border-[#e4ebe6]":"border-white/20")}>
+            {[["Receita por competência",money(pos.revenue)],["Resultado líquido",money(pos.profit)],["Margem líquida",ratio(pos.margin)]].map(([label,value])=>
               <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                <dt className="text-[13px]">{label}</dt><dd className={"font-semibold tabular-nums "+(pos.profit!==null&&pos.profit<0&&label!=="Receita"?(u?"text-[#a83d26]":"text-[#ffc4b0]"):"")}>{value}</dd>
+                <dt className="text-[13px]">{label}</dt><dd className={"font-semibold tabular-nums "+(pos.profit!==null&&pos.profit<0&&label!=="Receita por competência"?(u?"text-[#a83d26]":"text-[#ffc4b0]"):"")}>{value}</dd>
               </div>)}
           </dl>
         </div>
         {u ? <>
+          <p className="mt-3 text-[13px] font-medium text-[#356650]">{revenueLabel(row)}</p>
           {pos.notes.length>0 && <p className="mt-3 rounded-xl bg-[#fff6e3] px-3 py-2 text-[13px] leading-relaxed text-[#704811]">{pos.notes.join(" ")}</p>}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
             <button className="inline-flex items-center gap-1 font-semibold text-[#106348] underline underline-offset-4" onClick={()=>onReview(u)}
-              aria-label={"Abrir fechamento de "+columns[i]}>{row.closed||!row.available||row.failed?"Ver fechamento":"Conferir receita e ajustes"}<ArrowUpRight className="size-4"/></button>
+              aria-label={"Abrir fechamento de "+columns[i]}>{row.closed||!row.available||row.failed?"Ver fechamento":"Ver receita e ajustes"}<ArrowUpRight className="size-4"/></button>
             <span className="text-xs text-[#536e62]" title="Última consulta ao Clinicorp">{dateTime(row.checkedAt)}</span>
           </div>
         </> : <p className="mt-4 text-[13px] leading-relaxed text-[#d2ebdf]">
-          {blocked?"O resultado consolidado depende da apuração das duas unidades.":"A margem usa o resultado total dividido pela receita total."}
+          {blocked?"A receita por competência e o resultado líquido dependem dos registros das duas unidades.":"A margem usa o resultado total dividido pela receita total."}
           {pos.partial && " Os gastos incluem valores parciais."}
         </p>}
       </section>;
@@ -188,7 +206,7 @@ function Highlights({units,today,onReview}:{units:DreUnit[];today:string;onRevie
 }
 
 function Statement({units,today}:{units:DreUnit[];today:string}) {
-  const {columns,lines,groups,positions}=statement(units,today);
+  const {columns,lines,cashLines,groups,positions}=statement(units,today);
   const [expanded,setExpanded]=useState<string[]>([]);
   const multiple=columns.length>1;
   const layout=multiple?"@max-2xl:grid @max-2xl:grid-cols-3 @max-2xl:gap-1 @max-2xl:py-3":"";
@@ -207,7 +225,7 @@ function Statement({units,today}:{units:DreUnit[];today:string}) {
         onClick={()=>setExpanded(expanded.length===groups.length?[]:groups.map(g=>g.label))}>
         {expanded.length===groups.length?"Recolher categorias":"Expandir categorias"}</button>}
     </div>
-    <p className={"mt-2 "+muted}>A gestão informa a receita após descontar cancelamentos e abatimentos. Os grupos abaixo detalham as despesas antes dos ajustes.</p>
+    <p className={"mt-2 "+muted}>O caixa usa entradas e saídas do mês. A receita por competência soma os serviços marcados como executados no Clinicorp, com desconto. Vendas e recebimentos ficam separados dessa soma.</p>
     {positions.some(p=>p.partial) && <p className="mt-1 text-[13px] text-[#805522]">Prévia parcial. Confira os avisos por unidade antes de usar o resultado.</p>}
     <table className={"mt-3 w-full text-left "+(multiple?"@max-2xl:block":"")}>
       <thead className={multiple?"@max-2xl:hidden":""}><tr className="bg-[#123d32] text-white">
@@ -215,6 +233,10 @@ function Statement({units,today}:{units:DreUnit[];today:string}) {
         {columns.map(c=><th key={c} className="px-3 py-3 text-right font-medium last:rounded-r-xl">{c}</th>)}
       </tr></thead>
       <tbody className={multiple?"@max-2xl:block":""}>
+        {cashLines.map(renderLine)}
+        <tr className={"bg-[#f5f7f4] text-[#436558] "+(multiple?"@max-2xl:block":"")}>
+          <th colSpan={1+columns.length} className="px-3 py-2 text-[13px] font-semibold">Por competência</th>
+        </tr>
         {lines.map(renderLine)}
       </tbody>
     </table>
@@ -222,7 +244,7 @@ function Statement({units,today}:{units:DreUnit[];today:string}) {
   </section>;
 
   function renderLine(line:(typeof lines)[number]) {
-    const strong=["costs","profit","margin"].includes(line.key);
+    const strong=["costs","profit","margin","cash"].includes(line.key);
     return <Fragment key={line.key}>
       <tr className={layout+" border-b border-[#e2ece5] "+(strong?"bg-[#eaf4ee] font-semibold":"font-medium")}>
         <th scope="row" className="col-span-3 px-1 py-2 font-[inherit] @2xl:px-3">{line.label}</th>
