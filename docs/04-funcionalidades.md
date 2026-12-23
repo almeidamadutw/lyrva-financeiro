@@ -123,3 +123,12 @@ Na tabela de pendências, posicione o ponteiro em **Com divergência**, navegue 
 ## Modo beta
 
 No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica a simulação. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos de Sorocaba e Salto são fictícios. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.
+
+## Fechamento mensal
+
+Acesse **Fechamento mensal** pelo menu do LYVRA. Escolha uma unidade e a competência. Se o filtro global estiver em todas, a tela destaca a primeira unidade disponível. Os botões com setas mudam o mês.
+
+- O destaque separa recebimentos brutos, confirmações sem recebimento e itens a conferir. A cobertura informa dias de lançamento consultados no Clinicorp.
+- Os seis cartões detalham cobrança, renegociações, notas de boletos, checkouts, distratos e diárias. Veja [as datas de cada indicador](03-dados-integracoes.md#competência-do-fechamento).
+- **Atualizar** refaz a leitura. **Baixar PDF** exporta o resultado selecionado e identifica prévia, versão ou simulação. O PDF omite observações internas.
+- Depois de fechar, a tela exibe a versão salva. Use **Versão do relatório** para consultar a posição atual ou outra versão. Um aviso indica diferenças nas cifras e nos demais indicadores. O histórico informa quem fechou ou reabriu e quando.

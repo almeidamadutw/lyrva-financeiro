@@ -1,3 +1,4 @@
+import { createMonthlyBeta } from "./monthly-beta.ts";
 import type { CollectionPortfolioRow } from "./database.types";
 import type { Termination } from "../patient-terminations";
 import type { AgreementChange, Renegotiation } from "../renegotiations";
@@ -16,6 +17,7 @@ const unavailable = () => Response.json({ message: "Operação indisponível no 
 export function createBetaFetch(): typeof fetch {
   const today = localDay();
   const stamp = new Date().toISOString();
+  const monthlyClosing = createMonthlyBeta(stamp);
   const tasks = units.map(u => ({
     id: u.id, unit_id: u.id, patient_id: u.id, installment_id: u.id, kind: "payment_reminder",
     title: "Conferir boleto de teste", description: u.name, due_at: today + "T09:00:00-03:00",
@@ -93,6 +95,7 @@ export function createBetaFetch(): typeof fetch {
     }
 
     switch (name) {
+      case "monthly_closing": return monthlyClosing(args, selected.length === 1 ? selected[0] : undefined, localDay());
       case "get_professional_pay_units": return Response.json(units);
       case "get_pending_professional_pay_approvals":
         return Response.json(attendance.filter(r => inUnit(r) && r.status === "validated" && !r.approved_at)

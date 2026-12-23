@@ -134,3 +134,23 @@ Para conciliar uma linha do relatório sem tratamento, o sistema exige cabeçalh
 A [migração de métricas](../supabase/migrations/20261223142141_lyvra_hub_team_metrics.sql) adiciona a consulta `hub_team_metrics`. O servidor do Hub usa a credencial do diretório de LYVRA, a lista de pessoas e as unidades permitidas. Cada retorno contém data de São Paulo, identificador nativo da pessoa, unidade, tipo de ação, quantidade e horário da última ocorrência. O intervalo inclui a data inicial e exclui a final, com limite de 31 dias por chamada. Valores, pacientes, textos, anexos e telefones ficam fora do resultado.
 
 A consulta inclui os registros com autoria disponível de cobrança, AR, protestos, acordos, conferências de checkout, distratos, envios de notas, aprovação de pagador, diárias, cadastro manual e pedidos de baixa. Uma renegociação com vários boletos conta pelo fechamento do acordo. Interações automáticas e cópias de contatos no histórico de acordos ficam de fora. O registro de conclusão de tarefa começa na instalação desta versão. O banco guarda a primeira conclusão manual de cada tarefa pelo painel, com a pessoa autenticada. O responsável pela fila pode ser outra pessoa.
+
+## Competência do fechamento
+
+A [consulta mensal](../supabase/migrations/20261223162201_monthly_closing.sql) usa uma unidade e meses desde janeiro de 2026, início do histórico de acordos. O período vai do primeiro dia até o início do mês seguinte, exclusive. O corte de calendário segue São Paulo. O aplicativo recebe totais e contagens, com valores monetários em centavos.
+
+| Bloco | Data e regra |
+| --- | --- |
+| Recebimentos | Uma vez por pagamento do Clinicorp, na data local de recebimento ou, se ausente, na confirmação. Veja [critérios e limites](clinicorp-financial-recovery.md#recebimentos-do-fechamento). |
+| Cobrança | Boletos vencidos no mês e ainda abertos quando consultados. A regra das carteiras verifica origem, unidade, paciente, parcela, valor e vencimento. Itens sem confirmação ficam fora da soma. |
+| Renegociações | Acordos fechados por data do acordo. Soma dos valores acordados, independente das baixas. |
+| Notas fiscais | Boletos pagos com a data da fila fiscal, priorizando confirmação. A agregação ocorre antes da paginação. Enviadas integram as emitidas. As pendentes de conferência ficam separadas das sem emissão. |
+| Checkouts | Orçamentos ativos do mês de aprovação em aberto ou em revisão. Diferença entre orçamento e lançamentos, inclusive futuros. A janela da unidade informa a última conferência. |
+| Distratos | Mês do cancelamento. Somente parcelas em aberto para os saldos a receber e a devolver. |
+| Diárias | Mês trabalhado. Diárias validadas aguardando aprovação entram no montante a pagar. Canceladas ficam de fora. |
+
+A tabela privada `monthly_closing_events` contém autor, data, ação, justificativa e revisão. Cada fechamento guarda o resumo calculado. A reabertura acrescenta um evento. As leituras reaplicam as permissões atuais inclusive às versões anteriores.
+
+### Consulta de checkouts no fechamento
+
+A sincronização automática continua recalculando todos os orçamentos do período e aqueles com pagamentos alterados. A [consulta de totais](../supabase/migrations/20261223162915_checkout_monthly_lookup.sql) separa a busca por tratamento da busca por cabeçalho avulso. O [índice parcial](../supabase/migrations/20261223162747_checkout_treatment_online.sql) atende à primeira busca. Regras de identificação, filtros de unidade, conciliação, decisões manuais e confirmação da janela permanecem as mesmas.

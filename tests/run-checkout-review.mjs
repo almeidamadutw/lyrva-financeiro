@@ -20,6 +20,8 @@ const autoFile = process.env.LYVRA_AUTO_SQL ??
   (await readdir(migrations)).find(name => name.endsWith("_checkout_automatic.sql"));
 assert.ok(autoFile, "Migração _checkout_automatic.sql não encontrada");
 const automatic = await readFile(process.env.LYVRA_AUTO_SQL || new URL(autoFile, migrations), "utf8");
+const monthlyFile = (await readdir(migrations)).find(name => name.endsWith("_checkout_monthly_lookup.sql"));
+const monthlyLookup = await readFile(new URL(monthlyFile, migrations), "utf8");
 const db = new PGlite();
 const sql = async (expression, values = []) => (await db.query("select " + expression + " as result", values)).rows[0].result;
 const admin = (command = "") => db.exec("reset role; " + command);
@@ -220,7 +222,7 @@ try {
     select u,'900',i::text,current_date+30,1,jsonb_build_object('ReceiverBusinessId',u*100)
       from generate_series(1,2) u cross join generate_series(1,5) i;
   `);
-  const setup = ["begin;", migration, latestApply, priority, report, automatic, "commit;"].join("\n");
+  const setup = ["begin;", migration, latestApply, priority, report, automatic, monthlyLookup, "commit;"].join("\n");
   for (let i = 0; i < 2; i++) await db.exec(setup);
   const start = await sql("date_trunc('month',now() at time zone 'America/Sao_Paulo')::date::text");
   await checkAutomaticPartials(start);

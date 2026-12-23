@@ -62,3 +62,9 @@ A conferência final em dois lotes recentes comparou 122 boletos: 79 de Sorocaba
 ## Entrada de Vendas
 
 Depois da importação, o AVERA pode [conciliar pagamentos](entrada-de-vendas.md#conciliação-com-o-clinicorp) consultando o espelho financeiro local. Essa etapa preserva o agendamento das consultas ao Clinicorp. A leitura não cria boletos, notas nem lembretes.
+
+## Recebimentos do fechamento
+
+- A [consulta](../supabase/migrations/20261223162201_monthly_closing.sql) usa o [índice de data local](../supabase/migrations/20261223162049_monthly_receipt_index.sql). A origem é o espelho do Clinicorp por unidade e identificador do pagamento. Lançamentos e parcelas do LYVRA servem para detectar conflitos, sem nova soma.
+- Entram recebimentos presentes, positivos, recebidos e confirmados, com estado externo compatível. Cancelamentos explícitos ficam fora. Conflitos de valor, registros recebidos sem confirmação ou indícios de estorno vão para conferência. Os confirmados sem recebimento formam outro indicador, por data de confirmação. Ausência das duas datas válidas impede alocar o pagamento ao mês.
+- A cobertura mede os dias de **criação** dos lançamentos consultados com sucesso. Recebimentos podem pertencer a lançamentos criados em outras datas. Confira o extrato da unidade antes de registrar a versão. O total é bruto e não representa lucro, saldo bancário ou quitação da carteira.

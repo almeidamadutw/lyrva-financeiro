@@ -123,3 +123,11 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 2. Use apenas exemplos fictícios. Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página.
 3. Selecione **Sair do beta** para voltar ao papel e às unidades do cadastro original. Recarregar a página também apaga os exemplos editados.
 4. Para consultar a atividade da equipe, abra **Métricas** no Hub e filtre por LYVRA. Os testes beta ficam fora dos totais.
+
+## Conferir e fechar o mês
+
+1. Entre pelo Hub, abra **LYVRA → Fechamento mensal** e selecione Sorocaba ou Salto de Pirapora. Confira o mês. O mês atual permite consultar e baixar a prévia.
+2. Compare os recebimentos com o extrato da mesma unidade e período no Clinicorp. Verifique a cobertura e os avisos. Em caso de dúvida sobre uma pendência, consulte a aba correspondente. Atualize a prévia depois de regularizar a origem.
+3. Após a virada do mês, a gestão pode usar **Fechar mês**. Confira o valor recebido e as pendências, marque a confirmação e registre uma observação opcional, sem dados de pacientes. Confirme o fechamento.
+4. Em caso de correção, selecione o fechamento vigente e use **Reabrir mês**. Registre o motivo. Faça os ajustes na origem, confira a posição atual e feche uma nova versão. A anterior fica disponível no histórico.
+5. Para testar, use **Modo beta**, escolha um mês anterior e repita o fluxo com os exemplos fictícios. A simulação tem dados próprios e reinicia ao recarregar a página.

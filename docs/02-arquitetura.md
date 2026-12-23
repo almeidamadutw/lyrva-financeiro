@@ -71,3 +71,9 @@ O [menu](../components/lyvra-app.tsx) carrega a [lista](../components/checkout-r
 ## Métricas e beta do suporte
 
 O servidor do Hub consulta [agregados diários](03-dados-integracoes.md#ações-da-equipe) por unidade e pessoa. Cada histórico permanece no LYVRA. A [ponte de autenticação](../supabase/functions/lyvra-hub-native/index.ts) confirma o vínculo nativo e propaga a condição de suporte validada na Central. Para uma [solicitação beta](../app/api/hub/session/route.ts), a resposta ao navegador contém apenas a confirmação de acesso. O [cliente local](../lib/supabase/support-beta.ts) opera na memória da página e responde sem rede.
+
+## Fechamento mensal
+
+O menu carrega [MonthlyClosing](../components/monthly-closing.tsx) sob demanda. A troca de competência ou unidade descarta a tela anterior e cancela sua consulta. O [contrato do relatório](../lib/monthly-closing.ts) verifica a resposta e prepara o PDF localmente. O [beta](../lib/supabase/monthly-beta.ts) usa uma instância em memória, separada das demais simulações e sem acesso à produção.
+
+A [RPC mensal](../supabase/migrations/20261223162201_monthly_closing.sql) usa as unidades disponíveis ao Financeiro. A função pública executa com os privilégios do chamador e a privada valida sessão, escopo e ação. Uma instrução obtém os três agregados internos numa mesma leitura. A gravação serializa operações por unidade e mês, confere a revisão e recalcula os totais. As datas técnicas das últimas sincronizações podem avançar sem invalidar uma conferência com os mesmos números. O servidor salva somente a versão calculada no banco.
