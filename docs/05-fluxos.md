@@ -105,3 +105,13 @@ O CRC acompanha as vendas e registra alterações no **AVERA → Entrada Program
 1. Em **Resumo**, abra o motivo da divergência pelo aviso ou pelo menu de detalhes. Confira no Clinicorp antes de tentar emitir outra nota.
 2. Em **Tarefas**, selecione a unidade, consulte os prazos e conclua a tarefa depois da execução. Para aprovar um pagador, use **Lembretes de boleto**.
 3. Em **Pacientes**, busque o nome e confira a unidade antes de solicitar a baixa. Após a solicitação, use **Baixa solicitada** até a confirmação no Clinicorp.
+
+## Conferir checkouts
+
+1. Em **LYVRA → Checkouts**, escolha a unidade. Confira a cobertura do histórico. **Atualizar lista** relê os dados já sincronizados.
+2. Em **Para conferir**, compare cada orçamento com o relatório **Pagamentos parciais** do Clinicorp. A diferença pode decorrer de um boleto por gerar, de um lançamento incompleto ou de uma atualização ainda em curso. O valor do checkout inclui também boletos já gerados que vencerão no futuro.
+3. Selecione **Conferir** para ler a observação do próprio orçamento. A assinatura na ficha do NEZVA é uma referência para aquele paciente na unidade. Confira se o contrato de prestação de serviço assinado corresponde ao orçamento. A nota promissória é outro documento.
+4. Escolha a situação do contrato e clique em **Salvar no LYVRA**. Se o documento ainda não foi conferido, mantenha **A conferir**.
+5. Confirme a situação do checkout no Clinicorp. Registre **Em aberto** ou **Concluído** na ficha e salve. Para corrigir, reabra a ficha na lista correspondente e altere a opção. Um aviso de alteração simultânea exige nova conferência.
+
+Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas após a atualização das fontes. As ações da tela registram a conferência interna. A confirmação financeira e a geração de boletos continuam no Clinicorp.

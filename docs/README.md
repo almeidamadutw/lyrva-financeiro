@@ -19,6 +19,7 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 - Para os sistemas do CEO Club, um status de divergência deve explicar o motivo registrado ao passar o mouse, focar com teclado ou tocar. Se faltar a justificativa, indique o que conferir sem presumir a causa.
 
 ## Documentos especializados preservados
+- [Checkouts](05-fluxos.md#conferir-checkouts) explica como localizar uma pendência, ler a observação e conferir a assinatura do contrato de prestação de serviço.
 - Consulte [qual carteira abrir](04-funcionalidades.md#régua-de-cobrança), [como registrar carta de AR e protesto](renegociacoes.md#carta-de-ar-e-protesto) e [como validar a separação das carteiras](07-operacao-testes.md#carteiras-de-cobrança-e-renegociação).
 - [Renegociações](renegociacoes.md) explica o registro de acordos, a conferência do histórico desde janeiro de 2026 e a leitura dos indicadores.
 - [Conferência financeira Clinicorp](clinicorp-financial-recovery.md): detalhes do processamento de histórico, identidade, limites e reconciliação.

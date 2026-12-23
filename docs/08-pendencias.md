@@ -47,3 +47,8 @@ A [consulta de correspondências](entrada-de-vendas.md#conciliação-com-o-clini
 ## Acompanhamento dos lembretes
 
 Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decisão real da equipe, acompanhar o histórico do boleto aprovado. [O teste de aprovação](07-operacao-testes.md#validar-a-aprovação-por-boleto) usa dados fictícios.
+
+## Checkouts
+
+- Comparar uma exportação de **Pagamentos parciais** do Clinicorp com o mesmo período e unidade na lista **Para conferir**. Verificar descontos, substituições, recebimentos sem vínculo e orçamentos sem boleto. A API consultada não entrega o mesmo marcador de situação do relatório. Manter a confirmação de **Em aberto** pela equipe enquanto essa equivalência estiver pendente.
+- Acompanhar a carga histórica pelo menor mês em cada unidade. Verificar o primeiro retorno de uma marcação real de contrato na ficha do NEZVA, sem cadastrar documentos fictícios em produção.
