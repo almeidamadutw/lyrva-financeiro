@@ -16,6 +16,7 @@ import {
   Handshake,
   Bell,
   Building2,
+  CalendarCheck2,
   CalendarDays,
   ClipboardCheck,
   Check,
@@ -97,6 +98,7 @@ import { betaSubject, openSupportBeta, configureHubAccess, getHubBrowserSession,
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
+const MonthlyClosing = dynamic(() => import("@/components/monthly-closing").then(module => module.MonthlyClosing), { loading: loadingView });
 const CheckoutReview = dynamic(() => import("@/components/checkout-review").then(module => module.CheckoutReview), { loading: loadingView });
 const PatientsView = dynamic(() => import("@/components/patient-directory").then(module => module.PatientsView), { loading: loadingView });
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
@@ -119,7 +121,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -194,6 +196,7 @@ type InvoiceObligation = {
 
 const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?: string }[] = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
+  { id: "closing", label: "Fechamento mensal", icon: CalendarCheck2 },
   { id: "approvals", label: "Aprovações", icon: ShieldCheck },
   { id: "reminders", label: "Lembretes de boleto", icon: Bell },
   { id: "checkouts", label: "Checkouts", icon: ListChecks },
@@ -208,6 +211,7 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
 
 const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   dashboard: { eyebrow: "Confira primeiro o que precisa de ação", title: "Visão geral" },
+  closing: { eyebrow: "Conferência por unidade e competência", title: "Fechamento mensal" },
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
   journey: { eyebrow: "Consulte os prazos e responsáveis", title: "Visão geral" },
   reminders: { eyebrow: "Revise a lista antes de autorizar qualquer envio", title: "Lembretes de boleto" },
@@ -242,7 +246,7 @@ const allowedViewsFor = (user: UserAccount) => {
   if (user.beta) return new Set<View>([...navItems.map(item => item.id), "journey"]);
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
   if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals");
-  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts");
+  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts", "closing");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
 
@@ -733,7 +737,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
           </div>
           <div className="flex items-center gap-2">
             {canTest && enterBeta}
-            {currentUser.operationalArea !== "support" && view !== "professionalPay" && unitFilter}
+            {currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "closing" && unitFilter}
             {currentUser.operationalArea !== "support" && <FinancialNotifications userId={currentUser.id} unit={unit} onOpenJourney={openFinancialJourney} onOpenCollections={openCollections} />}
           </div>
         </header>
@@ -750,7 +754,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         )}
         <main className="lyvra-page min-h-[calc(100svh-4.5rem)] bg-[#f7f8f4]">
           <div className="lyvra-page-inner">
-            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && <ClinicorpSyncStatus unit={unit} />}
+            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && view !== "closing" && <ClinicorpSyncStatus unit={unit} />}
             {inOverview && allowedViews.has("dashboard") && (
               <Tabs value={view} onValueChange={value => setView(value === "journey" ? "journey" : "dashboard")} className="gap-4">
                 <TabsList aria-label="Visão geral do financeiro" className="h-10 rounded-xl">
@@ -776,6 +780,8 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                 canRegister={isExecutive || currentUser.role === "gestora" || currentUser.operationalArea === "financeiro"}
               />
             )}
+            {view === "closing" && allowedViews.has("closing") && <MonthlyClosing key={currentUser.id} units={currentUser.units}
+              selectedUnit={unit} selectUnit={setSelectedUnit} beta={Boolean(currentUser.beta)} />}
             {view === "checkouts" && allowedViews.has("checkouts") && <CheckoutReview key={currentUser.id + unit} unit={unit} />}
             {view === "terminations" && allowedViews.has("terminations") && <PatientTerminations key={currentUser.id + unit} unit={unit} />}
             {view === "collections" && allowedViews.has("collections") && <CollectionsJourney key={currentUser.id + unit} unit={unit} portfolio="one" onAgreements={() => { setRenegotiationTab("agreements"); setView("renegotiations"); }} />}

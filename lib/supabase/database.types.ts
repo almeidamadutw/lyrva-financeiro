@@ -2097,6 +2097,17 @@ export type Database = {
         Args: { p_case_id: number }
         Returns: Json
       }
+      monthly_closing: {
+        Args: {
+          p_unit_code: string
+          p_month: string
+          p_action?: "read" | "close" | "reopen"
+          p_revision?: number
+          p_preview?: Json
+          p_note?: string
+        }
+        Returns: Json
+      }
       get_checkout_review: {
         Args: { p_unit_code: string | null; p_offset: number }
         Returns: Json

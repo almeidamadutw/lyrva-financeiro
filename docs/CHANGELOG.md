@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-23 — Fechamento mensal por unidade
+
+- O [painel mensal](../components/monthly-closing.tsx) reúne recebimentos, cobrança, renegociações, notas de boletos, checkouts, distratos e diárias. A [RPC](../supabase/migrations/20261223162201_monthly_closing.sql) permite à gestão fechar e reabrir versões com histórico. O [beta](../lib/supabase/monthly-beta.ts) usa dados fictícios. O [PDF](../lib/monthly-closing.ts) distingue prévia e versão.
+- Aplicados os índices e as funções do [roteiro de operação](07-operacao-testes.md#validar-o-fechamento-mensal). A [otimização dos checkouts](../supabase/migrations/20261223162915_checkout_monthly_lookup.sql) manteve os mesmos resultados em 618 orçamentos comparados. A sincronização automática voltou a concluir a janela de dezembro em Salto. Conferidos o bloqueio da RPC sem identidade, os privilégios e a ausência de fechamentos de teste em produção.
+- Passaram os 142 testes Node, os testes de PostgreSQL isolado de [fechamento](../tests/run-monthly-closing.mjs) e [checkouts](../tests/run-checkout-review.mjs), o TypeScript e as compilações Vinext e Next.js. ESLint sem erros, com quatro avisos anteriores no painel. Chromium com sessão simulada de suporte validou troca de unidade, bloqueio do mês corrente, confirmação, reabertura, segunda versão, consulta à anterior, PDF e visualização a 390 e 1320 px. A homologação com a equipe está nas [pendências](08-pendencias.md#fechamento-mensal).
+
 ## 2026-12-23 — Métricas no Hub e modo beta do suporte
 
 - Apliquei a [migração de ações da equipe](../supabase/migrations/20261223142141_lyvra_hub_team_metrics.sql) e confirmei a recusa da credencial inválida e a restrição de acesso direto às tarefas. Os históricos existentes alimentam as contagens. A autoria da conclusão manual de tarefas passa a ser registrada a partir desta alteração.

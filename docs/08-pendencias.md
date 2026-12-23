@@ -58,3 +58,8 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 
 - Homologar a navegação com uma sessão real de suporte no Hub e conferir a primeira conclusão manual de tarefa. A ausência de autoria anterior limita os totais históricos.
 - O beta simula as telas e ações locais. Integrações externas, validações de produção, leitura posterior de anexos e parte das alterações de acordos continuam fora da simulação.
+
+## Fechamento mensal
+
+- A [conferência geral](04-funcionalidades.md#fechamento-mensal) está implementada. Homologar com sessão da equipe, comparando os recebimentos de cada unidade com o extrato da mesma competência antes de confirmar o primeiro fechamento real.
+- A carteira mostra a posição na data da consulta. O banco preserva as versões que a gestão fechar. Não há reconstrução retroativa dos saldos do último dia de cada mês. A baixa em lote de diárias permanece separada.

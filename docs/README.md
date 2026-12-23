@@ -15,6 +15,8 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 
 ## Navegação e avisos
 
+- [Fechamento mensal](04-funcionalidades.md#fechamento-mensal) reúne os [critérios por área](03-dados-integracoes.md#competência-do-fechamento), o [passo a passo](05-fluxos.md#conferir-e-fechar-o-mês), as [permissões](06-regras-permissoes.md#fechamento-por-unidade) e a [validação operacional](07-operacao-testes.md#validar-o-fechamento-mensal).
+
 - [Modo beta](04-funcionalidades.md#modo-beta) e [registro das ações da equipe](03-dados-integracoes.md#ações-da-equipe). Veja [como testar pelo Hub](05-fluxos.md#testar-com-a-conta-de-suporte).
 
 - [Entrada pelo Hub](07-operacao-testes.md#abertura-do-painel-pelo-ceo-club-hub). Os favoritos operacionais abrem o aplicativo dentro da área de trabalho.

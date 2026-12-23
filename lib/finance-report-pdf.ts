@@ -6,9 +6,10 @@ export type FinanceReport = {
   columns: string[];
   rows: string[][];
   filename: string;
+  summary?: boolean;
 };
 
-export async function downloadFinanceReport({ title, subtitle, columns, rows, filename }: FinanceReport) {
+export async function downloadFinanceReport({ title, subtitle, columns, rows, filename, summary = false }: FinanceReport) {
   if (!columns.length || rows.some(row => row.length !== columns.length)) {
     throw new Error("Confira as colunas e as linhas do relatório.");
   }
@@ -20,7 +21,7 @@ export async function downloadFinanceReport({ title, subtitle, columns, rows, fi
   const supported = new Set(body.getCharacterSet());
   const [short, long] = PageSizes.A4;
   const [width, height] = columns.length >= 5 ? [long, short] : [short, long];
-  const margin = 32, bottom = 44, cellPad = 5, lineHeight = 13, fontSize = 9.5;
+  const margin = 32, bottom = 44, cellPad = summary ? 3 : 5, lineHeight = summary ? 12 : 13, fontSize = 9.5;
   const contentWidth = width - 2 * margin;
   const ink = rgb(0.08, 0.17, 0.14), muted = rgb(0.29, 0.33, 0.39);
   const rule = rgb(0.79, 0.81, 0.84), headerFill = rgb(0.89, 0.96, 0.92);
@@ -111,7 +112,7 @@ export async function downloadFinanceReport({ title, subtitle, columns, rows, fi
   heading("LYVRA  /  FINANCEIRO", bold, 10);
   heading(title, bold, 17);
   if (subtitle) heading(subtitle, body, 10);
-  heading(`${rows.length.toLocaleString("pt-BR")} ${rows.length === 1 ? "registro" : "registros"}`, bold, 10);
+  if (!summary) heading(`${rows.length.toLocaleString("pt-BR")} ${rows.length === 1 ? "registro" : "registros"}`, bold, 10);
   y -= 7;
   if (y - bandHeight - 2 * cellPad - lineHeight < bottom) newPage();
   cells(headers, 0, headerLines, true);

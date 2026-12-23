@@ -16,3 +16,7 @@ Acompanhar obrigações financeiras das unidades Sorocaba e Salto de Pirapora, i
 
 ## Fonte de verdade
 Código da UI em `components/`, lógica de domínio em `lib/`, worker/Edge Functions em `supabase/functions/`, migrações em `supabase/migrations/`, testes em `tests/`.
+
+## Fechamento mensal
+
+O [fechamento por unidade](04-funcionalidades.md#fechamento-mensal) consolida a conferência do mês pelo Financeiro. A gestão registra versões que podem ser revistas sem alterar o histórico nem movimentar o caixa.

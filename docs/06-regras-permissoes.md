@@ -96,3 +96,15 @@ Uma diferença de valor isolada não basta para abrir o caso. Além da [classifi
 A autorização do beta depende de `user.isSupport` verdadeiro no Hub e da correspondência com a sessão nativa. A aplicação faz uma nova validação ao entrar e a cada minuto durante o teste. A URL, o nome e o papel local isolado não concedem acesso. A simulação não altera concessões, não recebe o token financeiro e não envia arquivos, mensagens ou solicitações de baixa ao Clinicorp.
 
 O Hub autoriza cada consulta da equipe. O banco do LYVRA exige a credencial do conector mesmo com chave pública, valida a unidade e o vínculo ativo de cada pessoa e exclui o papel nativo de suporte. O Hub também exclui contas de suporte com outro papel nativo. A leitura direta dos registros privados de tarefas fica bloqueada.
+
+## Fechamento por unidade
+
+| Perfil | Ações |
+| --- | --- |
+| Financeiro, incluindo perfis financeiros anteriores | Consultar as unidades autorizadas, conferir versões e baixar o PDF. Diárias dependem da permissão específica, inclusive em versões fechadas. |
+| Gestora e CEO | Consultar e confirmar nas unidades vinculadas. Reabertura exige motivo. Somente a gestão vê os textos internos. |
+| Suporte no beta | Simular o fluxo completo localmente. O perfil de suporte técnico não recebe autorização de fechamento real. |
+
+A confirmação exige competência encerrada no horário de São Paulo, cobertura dos dias de lançamento, recebimentos sem conflitos identificados, acesso aos blocos e checkouts sincronizados após o fim do mês sem erro ativo. Pendências de trabalho, como boletos vencidos ou diárias aguardando aprovação, podem constar do relatório. A conferência humana do extrato continua necessária. Se os valores ou a revisão mudarem, atualize antes de tentar novamente.
+
+O registro preserva o relatório daquela consulta. Ele não paga diárias, altera títulos, emite notas, envia mensagens ou interrompe a sincronização.
