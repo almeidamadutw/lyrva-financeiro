@@ -252,6 +252,8 @@ Para retirar um título da posição, o relatório precisa indicar pagamento ou 
 
 ### Planilhas de Sorocaba no servidor
 
+Após o login, o [coletor](../lib/clinicorp-payables-browser.mjs) usa a página já aberta para a primeira consulta. Mudar apenas o filtro pode manter o resultado anterior disponível para exportação. Antes de cada consulta seguinte, o coletor reabre **Relatórios → Financeiro → Contas a Pagar** pelo menu. Ele precisa encontrar o formulário sem total e sem botão de exportação. Se a sessão expirar ou o resultado anterior persistir, descarta o lote.
+
 O [leitor do Clinicorp](../lib/clinicorp-payables-xlsx.ts) confere **Contas a Pagar**, **Pago** e **Todos** do mês corrente em São Paulo. Cada XLSX tem até 2 MB, até 1.000 lançamentos e duas abas visíveis, sem fórmulas, macros ou vínculos externos.
 
 - **Contas a Pagar** traz Competência, Vencimento, Conta, Valor, Forma Pagamento, Tipo, Classificação, Fornecedor, CPF/CNPJ Fornecedor, Categoria, Pagamento e Observações, nessa ordem. A competência pode ficar vazia. A última linha traz o total na coluna Valor.

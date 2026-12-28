@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Acesso restrito ao relatório de Sorocaba
+
+- Conferimos as [permissões](06-regras-permissoes.md#conta-de-leitura-de-sorocaba) com a conta dedicada no Clinicorp. O [validador](../lib/sorocaba-worker.mjs) reconciliou as três exportações do mês com os totais exibidos e recusou uma divergência simulada de um centavo.
+- O [coletor](../lib/clinicorp-payables-browser.mjs) mantém a sessão ao mudar de consulta. O [teste em Chromium isolado](../tests/run-clinicorp-payables-browser.mjs) verificou os dois retornos pelo menu e a rejeição de um resultado antigo. Passaram 276 testes locais, ESLint dos arquivos alterados, TypeScript e a compilação do projeto. A [coleta no servidor](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) aguarda configuração e teste com a conta dedicada.
+
 ## 2026-12-28 — Inicialização do navegador de Sorocaba
 
 O primeiro diagnóstico confirmou a comunicação entre o servidor e o Supabase, mas retornou navegador indisponível. O [executor](../lib/sorocaba-worker.mjs) agora usa um processo único e diretórios temporários. O [diagnóstico](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) classifica falhas sem devolver mensagens internas. Duas aberturas locais com o ambiente de servidor simulado, TypeScript e 276 testes passaram. A coleta permanece bloqueada.

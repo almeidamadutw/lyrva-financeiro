@@ -219,35 +219,90 @@ try {
   // New ephemeral context. All pages and the session are synthetic. A form
   // error or challenge may not be retried with the same credentials.
   const signIn="https://sistema.clinicorp.com/auth/login?from=%2Freports%2Ffinancial%2Faccounts-payable";
-  const checkSession=async blocked=>{
-    let visits=0;
+  const checkSession=async ({blocked=false,stale=false}={})=>{
+    const visits=[],steps=[];
+    // Only the initial visit and the sign-in may load a document. The rest
+    // of the session switches views and remounts the form via the app menu.
+    const app=fixture("defaultBatch").replace("</html>",`
+      <button id="toggle" aria-label="Menu">Menu</button>
+      <button id="reports" hidden>Relatórios</button>
+      <section id="catalog" hidden>
+        <h1>Relatórios</h1>
+        <nav aria-label="Relatórios">
+          <button id="finance" aria-expanded="false">Financeiro</button>
+          <button id="payables" hidden>Contas a Pagar</button>
+        </nav>
+      </section>
+      <script>
+        const toggle=document.getElementById("toggle");
+        const reportsLink=document.getElementById("reports");
+        const catalog=document.getElementById("catalog");
+        const finance=document.getElementById("finance");
+        const payables=document.getElementById("payables");
+        toggle.onclick=()=>{ reportsLink.hidden=false; };
+        reportsLink.onclick=()=>{
+          history.pushState({}, "", "/reports");
+          reportsLink.hidden=true;
+          form.hidden=true;
+          setTimeout(()=>{ catalog.hidden=false; },80);
+        };
+        finance.onclick=()=>{
+          finance.setAttribute("aria-expanded","true");
+          payables.hidden=false;
+        };
+        payables.onclick=()=>{
+          history.pushState({}, "", "${url}");
+          payables.hidden=true;
+          finance.setAttribute("aria-expanded","false");
+          catalog.hidden=true;
+          document.getElementById("fresh-status").replaceWith(box);
+          box.innerText="Contas a Pagar";
+          box.setAttribute("aria-label","Situação");
+          if (!${stale}) {
+            summary.replaceChildren();
+            document.getElementById("xlsx").hidden=true;
+          }
+          form.hidden=false;
+        };
+      </script></html>`);
     const session=await browser.newContext({offline:true,serviceWorkers:"block",acceptDownloads:true});
     const launch=async()=>({
       close:()=>session.close(),
       newPage:async()=>{
         const p=await session.newPage();
-        await p.exposeFunction("traceStep",()=>{});
+        await p.exposeFunction("traceStep",step=>steps.push(step));
         return p;
       },
     });
     await session.route("**/*",async route=>{
       const address=route.request().url();
-      if (address===url) visits++;
-      if (address===url && visits===1) return route.fulfill({contentType:"text/html",body:
+      visits.push([route.request().method(),address]);
+      if(address!==url || route.request().method()!=="GET") return route.abort();
+      if (visits.length!==2) return route.fulfill({contentType:"text/html",body:
         `<script>history.replaceState({},'', '${signIn}');</script>`+
         '<meta charset="utf-8"><input aria-label="Usuário"><input type="password">'+
         (blocked?'<input autocomplete="one-time-code">':'')+
         `<button onclick="location.href='${url}'">Entrar</button>`});
-      if(address!==url || route.request().method()!=="GET") return route.abort();
-      return route.fulfill({contentType:"text/html",body:fixture("defaultBatch")});
+      return route.fulfill({contentType:"text/html",body:app});
     });
     const result=await runSorocabaBatch({user:"teste",password:"exemplo"},today,launch);
-    assert.deepEqual(result,blocked?{error:"challenge"}:position);
-    assert.equal(visits,blocked?1:5);
+    assert.deepEqual(visits,Array.from({length:blocked?1:2},()=>["GET",url]));
+    const menuSteps=["Menu","Relatórios","Financeiro","Contas a Pagar"];
+    if (blocked) {
+      assert.deepEqual(steps,[]);
+      assert.deepEqual(result,{error:"challenge"});
+    } else if (stale) {
+      assert.deepEqual(steps,["Listar","total Contas a Pagar","Exportar para XLSX",...menuSteps]);
+      assert.deepEqual(result,{error:"collection_failed"});
+    } else {
+      assert.deepEqual(steps,expected.slice(1).flatMap(step=>step==="GET"?menuSteps:[step]));
+      assert.deepEqual(result,position);
+    }
   };
-  await checkSession(true);
-  await checkSession(false);
-  console.log("Sessão simulada · desafio bloqueado e ciclo completo com autenticação, leitura e validação.");
+  await checkSession({blocked:true});
+  await checkSession({stale:true});
+  await checkSession();
+  console.log("Sessão simulada · desafio e resultado anterior bloqueados, três leituras com dois retornos pelo menu.");
   console.log("Chromium offline ·",blocked.length+1,"bloqueios, lote de 3 relatórios e 2 coletas individuais.");
 } finally {
   await browser.close();
