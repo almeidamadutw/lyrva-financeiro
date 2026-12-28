@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collectSorocabaReport } from "../lib/clinicorp-payables-browser.mjs";
+import { collectSorocabaReport,collectSorocabaWorkbooks } from "../lib/clinicorp-payables-browser.mjs";
 
 const today="2028-02-29", period="01/02/2028 — 29/02/2028";
 const origin="https://sistema.clinicorp.com";
@@ -8,6 +8,7 @@ const report=origin+"/reports/financial/accounts-payable";
 const list="Listar", xlsx="Exportar para XLSX";
 const header=new Uint8Array([80,75,3,4,...Array(20).fill(0)]);
 const collect=page=>collectSorocabaReport(page,today);
+const batch=page=>collectSorocabaWorkbooks(page,today);
 const rejected=(promise,message)=>assert.rejects(promise,{message});
 
 function setup(t){
@@ -21,31 +22,47 @@ function mockPage(changes={}){
     controls:{"Situação":"Todos","Fornecedor":"Todos","Tipo":"Todas",
       "Classificação":"Todas","Categoria":"Todas"},
     period,clicks:[],source:"blob:"+origin+"/download",filename:"contas.xlsx",
-    status:200,chunks:[header.subarray(0,2),header.subarray(2)],deleted:false,...changes,
+    status:200,chunks:[header.subarray(0,2),header.subarray(2)],deleted:false,
+    loads:0,listed:false,result:"R$ 1.234,56\ntotal do período",...changes,
   };
   const page={
     url:()=>state.current,
     goto:async url=>{
       assert.equal(url,report);
       state.current=state.target;
+      state.listed=false;
+      state.loads++;
+      state.afterLoad?.(state);
       return {ok:()=>state.status===200,status:()=>state.status};
     },
     title:async()=>state.title,
+    locator:selector=>{
+      assert.equal(selector,"body");
+      return {evaluate:async fn=>fn({innerText:state.listed?state.result:state.initialText??""})};
+    },
+    getByText:pattern=>{
+      assert.ok(pattern.test("total do período"));
+      return {or(){return this;},first(){return this;},waitFor:async()=>{}};
+    },
     getByRole:(kind,{name,exact})=>{
       assert.equal(exact,true);
+      if(name instanceof RegExp) name=name.test(state.accessibleName??"Situação")?"Situação":"";
       return {
         or(){return this;},first(){return this;},waitFor:async()=>{},
         async isVisible(){
           if(kind==="heading") return name==="Contas a Pagar";
           if(kind==="combobox") return Object.hasOwn(state.controls,name);
           return kind==="button" && (name===state.period || name===list ||
-            (name===xlsx && (state.clicks.includes(list) || state.stale)) ||
+            (name===xlsx && (state.listed || state.stale)) ||
             (name==="Entrar" && state.login));
         },
         innerText:async()=>state.controls[name],
         async click(){
           state.clicks.push(name);
-          if(name===list) state.afterList?.(state);
+          if(name===list){
+            state.listed=true;
+            state.afterList?.(state);
+          }
           if(name===xlsx) state.afterExport?.(state);
         },
       };
@@ -94,11 +111,72 @@ test("bloqueia tela ou sessão divergente antes de qualquer clique",async t=>{
     [{title:"CLINICORP - CASAL ODONTO SALTO"},"wrong_unit"],
     [{period:"01/02/2028 — 28/02/2028"},"wrong_period"],
     [{stale:true},"report_unavailable"],
+    [{initialText:"R$ 1,00 total do período"},"report_unavailable"],
+    [{accessibleName:"Outra Situação"},"wrong_filters"],
+    [{accessibleName:"Situação Todos da unidade"},"wrong_filters"],
   ]){
     const {page,state}=mockPage(changes);
     await rejected(collect(page),error);
     assert.deepEqual(state.clicks,[]);
   }
+});
+
+function preselected(s) {
+  const index=s.loads-1;
+  s.controls["Situação"]=["Contas a Pagar","Pago","Todos"][index];
+  s.accessibleName="Situação "+s.controls["Situação"];
+  s.result=["R$ 1.234,56","R$\u00a09,45","R$ 1.244,01"][index]+"\nTotal do período";
+  s.chunks=[header,Uint8Array.of(index)];
+}
+
+test("reabre a rota três vezes, reserva a página para o lote e entrega os totais exatos",async t=>{
+  setup(t);
+  const {page,state}=mockPage({afterLoad:preselected});
+  const running=batch(page);
+  await rejected(collect(page),"report_unavailable");
+  const reports=await running;
+  assert.deepEqual(reports.totals,{open:123456,paid:945,all:124401});
+  assert.deepEqual([reports.open.at(-1),reports.paid.at(-1),reports.all.at(-1)],[0,1,2]);
+  assert.equal(state.loads,3);
+  assert.deepEqual(state.clicks,[list,xlsx,list,xlsx,list,xlsx]);
+});
+
+test("interrompe o lote na primeira inconsistência sem exportar o resultado divergente",async t=>{
+  setup(t);
+  const unexpected=mockPage();
+  await rejected(batch(unexpected.page),"wrong_filters");
+  assert.deepEqual(unexpected.state.clicks,[]);
+  for(const [change,error] of [
+    [s=>{s.target=origin+"/login";s.current=s.target;},"login_required"],
+    [s=>{s.controls["Situação"]="Todos";},"wrong_filters"],
+    [s=>{s.title="SALTO";},"wrong_unit"],
+    [s=>{s.initialText="R$ 0,00 total do período";},"report_unavailable"],
+  ]){
+    const {page,state}=mockPage({afterLoad:s=>{preselected(s);if(s.loads===2) change(s);}});
+    await rejected(batch(page),error);
+    assert.equal(state.loads,2);
+    assert.deepEqual(state.clicks,[list,xlsx]);
+  }
+  const {page,state}=mockPage({afterLoad:s=>{
+    preselected(s);
+    if(s.loads===3) s.result="R$ 1.244,00 total do período";
+  }});
+  await rejected(batch(page),"wrong_total");
+  assert.deepEqual(state.clicks,[list,xlsx,list,xlsx,list]);
+});
+
+test("recusa valor ausente, impreciso, repetido ou alterado no download",async t=>{
+  setup(t);
+  for(const result of ["","R$ 8,00 subtotal do período","R$ 1,00 total do período R$ 1,00 total do período",
+    "R$ 12.34,55","R$ 12,001","R$ -4,10","- R$ 8,10","R$ 999999999999999,99","R$ 2,10 outro"]){
+    const {page,state}=mockPage({result:result.includes("período")?result:result+" total do período"});
+    await rejected(collect(page),"wrong_total");
+    assert.deepEqual(state.clicks,[list]);
+  }
+  const {page,state}=mockPage({afterExport:s=>{s.result="R$ 1.234,55 total do período";}});
+  await rejected(collect(page),"wrong_total");
+  assert.deepEqual(state.clicks,[list,xlsx]);
+  assert.equal(state.deleted,true);
 });
 
 test("cada filtro é obrigatório antes de listar e novamente antes de exportar",async t=>{

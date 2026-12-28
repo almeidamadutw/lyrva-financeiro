@@ -250,6 +250,19 @@ O [leitor da automação](../lib/payables-robot-source.ts) exige unidade Sorocab
 
 Para retirar um título da posição, o relatório precisa indicar pagamento ou cancelamento, com saldo zero, mesmo fornecedor e mesmo vencimento. Situações ambíguas, como “baixado”, “recusado” ou “excluído”, e relatórios sem nenhum título em aberto exigem conferência. Se faltar um título conhecido do mês, o [processamento](../lib/payables-robot.ts) rejeita o lote inteiro. Títulos de outros meses permanecem intactos. Consulte os [limites do piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta).
 
+### Planilhas de Sorocaba no servidor
+
+O [leitor do Clinicorp](../lib/clinicorp-payables-xlsx.ts) confere **Contas a Pagar**, **Pago** e **Todos** do mês corrente em São Paulo. Cada XLSX tem até 2 MB, até 1.000 lançamentos e duas abas visíveis, sem fórmulas, macros ou vínculos externos.
+
+- **Contas a Pagar** traz Competência, Vencimento, Conta, Valor, Forma Pagamento, Tipo, Classificação, Fornecedor, CPF/CNPJ Fornecedor, Categoria, Pagamento e Observações, nessa ordem. A competência pode ficar vazia. A última linha traz o total na coluna Valor.
+- **Total por categoria** traz Categoria, Valor e % do total. Cada categoria precisa conferir em centavos. A última linha deve somar o mesmo total e indicar 100%.
+- As datas usam DD/MM/AAAA. Uma conta aberta tem vencimento no mês e pagamento vazio. Uma conta paga entra pelo mês do pagamento, mesmo que tenha vencido antes. O valor numérico em reais tem até duas casas decimais e limite de 99.999.999.999 centavos por conta. Nas abertas, deve ser positivo.
+- Conta é obrigatória. Conta, fornecedor e categoria admitem até 120 caracteres sem controles. Fornecedor vazio fica `null`, categoria vazia vira “Sem categoria” e o tipo pode ser fixo, variável ou desconhecido.
+
+Cada linha de **Todos** precisa constar em **Pago** ou **Contas a Pagar**, com a mesma quantidade de ocorrências. O servidor confere as doze colunas em memória e os totais das telas e dos arquivos. Divergência ou lista aberta vazia preserva a última leitura válida.
+
+A [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) cria `private.sorocaba_xlsx_state` com as dez últimas tentativas em `history` e `private.sorocaba_xlsx_reports` com a última posição válida por mês. Para cada conta aberta, a posição guarda apenas descrição, fornecedor, categoria, vencimento, centavos e tipo. Também registra horário, totais, quantidade de pagas e número de abertas sem fornecedor. Arquivos, CPF/CNPJ e observações ficam fora da posição.
+
 ### Compras do STERYA
 
 O servidor consulta `lyvra_purchases` no STERYA com o identificador de empresa do Clinicorp e uma autorização dedicada por unidade. Cada pedido traz identificador, código, data, referência opcional e situação `comprado` ou `recebido`. A integração lê páginas de até 200 itens em ordem de identificador, com limite de 50 páginas por unidade. Cada ciclo recomeça na primeira página. Uma resposta incompleta preserva a leitura anterior com indicação de falha.

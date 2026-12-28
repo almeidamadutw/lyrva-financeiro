@@ -5,8 +5,9 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as XLSX from "xlsx";
-import { collectSorocabaReport,previewSorocabaReport } from "../lib/clinicorp-payables-browser.mjs";
+import { collectSorocabaReport,collectSorocabaWorkbooks,previewSorocabaReport } from "../lib/clinicorp-payables-browser.mjs";
 import { readSorocabaExport } from "../lib/payables-robot.ts";
+import { runSorocabaBatch, validateSorocabaDownloads } from "../lib/sorocaba-worker.mjs";
 
 const qa = createRequire(process.env.LYVRA_BROWSER_QA
   ? resolve(process.env.LYVRA_BROWSER_QA, "package.json") : import.meta.url);
@@ -17,60 +18,108 @@ const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).fo
 const [year,month] = today.split("-");
 const last = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
 const period = `01/${month}/${year} — ${last}/${month}/${year}`;
-const data = XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(data,XLSX.utils.aoa_to_sheet([
-  ["Unidade","ID do título","Fornecedor","Vencimento","Saldo em aberto","Situação"],
-  ["Sorocaba","SYN-1","Fornecedor sintético",today,100.11,"Em aberto"],
-  ["Sorocaba","SYN-2","Fornecedor sintético",today,0,"Pago"],
-]),"Contas");
-const workbook = XLSX.write(data,{type:"base64",bookType:"xlsx",compression:true});
+function legacyTemplate(){
+  const data = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(data,XLSX.utils.aoa_to_sheet([
+    ["Unidade","ID do título","Fornecedor","Vencimento","Saldo em aberto","Situação","Valor pago"],
+    ["Sorocaba","SYN-1","Fornecedor sintético",today,100.11,"Em aberto"],
+    ["Sorocaba","SYN-2","Fornecedor sintético",today,0,"Pago",210],
+  ]),"Contas");
+  return XLSX.write(data,{type:"base64",bookType:"xlsx",compression:true});
+}
+function workbook(rows){
+  const data=XLSX.utils.book_new();
+  const total=rows.reduce((sum,row)=>sum+row[3],0);
+  XLSX.utils.book_append_sheet(data,XLSX.utils.aoa_to_sheet([
+    ["Competência","Vencimento","Conta","Valor","Forma Pagamento","Tipo","Classificação",
+      "Fornecedor","CPF/CNPJ Fornecedor","Categoria","Pagamento","Observações"],
+    ...rows,[null,null,null,total],
+  ]),"Contas a Pagar");
+  XLSX.utils.book_append_sheet(data,XLSX.utils.aoa_to_sheet([
+    ["Categoria","Valor","% do total"],["Insumos",total,1],["Total",total,1],
+  ]),"Total por categoria");
+  return XLSX.write(data,{type:"base64",bookType:"xlsx",compression:true});
+}
+const day=today.split("-").reverse().join("/");
+const open=["",day,"Conta sintética",100.11,"","Custo Fixo","","Fornecedor sintético","","Insumos","",""];
+const paid=["",day,"Conta quitada",210,"","Custo Fixo","","Fornecedor sintético","","Insumos",day,""];
+const legacy={Todos:legacyTemplate()};
+const reports={"Contas a Pagar":workbook([open]),Pago:workbook([paid]),Todos:workbook([open,paid])};
 
 function fixture(scenario){
   const defaultFilter=scenario.startsWith("default");
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
     <title>CLINICORP - CASAL ODONTO ${scenario==="unit"?"SALTO":"SO"}</title>
+    <div id="form">
     <h1>Contas a Pagar</h1>
     <button aria-expanded="false">${scenario==="period"?"Período parcial":period}</button>
     <button role="combobox" aria-label="Situação" aria-expanded="false" id="status" aria-controls="statuses">
       ${defaultFilter?"Contas a Pagar":"Todos"}</button>
-    <div role="listbox" aria-label="Situação" id="${scenario==="defaultWrongMenu"?"other":"statuses"}" hidden>
-      <button role="option">Contas a Pagar</button>
-      ${scenario==="defaultMissing"?"":'<button role="option" id="all">Todos</button>'}
-      ${scenario==="defaultDuplicate"?'<button role="option">Todos</button>':""}
-    </div>
     <button role="combobox" aria-label="Fornecedor" id="supplier">Todos</button>
     <button role="combobox" aria-label="Tipo">Todas</button>
     <button role="combobox" aria-label="Classificação">Todas</button>
     <button role="combobox" aria-label="Categoria">Todas</button>
     <button id="list">Listar</button>
     <button id="xlsx" hidden>Exportar para XLSX</button>
+    <div id="summary">${scenario==="staleTotal"?"R$ 5,55 total do período":""}</div>
     <button>Pagar</button><button>Gravar</button>
     ${scenario==="login"?"<button>Entrar</button>":""}
+    </div>
+    <div role="listbox" aria-label="Situação" id="${scenario==="defaultWrongMenu"?"other":"statuses"}" hidden>
+      <button role="option">Contas a Pagar</button>
+      <button role="option">Pago</button>
+      ${scenario==="defaultMissing"?"":'<button role="option">Todos</button>'}
+      ${scenario==="defaultDuplicate"?'<button role="option">Todos</button>':""}
+    </div>
     <script>
       window.clicked = [];
       document.addEventListener('click',e=>{
-        if(e.target.tagName==='BUTTON') window.clicked.push(e.target.innerText);
+        if(e.target.tagName==='BUTTON'){
+          window.clicked.push(e.target.innerText);
+          window.traceStep(e.target.innerText);
+        }
       },true);
       const box=document.getElementById("status");
+      const form=document.getElementById("form");
+      const summary=document.getElementById("summary");
+      const supplier=document.getElementById("supplier");
       const menu=document.querySelector('[role="listbox"]');
-      const all=document.getElementById("all");
       box.onclick=()=>{
         box.setAttribute("aria-expanded","true");
+        box.setAttribute("aria-label","Situação Contas a Pagar");
+        form.setAttribute("aria-hidden","true");
         menu.hidden=false;
         if("${scenario}"==="defaultWrongUnit") document.title="CLINICORP - SALTO";
+        if("${scenario}"==="defaultChangedDuringMenu") supplier.innerText="Somente um";
       };
-      if(all) all.onclick=()=>{
+      menu.onclick=e=>{
         box.setAttribute("aria-expanded","false");
+        form.removeAttribute("aria-hidden");
+        if("${scenario}"!=="defaultUnchanged") box.innerText=e.target.innerText;
         menu.hidden=true;
-        if("${scenario}"!=="defaultUnchanged") box.innerText="Todos";
-        if("${scenario}"==="defaultWrongFilter") document.getElementById("supplier").innerText="Somente um";
+        if("${scenario}"==="defaultWrongFilter") supplier.innerText="Somente um";
       };
+      let selected;
       document.getElementById("list").onclick = ()=>{
-        if("${scenario}"==="filter") document.getElementById("supplier").innerText="Somente um";
+        selected=box.innerText;
+        if("${scenario}"==="filter") supplier.innerText="Somente um";
         document.getElementById("xlsx").hidden = false;
+        setTimeout(()=>{
+          const fresh=box.cloneNode(true);
+          fresh.id="fresh-status";
+          fresh.setAttribute("aria-label","Situação "+selected);
+          box.replaceWith(fresh);
+          const value={"Contas a Pagar":"100,11",Pago:"210,00",Todos:"310,11"}[selected];
+          summary.innerHTML="<div>R$&nbsp;"+value+"</div><div>total do período</div>";
+          if("${scenario}"==="duplicate") summary.innerHTML+=summary.innerHTML;
+          if("${scenario}"==="defaultMismatch" && selected==="Todos") summary.innerText="R$ 310,10 total do período";
+          window.traceStep("total "+selected);
+        },80);
       };
       document.getElementById("xlsx").onclick = ()=>{
-        const bytes=Uint8Array.from(atob("${workbook}"),c=>c.charCodeAt(0));
+        if("${scenario}"==="moving") summary.innerText="R$ 0,00 total do período";
+        const files=${JSON.stringify(scenario==="defaultBatch"||scenario==="defaultMismatch"?reports:legacy)};
+        const bytes=Uint8Array.from(atob(files[selected]),c=>c.charCodeAt(0));
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([bytes]));
         a.download = "contas.xlsx";
@@ -88,13 +137,16 @@ try {
   const context = await browser.newContext({offline:true,serviceWorkers:"block",acceptDownloads:true});
   let scenario;
   const requests = [];
+  const timeline = [];
   await context.route("**/*", async route=>{
     const request = route.request();
     requests.push([request.method(),request.url()]);
+    timeline.push("GET");
     if(request.url()!==url || request.method()!=="GET") return route.abort();
     await route.fulfill({status:200,contentType:"text/html",body:fixture(scenario)});
   });
   const page = await context.newPage();
+  await page.exposeFunction("traceStep",step=>timeline.push(step));
   const blocked=[
     ["unit","wrong_unit",[]],["period","wrong_period",[]],
     ["login","login_required",[]],["filter","wrong_filters",["Listar"]],
@@ -102,8 +154,12 @@ try {
     ["defaultMissing","wrong_filters",["Contas a Pagar"]],
     ["defaultDuplicate","wrong_filters",["Contas a Pagar"]],
     ["defaultWrongUnit","wrong_unit",["Contas a Pagar"]],
+    ["defaultChangedDuringMenu","wrong_filters",["Contas a Pagar"]],
     ["defaultUnchanged","wrong_filters",["Contas a Pagar","Todos"]],
     ["defaultWrongFilter","wrong_filters",["Contas a Pagar","Todos"]],
+    ["staleTotal","report_unavailable",[]],
+    ["duplicate","wrong_total",["Listar"]],
+    ["moving","wrong_total",["Listar","Exportar para XLSX"]],
   ];
   for(const [variant,code,clicks] of blocked){
     scenario=variant;
@@ -115,7 +171,7 @@ try {
   assert.equal(from,year+"-"+month+"-01");
   assert.equal(to,year+"-"+month+"-"+last);
   assert.deepEqual(await page.evaluate(()=>window.clicked),["Listar","Exportar para XLSX"]);
-  assert.equal(Buffer.from(bytes).toString("base64"),workbook);
+  assert.equal(Buffer.from(bytes).toString("base64"),legacy.Todos);
   const previous=[{id:"SYN-2",supplier:"Fornecedor sintético",due:today,cents:21000,
     category:"Material",kind:"variable",interestCents:null,penaltyCents:null}];
   const {items,added,removed,missing}=await readSorocabaExport(previous,{bytes,from,to},today);
@@ -134,8 +190,65 @@ try {
   const preview=await previewSorocabaReport(page,previous);
   assert.deepEqual(preview,{items,added,removed,missing,changed:0,unchanged:0});
   assert.deepEqual(await page.evaluate(()=>window.clicked),["Contas a Pagar","Todos","Listar","Exportar para XLSX"]);
-  assert.deepEqual(requests, Array.from({length:blocked.length+2},()=>["GET",url]));
-  console.log("Chromium offline ·",blocked.length,"bloqueios e 2 coletas XLSX com inclusão, baixa e reprocessamento.");
+  const expected=[
+    "GET","Listar","total Contas a Pagar","Exportar para XLSX",
+    "GET","Contas a Pagar","Pago","Listar","total Pago","Exportar para XLSX",
+    "GET","Contas a Pagar","Todos","Listar","total Todos","Exportar para XLSX",
+  ];
+  timeline.length=0;
+  scenario="defaultBatch";
+  const batch=await collectSorocabaWorkbooks(page,today);
+  assert.deepEqual(timeline,expected);
+  assert.deepEqual(batch.totals,{open:10011,paid:21000,all:31011});
+  assert.equal(Buffer.from(batch.open).toString("base64"),reports["Contas a Pagar"]);
+  assert.equal(Buffer.from(batch.paid).toString("base64"),reports.Pago);
+  assert.equal(Buffer.from(batch.all).toString("base64"),reports.Todos);
+  const position=await validateSorocabaDownloads(batch,today);
+  assert.deepEqual(position,{
+    items:[{account:"Conta sintética",supplier:"Fornecedor sintético",due:today,
+      category:"Insumos",cents:10011,kind:"fixed"}],
+    openCents:10011,paidCents:21000,totalCents:31011,paidCount:1,missingSuppliers:0,
+  });
+  await assert.rejects(validateSorocabaDownloads({...batch,
+    totals:{open:10010,paid:21001,all:31011}},today),{message:"wrong_total"});
+  timeline.length=0;
+  scenario="defaultMismatch";
+  await assert.rejects(collectSorocabaWorkbooks(page),{message:"wrong_total"});
+  assert.deepEqual(timeline,expected.slice(0,-1));
+  assert.deepEqual(requests, Array.from({length:blocked.length+8},()=>["GET",url]));
+  // New ephemeral context. All pages and the session are synthetic. A form
+  // error or challenge may not be retried with the same credentials.
+  const signIn="https://sistema.clinicorp.com/auth/login?from=%2Freports%2Ffinancial%2Faccounts-payable";
+  const checkSession=async blocked=>{
+    let visits=0;
+    const session=await browser.newContext({offline:true,serviceWorkers:"block",acceptDownloads:true});
+    const launch=async()=>({
+      close:()=>session.close(),
+      newPage:async()=>{
+        const p=await session.newPage();
+        await p.exposeFunction("traceStep",()=>{});
+        return p;
+      },
+    });
+    await session.route("**/*",async route=>{
+      const address=route.request().url();
+      if (address===url) visits++;
+      if (address===url && visits===1) return route.fulfill({contentType:"text/html",body:
+        `<script>history.replaceState({},'', '${signIn}');</script>`+
+        '<meta charset="utf-8"><input aria-label="Usuário"><input type="password">'+
+        (blocked?'<input autocomplete="one-time-code">':'')+
+        `<button onclick="location.href='${url}'">Entrar</button>`});
+      if(address!==url || route.request().method()!=="GET") return route.abort();
+      return route.fulfill({contentType:"text/html",body:fixture("defaultBatch")});
+    });
+    const result=await runSorocabaBatch({user:"teste",password:"exemplo"},today,launch);
+    assert.deepEqual(result,blocked?{error:"challenge"}:position);
+    assert.equal(visits,blocked?1:5);
+  };
+  await checkSession(true);
+  await checkSession(false);
+  console.log("Sessão simulada · desafio bloqueado e ciclo completo com autenticação, leitura e validação.");
+  console.log("Chromium offline ·",blocked.length+1,"bloqueios, lote de 3 relatórios e 2 coletas individuais.");
 } finally {
   await browser.close();
 }
