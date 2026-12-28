@@ -176,6 +176,13 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 4. Filtre as vencidas e as que vencem hoje. Confira juros e multas na origem quando o relatório não trouxer os valores. Depois de uma baixa no Clinicorp, importe uma nova posição completa para atualizar essa lista.
 5. Em **Compras STERYA**, confira a unidade, o código, a data e a referência do pedido. Localize o lançamento no Clinicorp e registre a referência correspondente no LYVRA. Se precisar corrigir um vínculo, reabra a conferência e registre a referência certa. Se a leitura estiver desatualizada ou com falha, aguarde a sincronização antes de registrar a conferência.
 
+## Testar a automação de Sorocaba
+
+1. Entre pelo Hub com a conta de suporte, abra o **LYVRA em modo beta** e selecione **Sorocaba**. Em **Automações → Contas a pagar · Sorocaba**, mantenha o cenário **Ciclo normal**.
+2. Clique em **Sincronizar agora** e depois em **Ver contas em aberto**. Procure **Dental Piloto Beta** e confira R$ 2.000,00. Volte pelo atalho de **Em aberto** e repita a leitura. O saldo passa para R$ 1.500,00. Na terceira leitura, o título sai da lista após a quitação simulada. A quarta leitura mantém a baixa sem duplicá-la.
+3. Para testar a recorrência, escolha 1, 15 ou 60 minutos e mantenha a aba aberta. O ciclo automático usa o cenário normal. Para simular uma falha, escolha um cenário de erro, como **Título ausente**, e clique em **Simular falha**. Confira a tentativa no histórico e confirme em **Em aberto** que a lista permaneceu igual. A recorrência pausa em caso de falha ou ao selecionar Salto de Pirapora.
+4. Recarregue a página para reiniciar o [piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta) com a recorrência desligada.
+
 ## Comparar resultados e inadimplência no ano
 
 1. Com acesso de gestão, abra **LYVRA → Painel anual** e confira a unidade. Se tiver acesso às duas, use **Todas as unidades** para comparar os cartões e conferir o consolidado.

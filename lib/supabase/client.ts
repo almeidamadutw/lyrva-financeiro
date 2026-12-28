@@ -11,6 +11,13 @@ let hubClient: SupabaseClient<Database> | undefined;
 let hubManaged = false;
 let betaRequested = false;
 let betaClient: SupabaseClient<Database> | undefined;
+let betaWorkspace: ReturnType<typeof import("./support-beta").createBetaWorkspace> | undefined;
+
+export function getPayablesRobot() {
+  if (!hubManaged || !betaRequested || !betaClient || !betaWorkspace) throw new Error("Beta do suporte necessário.");
+  return betaWorkspace.robot;
+}
+
 export const betaSubject = "00000000-0000-4000-8000-000000000001";
 
 export function inSupportBeta() {
@@ -25,9 +32,10 @@ export async function openSupportBeta() {
   });
   if (!response.ok || (await response.json()).beta !== true) return false;
   if (!betaClient) {
-    const { createBetaFetch } = await import("./support-beta");
+    const { createBetaWorkspace } = await import("./support-beta");
+    betaWorkspace ??= createBetaWorkspace();
     betaClient ??= createClient<Database>("https://beta.lyvra.invalid", "beta", {
-      global: { fetch: createBetaFetch() },
+      global: { fetch: betaWorkspace.betaFetch },
       accessToken: async () => null,
     });
   }

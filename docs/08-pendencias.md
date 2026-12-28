@@ -84,5 +84,6 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 ## Contas a pagar e compras
 
 - Homologar as [previsões e despesas pagas](contas-a-pagar.md) com os relatórios do Clinicorp de Sorocaba e Salto de Pirapora. Verificar a cobertura de custos fixos e variáveis e a conciliação com o fechamento.
-- A posição detalhada de contas em aberto depende de arquivo por unidade. Conferir as colunas do relatório da equipe, os saldos parciais, os juros e as multas. Uma posição sem títulos válidos preserva a anterior.
+- Em produção, a posição detalhada de contas em aberto ainda depende de arquivo por unidade. Conferir as colunas do relatório da equipe, os saldos parciais, os juros e as multas. Uma posição sem títulos válidos preserva a anterior.
+- Para avançar do [piloto de Sorocaba](contas-a-pagar.md#automação-de-sorocaba-no-beta) à leitura real, validar o layout da página e do XLSX do Clinicorp com todas as situações, confirmar a permissão para uma sessão dedicada e implementar o agendamento no servidor. Testar Salto de Pirapora somente após a validação de Sorocaba.
 - Validar com a equipe o [vínculo de compras do STERYA](03-dados-integracoes.md#compras-do-sterya) em cada unidade e a conferência da referência no Clinicorp. A presença de um pedido no LYVRA, por si só, não comprova o lançamento da despesa ou o pagamento.

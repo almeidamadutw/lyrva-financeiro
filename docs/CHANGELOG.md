@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Automação de contas a pagar no beta de Sorocaba
+
+- A [aba Automações](../components/payables-automation.tsx) e o atalho em [Em aberto](../components/accounts-payable.tsx) permitem ao suporte acompanhar inclusões, pagamentos parciais e baixas fictícias. A [agenda local](../lib/supabase/payables-robot-beta.ts) é opcional e mantém até dez tentativas. O piloto não atualiza Salto, o caixa nem o ambiente financeiro real.
+- O [coletor](../lib/clinicorp-payables-browser.mjs) e a simulação usam a mesma [validação do relatório](../lib/payables-robot.ts) e a mesma [conciliação](../lib/payables-reconciliation.ts). Erros, títulos ausentes, baixas ambíguas e conflitos de versão preservam a posição. O [roteiro](05-fluxos.md#testar-a-automação-de-sorocaba) descreve o teste e as [pendências](08-pendencias.md#contas-a-pagar-e-compras) para ativação real.
+- Passaram 257 testes com `npm test`, a compilação Next com Webpack e a verificação TypeScript. O ESLint dos arquivos alterados terminou com quatro avisos existentes em `lyvra-app.tsx`. No Chromium local, o piloto foi conferido de 350 a 1.512 px, incluindo execução agendada com relógio simulado, bloqueio de prévia antiga, pausa ao selecionar Salto e reinício. Foram repetidos os testes de importação e exportação de contas. O [teste offline do coletor](../tests/run-clinicorp-payables-browser.mjs) verificou dez bloqueios e duas coletas fictícias. O Clinicorp real não foi acessado nesta etapa.
+
 ## 2026-12-28 — Atividades financeiras no Hub
 
 A [consulta detalhada](../supabase/migrations/20261228134000_lyvra_team_activity_details.sql) separa área, tipo, canal e resultado. Inclui fechamento, conferência de compras, posição de contas, pedidos manuais de lembrete e atualização, cadastro e situação do profissional. Preserva a primeira conclusão da rotina e exclui automações. O [teste PostgreSQL isolado](../tests/run-hub-team-metrics.mjs) passou com reaplicação da migração, filtros de acesso, contagem única e proteção de dados. Uma consulta de leitura conferiu as fontes existentes, incluindo a distinção entre solicitações do piloto e a rotina diária. Veja [as regras de contagem](03-dados-integracoes.md#ações-da-equipe).

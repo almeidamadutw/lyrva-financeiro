@@ -60,6 +60,9 @@ function seed(unit: Unit, today: string, stamp: string) {
   return { purchases, initial, position, imports, importedOn: today };
 }
 
+// The simulated external report is independent of saved positions and manual imports.
+export const sorocabaSample = (today: string) => seed(units[0], today, today+"T03:00:00Z").initial;
+
 type State = ReturnType<typeof seed>;
 
 function report(unit: Unit, state: State, month: string, today: string, stamp: string): PayUnit {
@@ -89,7 +92,8 @@ function report(unit: Unit, state: State, month: string, today: string, stamp: s
 // when the operator changes the displayed month.
 export function createPayablesBeta() {
   const saved = new Map<string, State>();
-  return ({ p_month: month, p_unit_code: code, p_change: input }: Args, today: string): Response => {
+  return ({ p_month: month, p_unit_code: code, p_change: input }: Args, today: string, source?: "robot"): Response => {
+    if (source === "robot" && code !== "sorocaba") return error("Unidade fora do piloto.", "42501");
     const scope = units.filter(u => code == null || u.code === code);
     if (!scope.length) return error("Sem acesso à unidade.", "42501");
     if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(month)
@@ -110,9 +114,10 @@ export function createPayablesBeta() {
         if (update.revision !== state.position.revision) return error("Posição alterada.", "40001");
         if (state.importedOn !== today || JSON.stringify(state.position.items) !== JSON.stringify(update.items)) {
           const revision = update.revision + 1;
-          state.position = { revision, actor, at: stamp, items: update.items };
+          const author = source === "robot" ? "Automação · Beta" : actor;
+          state.position = { revision, actor: author, at: stamp, items: update.items };
           state.importedOn = today;
-          state.imports.unshift({ revision, actor, at: stamp, count: update.items.length });
+          state.imports.unshift({ revision, actor: author, at: stamp, count: update.items.length });
           state.imports = state.imports.slice(0, 10);
         }
       } else {

@@ -24,6 +24,7 @@ class ReportError extends Error {}
 function check(valid:unknown,message:string,line?:number):asserts valid {
   if(!valid)throw new ReportError((line?"Linha "+line+". ":"")+message);
 }
+export {ReportError as BillReportError,check as checkBill};
 const badSheet="Use um XLSX simples, sem fórmulas, macros, vínculos externos ou conteúdo incorporado.";
 const limit="Use até 1.000 linhas preenchidas, 80 colunas e um arquivo de até 2 MB.";
 const normalized=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -171,7 +172,13 @@ const statuses={
   open:["aberto","aberta","emaberto","apagar","pendente","vencida","vencido","avencer","atrasada","atrasado","ematraso","naopago","naopaga","parcial","parcialmentepago","parcialmentepaga","pagoparcialmente","pagaparcialmente"],
   closed:["pago","paga","liquidado","liquidada","cancelado","cancelada","recusado","recusada","quitado","quitada","baixado","baixada","excluido","excluida"],
 };
-function readRows(rows:Row[],unit:Unit):OpenBill[]{
+// A source can require additional columns and inspect explicit closures before
+// filtering them out. The manual import keeps accepting its original layouts.
+export type BillSourceGuard=(labels:readonly string[],cols:ReadonlyMap<Field,number>)=>
+  (row:{line:number; values:readonly (string|number)[]; id:string; supplier:string; due:string;
+    status:string; closed:boolean; cents:number|null})=>void;
+
+function readRows(rows:Row[],unit:Unit,guard?:BillSourceGuard):OpenBill[]{
   const [header,...body]=rows;
   const cols=new Map<Field,number>();
   const keys=Object.keys(headers) as Field[];
@@ -182,13 +189,15 @@ function readRows(rows:Row[],unit:Unit):OpenBill[]{
     }
   }
   const index=new Map(keys.flatMap(key=>headers[key].map(name=>[normalized(name),key] as const)));
-  header?.values.forEach((cell,col)=>{
-    const key=index.get(normalized(plain(cell).replace(/\s*\(?R\$\)?$/i,"")));
+  const labels=header?.values.map(cell=>normalized(plain(cell).replace(/\s*\(?R\$\)?$/i,"")))??[];
+  labels.forEach((label,col)=>{
+    const key=index.get(label);
     if(!key)return;
-    check(!String(cell).includes("%"),"Use valores monetários no lugar de percentuais.");
+    check(!String(header.values[col]).includes("%"),"Use valores monetários no lugar de percentuais.");
     check(!cols.has(key),"Há colunas repetidas. Use o modelo de contas em aberto.");
     cols.set(key,col);
   });
+  const verify=guard?.(labels,cols);
   check(cols.has("supplier") && cols.has("due") && cols.has("balance"),
     "A primeira linha precisa de Fornecedor, Vencimento e Saldo em aberto.");
   const ids=new Set<string>(), lines=new Map<string,boolean>(), bills:OpenBill[]=[];
@@ -202,11 +211,10 @@ function readRows(rows:Row[],unit:Unit):OpenBill[]{
     const supplier=plain(get("supplier"));
     check(!/^(?:sub)?total(?:geral|do(?:dia|mes|periodo))?$/.test(normalized(supplier)),
       "Remova os totais e deixe apenas os títulos.",line);
-    if(cols.has("status")){
-      const status=normalized(plain(get("status")));
-      if(statuses.closed.includes(status))continue;
-      check(statuses.open.includes(status),"Confira a situação do título.",line);
-    }
+    const status=normalized(plain(get("status")));
+    const closed=statuses.closed.includes(status);
+    if(closed && !verify)continue;
+    check(!cols.has("status") || closed || statuses.open.includes(status),"Confira a situação do título.",line);
     check(typeof get("supplier")==="string" && supplier.length>0 && supplier.length<=120,
       "Preencha o fornecedor com até 120 caracteres.",line);
     const title=get("id"), explicit=plain(title);
@@ -218,6 +226,8 @@ function readRows(rows:Row[],unit:Unit):OpenBill[]{
     const due=plain(get("due")).replace(/^(\d{2})\/(\d{2})\/(\d{4})$/,"$3-$2-$1");
     check(dateIsValid(due),"Use vencimento válido em DD/MM/AAAA ou AAAA-MM-DD de 1990 a 2100.",line);
     const cents=amount(get("balance"),line);
+    verify?.({line,values,id:explicit,supplier,due,status,closed,cents});
+    if(closed)continue;
     check(cents!==null && cents>0,"O saldo em aberto deve ser positivo.",line);
     const cost=normalized(plain(get("kind")));
     const kind=["fixo","fixa","custofixo","despesafixa"].includes(cost)?"fixed":
@@ -238,16 +248,18 @@ function readRows(rows:Row[],unit:Unit):OpenBill[]{
   return bills;
 }
 
-export async function readOpenBills(file:File,unit:Unit,today:string):Promise<OpenBill[]> {
+export async function readOpenBills(file:File,unit:Unit,today:string,guard?:BillSourceGuard):Promise<OpenBill[]> {
   check(Object.hasOwn(units,unit) && dateIsValid(today),"Confira a unidade e a data da posição.");
   check(file.size>0 && file.size<=maxBytes,limit);
-  check(/\.(csv|xlsx)$/i.test(file.name),"Use um arquivo CSV ou XLSX.");
+  if(guard)check(/\.xlsx$/i.test(file.name),"A leitura automática exige um arquivo XLSX.");
+  else check(/\.(csv|xlsx)$/i.test(file.name),"Use um arquivo CSV ou XLSX.");
   try{
     const bytes=await file.arrayBuffer();
     check(bytes.byteLength===file.size,limit);
-    return readRows(/\.csv$/i.test(file.name)?csv(bytes):await spreadsheet(bytes),unit);
+    return readRows(/\.csv$/i.test(file.name)?csv(bytes):await spreadsheet(bytes),unit,guard);
   }catch(error){
     if(error instanceof ReportError)throw error;
+    if(guard)throw new ReportError("Não foi possível ler o XLSX. Exporte uma nova cópia do relatório.");
     throw new ReportError("Não foi possível ler o arquivo. Exporte uma nova cópia em CSV ou XLSX.");
   }
 }
