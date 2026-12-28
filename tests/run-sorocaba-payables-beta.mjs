@@ -60,7 +60,9 @@ try {
   await db.exec(await migration("20261228161641_sorocaba_xlsx_worker"));
   const beta = await migration("20261228175623_sorocaba_payables_beta");
   await db.exec(beta);
-  await db.exec(beta);
+  const support = await migration("20261228180939_sorocaba_beta_hub_support");
+  await db.exec(support);
+  await db.exec(support);
   await db.exec(`
     insert into private.lyvra_hub_sessions values (
       '${session}','${token}',repeat('x',50),gen_random_uuid(),'${subject}',
@@ -93,8 +95,8 @@ try {
     "update public.profiles set operational_area='financeiro'",
     "update public.units set is_active=false where code='sorocaba'",
     "delete from public.profile_units where unit_id=2",
-    `delete from public.profile_units where unit_id=1;
-     update private.lyvra_hub_sessions set units=array['salto_de_pirapora']`,
+    `delete from public.profile_units;
+     update private.lyvra_hub_sessions set units=array[]::text[]`,
   ]) await expectErrorAfter(change, denied);
 
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -130,6 +132,20 @@ try {
     report:{...data, period, capturedAt},
   });
 
+  // Hub support may have an operational profile for another unit. Its scope
+  // must be unchanged. A direct browser query still has no execution rights.
+  await admin(`
+    delete from public.profile_units where unit_id=1;
+    update public.profiles set role='membro',operational_area='invoices';
+    update private.lyvra_hub_sessions set role='membro',area='invoices',units=array['salto_de_pirapora'];
+    set role authenticated;
+  `);
+  await assert.rejects(read(), denied);
+  await admin('set role service_role');
+  assert.deepEqual(await read(), success);
+  await expectErrorAfter("update public.units set is_active=false where code='sorocaba'", denied);
+  await expectErrorAfter("update public.units set is_active=false where code='salto_de_pirapora'", denied);
+  await expectErrorAfter("update private.lyvra_hub_sessions set revoked_at=now()", denied);
   await seedRunning();
   const running = await read();
   assert.equal(running.latest, "running");
