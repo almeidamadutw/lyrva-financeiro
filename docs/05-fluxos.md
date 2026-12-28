@@ -3,7 +3,7 @@
 ## Rotina do Financeiro
 
 1. Na área de trabalho do **CEO Club Hub**, abra **LYVRA** com sua própria conta. Para novos acessos operacionais, o responsável pelo cadastro seleciona o perfil **Financeiro** e as unidades autorizadas.
-2. Confira a unidade antes de abrir uma tarefa. Ao trocar de unidade, confira também o paciente e o título.
+2. Confira a unidade antes de abrir uma tarefa. Ao trocar de unidade, confira também o paciente e o título. Para despesas e compras, consulte [Contas a pagar](#conferir-contas-e-compras).
 3. No mesmo menu, escolha [Checkouts](#conferir-checkouts) para conferir lançamentos parciais, **Lembretes de boleto** para conferir vencimentos, **Régua de cobrança** ou **Renegociações** para acompanhar atrasos ou **Notas fiscais** para conferir a emissão e registrar o envio com comprovante.
 4. Registre as ações com a conta de quem as executou. Se faltar uma unidade, solicite a conferência do vínculo pelo Hub.
 5. Confira seu nome e sua área no [rodapé do menu do LYVRA](04-funcionalidades.md#acessos-e-suporte). Para abrir um chamado, use a Central de Suporte do Hub e escolha LYVRA. Para trocar de aplicativo ou encerrar a sessão, use o menu do Hub.
@@ -122,7 +122,7 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 ## Testar com a conta de suporte
 
 1. Entre pelo Hub e abra o LYVRA. Selecione **Modo beta**. Confira a faixa de teste antes de preencher formulários.
-2. Use apenas exemplos fictícios. Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página.
+2. Use apenas exemplos fictícios. Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página. Em **Contas a pagar**, simule a conferência de uma compra. Em **Painel anual**, teste os filtros e confira a identificação do beta nos arquivos.
 3. Selecione **Sair do beta** para voltar ao papel e às unidades do cadastro original. Recarregar a página também apaga os exemplos editados.
 4. Para consultar a atividade da equipe, abra **Métricas** no Hub e filtre por LYVRA. Os testes beta ficam fora dos totais.
 
@@ -160,3 +160,19 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 4. Consulte as metas do mês corrente. Use os atalhos da unidade para abrir a régua ou as renegociações. Para revisar pacientes com mais de 90 dias, use o atraso mínimo de 91 dias em ambas as carteiras.
 5. Confira o título e o histórico. Em **Análise individual do boleto**, clique em **Registrar análise**. O registro só vale para o boleto escolhido. Se também houve contato, registre separadamente o resultado e o canal.
 6. Volte a **Metas e rotinas** para consultar a posição atual. Para a reunião, baixe o PDF da seleção de rotinas ou das metas. No beta, as metas usam uma amostra fixa e os registros de teste duram apenas a sessão.
+
+## Conferir contas e compras
+
+1. Abra **LYVRA → Contas a pagar** e confirme a unidade. Em **Previsão**, confira a data dos dados e compare as entradas e saídas para os próximos sete e 30 dias. Se faltar uma leitura, confira a integração antes de tomar o valor como disponível.
+2. Em **Pagas**, selecione o mês. Compare o total com **Fechamento mensal → Despesas gerais** da mesma unidade e data de corte. Para revisar a classificação de uma despesa, confira o lançamento no Clinicorp.
+3. Em **Em aberto**, selecione uma única unidade e prepare a posição completa no formato do [guia de importação](contas-a-pagar.md). Use o saldo restante dos títulos parcialmente pagos. Confira quantidade, valor total e vencimentos antes de confirmar. Uma nova posição substitui a lista exibida da unidade. Se houver conflito de revisão, atualize e confira o arquivo novamente.
+4. Filtre as vencidas e as que vencem hoje. Confira juros e multas na origem quando o relatório não trouxer os valores. Depois de uma baixa no Clinicorp, importe uma nova posição completa para atualizar essa lista.
+5. Em **Compras STERYA**, confira a unidade, o código, a data e a referência do pedido. Localize o lançamento no Clinicorp e registre a referência correspondente no LYVRA. Se precisar corrigir um vínculo, reabra a conferência e registre a referência certa. Se a leitura estiver desatualizada ou com falha, aguarde a sincronização antes de registrar a conferência.
+
+## Comparar resultados e inadimplência no ano
+
+1. Com acesso de gestão, abra **LYVRA → Painel anual** e confira a unidade. Se tiver acesso às duas, use **Todas as unidades** para comparar os cartões e conferir o consolidado.
+2. Em **Resultado anual**, escolha o ano, o último mês e o indicador. Alterne entre **Mês a mês** e **Acumulado no ano**. Abra **Conferências e ajustes** quando houver ressalvas. Para investigar um valor, clique no mês em **Posição mensal** e confira a [DRE](#comparar-as-unidades-na-dre).
+3. Em **Inadimplência**, selecione o período. No histórico, confira se o saldo final de cada mês passa para a abertura do mês seguinte. Ao conferir janeiro, compare com dezembro do ano anterior. Se faltar uma leitura, consulte as [regras de cobertura](inadimplencia-anual.md#cobertura-e-limites).
+4. Compare **Novos atrasos** e **Recebido**. Examine renegociações, descontos, cancelamentos e ajustes separadamente para explicar a variação da carteira.
+5. Para enviar à conferência interna, confira o filtro superior e escolha **Baixar PDF** ou **Baixar Excel**. O [guia do painel](painel-anual.md) detalha o alcance dos arquivos.

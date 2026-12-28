@@ -292,3 +292,29 @@ Em caso de reversão, restaure a interface e as definições anteriores de [`mc_
 2. Execute `npm test`, `npx tsc --noEmit`, `npx next build --webpack` e o ESLint dos arquivos alterados. Com PGlite local, execute `node tests/run-finance-routines.mjs`, `node tests/run-collection-goals.mjs` e `node tests/run-hub-team-metrics.mjs`.
 3. No beta, conclua e reabra em uma unidade. Confira o histórico e os PDFs e mantenha a outra unidade inalterada. Abra um título, registre uma análise e confirme que o histórico de contatos e o saldo foram preservados. A amostra de metas do beta é independente.
 4. Com perfis de teste, verifique unidade única, troca de mês, prazo futuro, virada de semana, concorrência e falhas de leitura. Em caso de reversão, restaure a interface anterior e a função de métricas anterior. Preserve as tabelas de histórico.
+
+## Validar o painel anual
+
+1. Confira as dependências da [DRE mensal](#validar-a-dre-mensal) e aplique a [migração da carteira](../supabase/migrations/20261228125250_annual_arrears.sql) antes de expor a consulta. Verifique a primeira leitura de cada unidade e o trabalho `lyvra_annual_arrears` no pg_cron. A [operação da carteira](inadimplencia-anual.md#operação) explica a janela de virada.
+2. Em homologação, confira uma sessão de gestão com uma unidade e outra com duas. Verifique que Financeiro e suporte técnico não obtêm os dados reais pelas consultas. No beta do suporte, confirme a identificação fictícia nos dois formatos de arquivo.
+3. Em **Resultado anual**, abra um período até março e compare os três meses com a DRE de cada unidade. Teste uma competência sem receita e outra com receita zero. Confirme o cálculo da margem consolidada, os avisos, os totais e o atalho para a competência.
+4. Em **Inadimplência**, confira a passagem de dezembro para janeiro com dados sintéticos. Simule falta de leitura na virada, acordo com desconto, recebimento confirmado e cancelamento. Confira que os meses futuros não afetam os totais. Compare os indicadores, as datas de leitura, o PDF e o Excel com o [histórico selecionado](painel-anual.md).
+5. Em caso de reversão, restaure a interface anterior. Se a coleta apresentar erro, suspenda o trabalho da carteira e preserve as leituras para análise. Uma virada perdida deixa lacuna no histórico.
+
+## Validar contas a pagar
+
+1. Confira as fontes de checkout e o livro mensal por unidade. Aplique a [migração de contas](../supabase/migrations/20261228125622_accounts_payable.sql). No STERYA, confira a função `lyvra_purchases`, a autorização de cada unidade e o vínculo com a empresa do Clinicorp.
+2. Aplique a [validação de valores ausentes](../supabase/migrations/20261228130009_payable_partial_forecast.sql). Configure no servidor as credenciais do Clinicorp, a chave do agendador e a autorização dedicada do STERYA conforme o [guia de Contas a pagar](contas-a-pagar.md). Publique o [serviço](../supabase/functions/clinicorp-payables/index.ts) antes de ativar o [agendamento](../supabase/migrations/20261228125639_payable_schedule.sql). O trabalho `lyvra_payable_reports` verifica a elegibilidade a cada dez minutos. A reserva de execução e o horário da próxima tentativa controlam a frequência efetiva por unidade.
+3. Confira as datas e os indicadores de falha em `private.ap_feeds`. Teste a previsão na mudança de mês, a comparação de sete e 30 dias, a classificação ausente e os totais por dia e categoria em relação ao fechamento. Uma chamada bem-sucedida ao serviço pode incluir uma fonte com falha. Confira cada [origem dos dados](03-dados-integracoes.md#dados-de-contas-a-pagar).
+4. No beta, teste um CSV e um XLSX fictícios, conta parcialmente paga, unidade incorreta, duplicidade e revisão concorrente. Confira que a posição válida permanece após uma tentativa rejeitada. Simule conferência e reabertura de compra. Em ambiente isolado, teste também resposta paginada incompleta, leitura vencida e ausência de autorização da unidade.
+5. Em caso de reversão, suspenda `lyvra_payable_reports` e restaure a interface e o serviço anteriores. Para interromper a integração de compras, revogue a autorização da unidade no STERYA. Preserve os históricos de posições e conferências.
+
+### Testes isolados
+
+Execute os testes dos dois módulos com dados sintéticos. Os dois últimos comandos usam PGlite. Se o módulo estiver fora do projeto, defina `LYVRA_PGLITE_MODULE` com o caminho do arquivo de entrada local.
+
+```sh
+node --test tests/annual-finance.test.mjs tests/payables*.test.mjs
+node tests/run-annual-arrears.mjs
+node tests/run-accounts-payable.mjs
+```

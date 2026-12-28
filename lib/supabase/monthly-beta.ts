@@ -57,7 +57,7 @@ function exampleBook(month: string, coveredDays: number, today: string, stamp: s
   };
 }
 
-function example(unitId: number, month: string, today: string, stamp: string, saved?: Review): Statement & { finance: ExampleBook } {
+export function example(unitId: number, month: string, today: string, stamp: string, saved?: Review): Statement & { finance: ExampleBook } {
   const days = coveredDays(month, today);
   const n = unitId * 12 + Number(month.slice(5, 7)) + (Number(month.slice(0, 4)) - 2026) * 5;
   return {

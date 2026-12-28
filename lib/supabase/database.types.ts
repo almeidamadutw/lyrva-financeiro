@@ -2110,6 +2110,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      accounts_payable: {
+        Args: { p_month: string; p_unit_code?: string; p_change?: Json }
+        Returns: Json
+      }
+      annual_arrears: {
+        Args: { p_year: number }
+        Returns: Json
+      }
       finance_routines: {
         Args: { p_month: string; p_unit_code?: string; p_change?: Json }
         Returns: Json

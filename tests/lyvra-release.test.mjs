@@ -221,8 +221,8 @@ test("shows a common finance workspace without granting approvals, DRE or Diári
   assert.match(app, /financialViews: View\[\] = \[.*"reminders".*"invoices".*"collections"/);
   assert.doesNotMatch(app, /salesEntries|SalesEntries|sales-entries|Entrada de Vendas|Controle de Vendas/);
   assert.match(app, /canRegister=\{isExecutive \|\| currentUser\.role === "gestora" \|\| currentUser\.operationalArea === "financeiro"\}/);
-  assert.match(app, /if \(user\.role === "ceo" \|\| user\.role === "gestora"\) financialViews\.push\("approvals", "dre"\)/);
-  assert.doesNotMatch(app, /financialViews: View\[\] = \[.*"(?:dre|approvals)"/);
+  assert.match(app, /if \(user\.role === "ceo" \|\| user\.role === "gestora"\) financialViews\.push\("approvals", "dre", "annual"\)/);
+  assert.doesNotMatch(app, /financialViews: View\[\] = \[.*"(?:dre|approvals|annual|payables)"/);
   assert.match(app, /view === "dre" && allowedViews\.has\("dre"\) && <MonthlyDre/);
   assert.match(app, /openDre=\{allowedViews\.has\("dre"\)/);
   assert.match(app, /isSupportUser\(user\) \? \[\] : financialViews/);

@@ -105,6 +105,8 @@ const PatientsView = dynamic(() => import("@/components/patient-directory").then
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
 const CollectionsJourney = dynamic(() => import("@/components/collections-journey").then((module) => module.CollectionsJourney), { loading: loadingView });
+const AccountsPayable = dynamic(() => import("@/components/accounts-payable").then(m => m.AccountsPayable), { loading: loadingView });
+const AnnualFinance = dynamic(() => import("@/components/annual-finance").then(m => m.AnnualFinance), { loading: loadingView });
 const FinanceRoutines = dynamic(() => import("@/components/finance-routines").then((module) => module.FinanceRoutines), { loading: loadingView });
 const FinancialJourney = dynamic(() => import("@/components/financial-journey").then((module) => module.FinancialJourney), { loading: loadingView });
 const PaymentReminderReview = dynamic(() => import("@/components/payment-reminder-review").then((module) => module.PaymentReminderReview), { loading: loadingView });
@@ -123,7 +125,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "dre" | "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "routines" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "payables" | "annual" | "dre" | "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "routines" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -198,7 +200,9 @@ type InvoiceObligation = {
 
 const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?: string }[] = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
+  { id: "payables", label: "Contas a pagar", icon: WalletCards },
   { id: "closing", label: "Fechamento mensal", icon: CalendarCheck2 },
+  { id: "annual", label: "Painel anual", icon: ChartNoAxesCombined },
   { id: "dre", label: "DRE mensal", icon: FileSpreadsheet },
   { id: "approvals", label: "Aprovações", icon: ShieldCheck },
   { id: "reminders", label: "Lembretes de boleto", icon: Bell },
@@ -214,7 +218,9 @@ const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?:
 
 const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   dashboard: { eyebrow: "Confira primeiro o que precisa de ação", title: "Visão geral" },
+  annual: { eyebrow: "Resultados e inadimplência por unidade", title: "Painel anual" },
   dre: { eyebrow: "Resultado gerencial por competência", title: "DRE mensal" },
+  payables: { eyebrow: "Previsão de caixa e despesas por unidade", title: "Contas a pagar" },
   closing: { eyebrow: "Conferência por unidade e competência", title: "Fechamento mensal" },
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
   routines: { eyebrow: "Conferências por unidade e acompanhamento da cobrança", title: "Visão geral" },
@@ -250,8 +256,8 @@ const isSupportUser = (user: UserAccount) => user.role === "suporte" || user.ope
 const allowedViewsFor = (user: UserAccount) => {
   if (user.beta) return new Set<View>([...navItems.map(item => item.id), "journey", "routines"]);
   const financialViews: View[] = ["dashboard", "journey", "reminders", "invoices", "collections", "renegotiations", "terminations", "analytics", "patients"];
-  if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals", "dre");
-  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts", "closing", "routines");
+  if (user.role === "ceo" || user.role === "gestora") financialViews.push("approvals", "dre", "annual");
+  if (user.operationalArea === "financeiro" || user.operationalArea === "management") financialViews.push("checkouts", "closing", "routines", "payables");
   return new Set<View>(isSupportUser(user) ? [] : financialViews);
 };
 
@@ -761,7 +767,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         )}
         <main className="lyvra-page min-h-[calc(100svh-4.5rem)] bg-[#f7f8f4]">
           <div className="lyvra-page-inner">
-            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && view !== "closing" && view !== "dre" && <ClinicorpSyncStatus unit={unit} />}
+            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && view !== "closing" && view !== "dre" && view !== "annual" && view !== "payables" && <ClinicorpSyncStatus unit={unit} />}
             {inOverview && allowedViews.has("dashboard") && (
               <Tabs value={view} onValueChange={value => setView(value === "routines" ? "routines" : value === "journey" ? "journey" : "dashboard")} className="gap-4">
                 <TabsList aria-label="Visão geral do financeiro" className="h-auto max-w-full flex-wrap rounded-xl gap-1">
@@ -800,6 +806,9 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
             {view === "closing" && allowedViews.has("closing") && <MonthlyClosing key={currentUser.id} units={currentUser.units}
               selectedUnit={unit} selectUnit={setSelectedUnit} beta={Boolean(currentUser.beta)} reviewMonth={reviewMonth}
               openDre={allowedViews.has("dre") ? month => { setDreMonth(month); setView("dre"); } : undefined} />}
+            {view === "payables" && allowedViews.has("payables") && <AccountsPayable key={currentUser.id + unit} unit={unit} beta={Boolean(currentUser.beta)} />}
+            {view === "annual" && allowedViews.has("annual") && <AnnualFinance key={currentUser.id} unit={unit}
+              beta={Boolean(currentUser.beta)} openDre={month=>{setDreMonth(month);setView("dre");}}/>}
             {view === "dre" && allowedViews.has("dre") && <MonthlyDre key={currentUser.id} beta={Boolean(currentUser.beta)}
               units={currentUser.units} initialMonth={dreMonth} openClosing={(target,month) => {
                 setSelectedUnit(target);
