@@ -146,6 +146,10 @@ Na tabela de pendências, posicione o ponteiro em **Com divergência**, navegue 
 
 **Pacientes** consulta 50 vínculos por vez. A busca por nome ignora acentos e maiúsculas e considera todas as páginas. Os filtros separam ativos, baixas solicitadas e quitados. Falhas oferecem **Tentar novamente** e uma busca sem resultados informa que o filtro está vazio.
 
+## Atividade no Hub
+
+Em **Métricas**, escolha LYVRA para consultar a [atividade financeira por área](03-dados-integracoes.md#ações-da-equipe). O envio manual de um lembrete é contabilizado como solicitação. Consulte o status de entrega na aba de lembretes. A atualização de pagamento registra um pedido aceito para conferência. A confirmação da baixa continua no Clinicorp.
+
 ## Modo beta
 
 No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica a simulação. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos de Sorocaba e Salto são fictícios. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.
