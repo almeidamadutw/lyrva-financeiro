@@ -61,7 +61,7 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 - Acompanhar o primeiro pedido manual aceito em **Atualizar pagamento no LYVRA** após a [migração de áreas](03-dados-integracoes.md#ações-da-equipe). Pedidos anteriores sem histórico de autoria, emissões automáticas e tarefas antigas sem registro de conclusão individual não podem ser atribuídos pelo responsável da fila.
 
 - Homologar a navegação com uma sessão real de suporte no Hub e conferir a primeira conclusão manual de tarefa. A ausência de autoria anterior limita os totais históricos.
-- O beta simula as telas e ações locais. Integrações externas, validações de produção, leitura posterior de anexos e parte das alterações de acordos continuam fora da simulação.
+- A [consulta real de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) é separada da simulação. Validações de produção, leitura posterior de anexos e parte das alterações de acordos continuam fora da simulação.
 
 ## Fechamento mensal
 
@@ -84,7 +84,7 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 ## Contas a pagar e compras
 
 - Homologar as [previsões e despesas pagas](contas-a-pagar.md) com os relatórios do Clinicorp de Sorocaba e Salto de Pirapora. Verificar a cobertura de custos fixos e variáveis e a conciliação com o fechamento.
-- Em produção, a posição detalhada de contas em aberto ainda depende de arquivo por unidade. Conferir as colunas do relatório da equipe, os saldos parciais, os juros e as multas. Uma posição sem títulos válidos preserva a anterior.
-- A conta dedicada de Sorocaba acessou somente o relatório autorizado e exportou os três XLSX de dezembro de 2026 no navegador. Falta validar na Vercel o login sem intervenção, a coleta em uma única sessão e o primeiro ciclo agendado. O [agendamento privado](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) começa desativado.
+- Fora do beta, a posição detalhada de contas em aberto ainda depende de arquivo por unidade. Conferir as colunas do relatório da equipe, os saldos parciais, os juros e as multas. Uma posição sem títulos válidos preserva a anterior.
+- A [coleta agendada de Sorocaba](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) já conseguiu ler os três relatórios com o LYVRA fechado. Acompanhar a virada do mês no [beta](07-operacao-testes.md#validar-a-automação-de-sorocaba) e conferir no Clinicorp os lançamentos com o campo Fornecedor vazio.
 - Confirmar na origem como identificar cada parcela e seu saldo residual antes de atualizar a lista da equipe. A exportação não traz esses campos explicitamente. Salto de Pirapora fica para depois da homologação de Sorocaba.
 - Validar com a equipe o [vínculo de compras do STERYA](03-dados-integracoes.md#compras-do-sterya) em cada unidade e a conferência da referência no Clinicorp. A presença de um pedido no LYVRA, por si só, não comprova o lançamento da despesa ou o pagamento.

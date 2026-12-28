@@ -122,7 +122,7 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 ## Testar com a conta de suporte
 
 1. Entre pelo Hub e abra o LYVRA. Selecione **Modo beta**. Confira a faixa de teste antes de preencher formulários.
-2. Use apenas exemplos fictícios. Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página. Em **Contas a pagar**, simule a conferência de uma compra. Em **Painel anual**, teste os filtros e confira a identificação do beta nos arquivos.
+2. Use apenas exemplos fictícios ao testar alterações. Para consultar contas reais, siga o [roteiro de Sorocaba](#testar-a-automação-de-sorocaba). Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página. Em **Contas a pagar**, simule a conferência de uma compra. Em **Painel anual**, teste os filtros e confira a identificação do beta nos arquivos.
 3. Selecione **Sair do beta** para voltar ao papel e às unidades do cadastro original. Recarregar a página também apaga os exemplos editados.
 4. Para consultar a atividade da equipe, abra **Métricas** no Hub e filtre por LYVRA. Os testes beta ficam fora dos totais.
 
@@ -178,12 +178,20 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 
 ## Testar a automação de Sorocaba
 
-1. Entre pelo Hub com a conta de suporte, abra o **LYVRA em modo beta** e selecione **Sorocaba**. Em **Automações → Contas a pagar · Sorocaba**, mantenha o cenário **Ciclo normal**.
+1. Com a conta de suporte autorizada em Sorocaba, entre pelo Hub e abra o **LYVRA em modo beta**. Selecione **Sorocaba** ou **Todas**. A leitura real cobre somente Sorocaba.
+2. Abra **Automações** ou **Contas a pagar → Em aberto**. Em **Clinicorp real**, confira o horário da última captura válida do mês e os avisos da coleta. Compare os totais e as quantidades de contas abertas e pagas com o relatório.
+3. Busque pela descrição, categoria ou fornecedor e filtre por fornecedor e vencimento. Confira a quantidade e o subtotal da seleção.
+4. Se houver campos vazios, use **Ver sem fornecedor** para isolar essas contas. Confira o vínculo no lançamento do Clinicorp. Use **Ver todas** para voltar à lista.
+5. **Atualizar leitura** relê a captura salva. A tela faz isso também a cada cinco minutos e ao voltar à aba. A [coleta do servidor](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) segue seu próprio horário.
+
+### Testar com dados fictícios
+
+1. Em **Automações**, escolha **Simulação** e mantenha o cenário **Ciclo normal**.
 2. Clique em **Sincronizar agora** e depois em **Ver contas em aberto**. Procure **Dental Piloto Beta** e confira R$ 2.000,00. Volte pelo atalho de **Em aberto** e repita a leitura. O saldo passa para R$ 1.500,00. Na terceira leitura, o título sai da lista após a quitação simulada. A quarta leitura mantém a baixa sem duplicá-la.
 3. Para testar a recorrência, escolha 1, 15 ou 60 minutos e mantenha a aba aberta. O ciclo automático usa o cenário normal. Para simular uma falha, escolha um cenário de erro, como **Título ausente**, e clique em **Simular falha**. Confira a tentativa no histórico e confirme em **Em aberto** que a lista permaneceu igual. A recorrência pausa em caso de falha ou ao selecionar Salto de Pirapora.
 4. Recarregue a página para reiniciar o [piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta) com a recorrência desligada.
 
-O agendamento da [conferência privada](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) funciona no servidor. Os botões do beta controlam apenas a simulação. Em Sorocaba e Salto, continue usando a posição manual em **Em aberto**. Somar a conferência à lista importada pode duplicar contas.
+A simulação não altera a captura real. Fora do beta, a equipe continua usando a [posição importada](#conferir-contas-e-compras) nas duas unidades.
 
 ## Comparar resultados e inadimplência no ano
 

@@ -114,10 +114,11 @@ Deno.serve(async (request: Request) => {
       const native = await openNativeSession(current, response.token);
       return native ? respond({ token: response.token, expiresAt: native.expiresAt }) : respond({}, 403);
     }
-    if (body.action !== "introspect" && body.action !== "close") return respond({}, 400);
+    const sorocabaBeta = body.action === "sorocaba-beta";
+    if (body.action !== "introspect" && body.action !== "close" && !sorocabaBeta) return respond({}, 400);
     if (typeof body.token !== "string" || !opaque.test(body.token)) return respond({}, 400);
     const current = identity(await callHub("introspect", { token: body.token }, bearer));
-    if (!current) return respond({}, 403);
+    if (!current || (sorocabaBeta && current.user.isSupport !== true)) return respond({}, 403);
     const secret = adminSecret();
     const admin = client(secret);
     const tokenDigest = digest(body.token);
@@ -131,9 +132,15 @@ Deno.serve(async (request: Request) => {
     if (error || typeof encrypted !== "string") return respond({}, 403);
     const accessToken = unseal(encrypted, secret);
     const native = accessToken && nativeClaims(accessToken);
-    return native && native.subject === current.grant.subject
-      ? respond({ accessToken, subject: native.subject, isSupport: current.user.isSupport })
-      : respond({}, 403);
+    if (!native || native.subject !== current.grant.subject) return respond({}, 403);
+    if (sorocabaBeta) {
+      const { data: position, error: readError } = await admin.rpc("get_sorocaba_payables_beta", {
+        p_subject: native.subject, p_session: native.sessionId, p_token: tokenDigest,
+      });
+      if (readError || !position) return respond({}, readError?.code === "42501" ? 403 : 503);
+      return respond({ position });
+    }
+    return respond({ accessToken, subject: native.subject, isSupport: current.user.isSupport });
   } catch {
     return respond({}, 503);
   }

@@ -17,6 +17,7 @@ import {
 import type { OpenBill } from "@/lib/payables-import";
 import type { FinanceReport } from "@/lib/finance-report-pdf";
 
+const SorocabaSource = dynamic(() => import("@/components/sorocaba-position").then(m => m.SorocabaSource));
 const AutomationShortcut = dynamic(() => import("@/components/payables-automation").then(m => m.AutomationShortcut));
 const card="surface-card min-w-0 rounded-[20px] p-4 @xl:p-5";
 const title="font-display text-xl font-semibold tracking-tight text-[#14382d]";
@@ -64,10 +65,19 @@ function TypeFilter({value,onChange}:{value:Kind;onChange:(v:Kind)=>void}){
 export function AccountsPayable({unit,beta,initialOpen,onAutomation}:{
   unit:string;beta:boolean;initialOpen?:boolean;onAutomation?:()=>void;
 }){
-  const [tab,select]=useState<Tab>(initialOpen?"open":"forecast");
+  const pilot=beta&&(unit==="sorocaba"||unit==="todas");
+  const [tab,select]=useState<Tab>(initialOpen||pilot?"open":"forecast");
   const [month,setMonth]=useState(availablePeriods()[0]);
   const [attempt,reload]=useState(0);
   const period=tab==="paid"?month:availablePeriods()[0];
+  const sources=pilot&&tab==="open";
+  const refresh=<Button variant="outline" className="rounded-xl" onClick={()=>reload(n=>n+1)}><RefreshCw/>Atualizar</Button>;
+  const panel=<>
+    {beta&&<Notice>Simulação com dados fictícios. As alterações ficam só nesta sessão. Use arquivos de teste.</Notice>}
+    {sources&&<div className="flex justify-end">{refresh}</div>}
+    {beta&&tab==="open"&&onAutomation&&<AutomationShortcut open={onAutomation}/>}
+    <Panel key={[unit,beta,period,attempt].join("/")} unit={unit} beta={beta} month={period} tab={tab}/>
+  </>;
   return <div className="@container min-w-0 space-y-4 text-[#19392f]">
     <div className={line}>
       <div className={flex+" rounded-2xl border border-[#dfe5df] bg-white p-1"} role="group" aria-label="Visões de contas a pagar">
@@ -76,11 +86,9 @@ export function AccountsPayable({unit,beta,initialOpen,onAutomation}:{
       </div>
       {tab==="paid"&&<select aria-label="Mês dos pagamentos" className={field} value={month} onChange={e=>setMonth(e.target.value)}>
         {availablePeriods().map(p=><option value={p} key={p}>{periodName(p)}</option>)}</select>}
-      <Button variant="outline" className="rounded-xl" onClick={()=>reload(n=>n+1)}><RefreshCw/>Atualizar</Button>
+      {!sources&&refresh}
     </div>
-    {beta&&<Notice>Beta de suporte com dados fictícios. As alterações ficam só nesta sessão. Use arquivos de teste.</Notice>}
-    {beta&&tab==="open"&&onAutomation&&<AutomationShortcut open={onAutomation}/>}
-    <Panel key={[unit,beta,period,attempt].join("/")} unit={unit} beta={beta} month={period} tab={tab}/>
+    {sources?<SorocabaSource initialSimulation={initialOpen}>{panel}</SorocabaSource>:panel}
   </div>;
 }
 

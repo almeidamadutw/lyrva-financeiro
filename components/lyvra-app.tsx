@@ -770,7 +770,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         {currentUser.beta && (
           <aside className="sticky top-18 z-10 flex flex-wrap items-center gap-3 bg-[#14372e] px-4 py-2 text-sm text-white md:px-7">
             <strong>Modo beta</strong>
-            <span className="mr-auto text-xs">Dados fictícios. Testes locais, sem envios ou alterações reais.</span>
+            <span className="mr-auto text-xs">Dados reais só em “Clinicorp real” de Sorocaba, para consulta. Os demais testes usam dados fictícios.</span>
             {inOverview && <button type="button" className="underline underline-offset-4" onClick={() => setPreviewDirection(!previewDirection)}>
               {previewDirection ? "Ver Financeiro" : "Ver Direção"}
             </button>}
@@ -818,12 +818,12 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
             {view === "closing" && allowedViews.has("closing") && <MonthlyClosing key={currentUser.id} units={currentUser.units}
               selectedUnit={unit} selectUnit={setSelectedUnit} beta={Boolean(currentUser.beta)} reviewMonth={reviewMonth}
               openDre={allowedViews.has("dre") ? month => { setDreMonth(month); setView("dre"); } : undefined} />}
-            {view === "automations" && currentUser.beta && allowedViews.has("automations") && <PayablesAutomation unit={unit}
+            {view === "automations" && currentUser.beta && allowedViews.has("automations") && <PayablesAutomation key={unit} unit={unit} initialSimulation={openPosition}
               selectSorocaba={() => setSelectedUnit("sorocaba")}
               openBills={() => { setOpenPosition(true); setSelectedUnit("sorocaba"); setView("payables"); }}/>}
             {view === "payables" && allowedViews.has("payables") && <AccountsPayable key={currentUser.id + unit} unit={unit}
               beta={Boolean(currentUser.beta)} initialOpen={openPosition}
-              onAutomation={currentUser.beta && unit !== "salto" ? () => setView("automations") : undefined}/>}
+              onAutomation={currentUser.beta && unit !== "salto" ? () => { setOpenPosition(true); setView("automations"); } : undefined}/>}
             {view === "annual" && allowedViews.has("annual") && <AnnualFinance key={currentUser.id} unit={unit}
               beta={Boolean(currentUser.beta)} openDre={month=>{setDreMonth(month);setView("dre");}}/>}
             {view === "dre" && allowedViews.has("dre") && <MonthlyDre key={currentUser.id} beta={Boolean(currentUser.beta)}
