@@ -10,6 +10,14 @@ A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto
 - **Pagas** permite escolher mês, dia, categoria e tipo de custo. O valor por unidade indica a cobertura do mês antes dos filtros. A tabela usa os pagamentos efetivos já conciliados no livro mensal. A classificação precisa conferir até o centavo em cada combinação de data e categoria. Um traço em lançamentos indica que o detalhamento ainda não pôde ser validado.
 - **Atualizar** consulta a cópia do LYVRA. As leituras externas são automáticas. Os botões de PDF e Excel respeitam os filtros do relatório. Os arquivos do suporte levam a indicação de beta.
 
+## Automação de Sorocaba no beta
+
+O [piloto do suporte](05-fluxos.md#testar-a-automação-de-sorocaba) simula a atualização por fornecedor com um XLSX fictício gerado em memória. Em **Automações**, a recorrência começa desligada e só funciona com a aba aberta. Uma falha ou a seleção de Salto de Pirapora pausa as leituras. Recarregar a página reinicia a simulação.
+
+O LYVRA confere os vencimentos do mês corrente em São Paulo. Um título ausente sem confirmação de baixa impede a atualização de toda a lista. As [regras do relatório](03-dados-integracoes.md#relatório-de-sorocaba-no-beta) preservam os demais meses. As leituras de teste não alteram o caixa, a DRE nem os dados reais.
+
+O [coletor externo](../lib/clinicorp-payables-browser.mjs) foi testado apenas com uma página simulada. Ele exige uma sessão já autorizada em Sorocaba, o mês completo, **Situação → Todos** e os demais filtros sem restrições. Quando o filtro inicial é **Contas a Pagar**, o coletor tenta selecionar **Todos** apenas na lista vinculada a **Situação**. Uma opção ausente ou ambígua interrompe a leitura. A função `previewSorocabaReport` devolve a prévia em memória sem atualizar o banco. O beta não solicita login no Clinicorp. Até a [validação da coleta real](08-pendencias.md#contas-a-pagar-e-compras), a equipe continua usando a importação abaixo nas duas unidades.
+
 ## Importar uma posição em aberto
 
 A consulta automática validada nas duas unidades não entrega a relação de títulos em aberto por fornecedor. A lista importada serve para conferência e mantém a data de importação. Pode haver pagamentos posteriores à lista. Confira o Clinicorp antes de agir.

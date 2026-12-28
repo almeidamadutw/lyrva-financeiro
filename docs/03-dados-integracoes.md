@@ -244,6 +244,12 @@ A [consulta accounts_payable](../supabase/migrations/20261228125622_accounts_pay
 
 O [serviço de contas](../supabase/functions/clinicorp-payables/index.ts) consulta `financial/list_cash_flow` em duas janelas completas a partir de hoje. A de 30 dias já inclui a de sete. As janelas nunca são somadas. A [validação de previsões parciais](../supabase/migrations/20261228130009_payable_partial_forecast.sql) preserva a ausência de valor em cada indicador sem descartar os demais. A classificação dos pagamentos vem de `financial/list_summary`. A previsão consolidada exige leitura válida para hoje em todas as unidades selecionadas.
 
+### Relatório de Sorocaba no beta
+
+O [leitor da automação](../lib/payables-robot-source.ts) exige unidade Sorocaba, ID do título ou da parcela, fornecedor, vencimento, saldo em aberto e situação. O período cobre todo o mês corrente em São Paulo, pelo vencimento. Cada ID deve ser único. O saldo de uma conta aberta é positivo e a [conciliação](../lib/payables-reconciliation.ts) trabalha em centavos.
+
+Para retirar um título da posição, o relatório precisa indicar pagamento ou cancelamento, com saldo zero, mesmo fornecedor e mesmo vencimento. Situações ambíguas, como “baixado”, “recusado” ou “excluído”, e relatórios sem nenhum título em aberto exigem conferência. Se faltar um título conhecido do mês, o [processamento](../lib/payables-robot.ts) rejeita o lote inteiro. Títulos de outros meses permanecem intactos. Consulte os [limites do piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta).
+
 ### Compras do STERYA
 
 O servidor consulta `lyvra_purchases` no STERYA com o identificador de empresa do Clinicorp e uma autorização dedicada por unidade. Cada pedido traz identificador, código, data, referência opcional e situação `comprado` ou `recebido`. A integração lê páginas de até 200 itens em ordem de identificador, com limite de 50 páginas por unidade. Cada ciclo recomeça na primeira página. Uma resposta incompleta preserva a leitura anterior com indicação de falha.

@@ -1,3 +1,4 @@
+import { createPayablesRobotBeta } from "./payables-robot-beta.ts";
 import { createPayablesBeta } from "./payables-beta.ts";
 import { annualArrearsBeta } from "./arrears-beta.ts";
 import { createReviewBeta, createRoutinesBeta, goalsBeta } from "./routines-beta.ts";
@@ -64,10 +65,14 @@ function exampleCases(today: string, stamp: string): CollectionPortfolioRow[] {
 
 // A new instance lives for one preview document. There is no network fallback
 // and no production key. Unknown operations fail instead of simulating success.
-export function createBetaFetch(): typeof fetch {
+export function createBetaWorkspace() {
+  const payables = createPayablesBeta();
+  return { betaFetch: createBetaFetch(payables), robot: createPayablesRobotBeta(payables) };
+}
+
+export function createBetaFetch(payables = createPayablesBeta()): typeof fetch {
   const today = localDay();
   const stamp = new Date().toISOString();
-  const payables = createPayablesBeta();
   const routines = createRoutinesBeta();
   const reviews = createReviewBeta();
   const monthlyClosing = createMonthlyBeta(stamp, units);

@@ -40,6 +40,7 @@ import {
   ShieldCheck,
   UploadCloud,
   Users,
+  Bot,
   WalletCards,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -94,7 +95,7 @@ import { LYVRA_ICON_DATA_URL } from "@/lib/lyvra-icon-data";
 import { ClinicorpSyncStatus } from "@/components/clinicorp-sync-status";
 import { FinancialNotifications } from "@/components/financial-notifications";
 import { DueTaskAlert } from "@/components/due-task-alert";
-import { betaSubject, openSupportBeta, configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClient, getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { betaSubject, getPayablesRobot, openSupportBeta, configureHubAccess, getHubBrowserSession, getLegacySupabaseBrowserClient, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ProfessionalPayUnit } from "@/lib/supabase/database.types";
 
 const loadingView = () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Carregando…</div>;
@@ -105,6 +106,7 @@ const PatientsView = dynamic(() => import("@/components/patient-directory").then
 const Renegotiations = dynamic(() => import("@/components/renegotiations").then(module => module.Renegotiations), { loading: loadingView });
 const PatientTerminations = dynamic(() => import("@/components/patient-terminations").then(module => module.PatientTerminations), { loading: loadingView });
 const CollectionsJourney = dynamic(() => import("@/components/collections-journey").then((module) => module.CollectionsJourney), { loading: loadingView });
+const PayablesAutomation = dynamic(() => import("@/components/payables-automation").then(m => m.PayablesAutomation), { loading: loadingView });
 const AccountsPayable = dynamic(() => import("@/components/accounts-payable").then(m => m.AccountsPayable), { loading: loadingView });
 const AnnualFinance = dynamic(() => import("@/components/annual-finance").then(m => m.AnnualFinance), { loading: loadingView });
 const FinanceRoutines = dynamic(() => import("@/components/finance-routines").then((module) => module.FinanceRoutines), { loading: loadingView });
@@ -125,7 +127,7 @@ const FinanceApprovalsView = dynamic(
   { loading: () => <div role="status" className="surface-card rounded-[24px] p-5 text-sm">Abrindo Aprovações…</div> },
 );
 
-type View = "payables" | "annual" | "dre" | "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "routines" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
+type View = "automations" | "payables" | "annual" | "dre" | "closing" | "checkouts" | "renegotiations" | "terminations" | "professionalPay" | "approvals" | "dashboard" | "journey" | "routines" | "reminders" | "invoices" | "collections" | "analytics" | "patients" | "import";
 type Role = "membro" | "gestora" | "ceo" | "suporte";
 type OperationalArea = "none" | "financeiro" | "management" | "support";
 
@@ -201,6 +203,7 @@ type InvoiceObligation = {
 const navItems: { id: View; label: string; icon: typeof LayoutDashboard; badge?: string }[] = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "payables", label: "Contas a pagar", icon: WalletCards },
+  { id: "automations", label: "Automações", icon: Bot },
   { id: "closing", label: "Fechamento mensal", icon: CalendarCheck2 },
   { id: "annual", label: "Painel anual", icon: ChartNoAxesCombined },
   { id: "dre", label: "DRE mensal", icon: FileSpreadsheet },
@@ -220,6 +223,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string }> = {
   dashboard: { eyebrow: "Confira primeiro o que precisa de ação", title: "Visão geral" },
   annual: { eyebrow: "Resultados e inadimplência por unidade", title: "Painel anual" },
   dre: { eyebrow: "Resultado gerencial por competência", title: "DRE mensal" },
+  automations: { eyebrow: "Piloto do suporte", title: "Automações" },
   payables: { eyebrow: "Previsão de caixa e despesas por unidade", title: "Contas a pagar" },
   closing: { eyebrow: "Conferência por unidade e competência", title: "Fechamento mensal" },
   approvals: { eyebrow: "Revise os lançamentos enviados pelo financeiro", title: "Aprovações" },
@@ -396,6 +400,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
   const [renegotiationTab, setRenegotiationTab] = useState<"queue" | "agreements">("queue");
   const [dreMonth, setDreMonth] = useState<string>();
   const [reviewMonth, setReviewMonth] = useState<string>();
+  const [openPosition, setOpenPosition] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState("todas");
   const [obligations, setObligations] = useState<InvoiceObligation[]>([]);
   const [reminderCounts, setReminderCounts] = useState<Record<string, number>>({ todas: 0, sorocaba: 0, salto: 0 });
@@ -610,6 +615,13 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     };
   }, [currentUser, view, loadFinancialData]);
 
+  const outsidePilot = selectedUnit === "salto";
+  useEffect(() => {
+    if (!currentUser?.beta || outsidePilot) return;
+    const robot = getPayablesRobot();
+    return () => robot.stop();
+  }, [currentUser?.beta, outsidePilot]);
+
   const currentUserId = currentUser?.id;
   const openFinancialJourney = useCallback(() => {
     if (currentUser && allowedViewsFor(currentUser).has("journey")) setView("journey");
@@ -716,7 +728,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
                   const label = isExecutive && item.id === "dashboard" ? executiveDashboardTitle.title : item.label;
                   return (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton onClick={() => { setRenegotiationTab("queue"); setReviewMonth(undefined); setView(item.id); }} isActive={view === item.id || (item.id === "dashboard" && inOverview)} tooltip={label} className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white data-[active=true]:bg-[#00BF63] data-[active=true]:text-[#10221f]">
+                      <SidebarMenuButton onClick={() => { setRenegotiationTab("queue"); setReviewMonth(undefined); setOpenPosition(false); setView(item.id); }} isActive={view === item.id || (item.id === "dashboard" && inOverview)} tooltip={label} className="h-10 rounded-xl px-3 text-white/62 hover:bg-white/8 hover:text-white data-[active=true]:bg-[#00BF63] data-[active=true]:text-[#10221f]">
                         <item.icon /><span>{label}</span>
                       </SidebarMenuButton>
                       {item.badge && <SidebarMenuBadge className="right-2 top-2.5 bg-white/10 text-white/70 group-data-[collapsible=icon]:hidden">{item.badge}</SidebarMenuBadge>}
@@ -767,7 +779,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         )}
         <main className="lyvra-page min-h-[calc(100svh-4.5rem)] bg-[#f7f8f4]">
           <div className="lyvra-page-inner">
-            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && view !== "closing" && view !== "dre" && view !== "annual" && view !== "payables" && <ClinicorpSyncStatus unit={unit} />}
+            {!currentUser.beta && currentUser.operationalArea !== "support" && view !== "professionalPay" && view !== "approvals" && view !== "terminations" && view !== "checkouts" && view !== "closing" && view !== "dre" && view !== "annual" && view !== "payables" && view !== "automations" && <ClinicorpSyncStatus unit={unit} />}
             {inOverview && allowedViews.has("dashboard") && (
               <Tabs value={view} onValueChange={value => setView(value === "routines" ? "routines" : value === "journey" ? "journey" : "dashboard")} className="gap-4">
                 <TabsList aria-label="Visão geral do financeiro" className="h-auto max-w-full flex-wrap rounded-xl gap-1">
@@ -806,7 +818,12 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
             {view === "closing" && allowedViews.has("closing") && <MonthlyClosing key={currentUser.id} units={currentUser.units}
               selectedUnit={unit} selectUnit={setSelectedUnit} beta={Boolean(currentUser.beta)} reviewMonth={reviewMonth}
               openDre={allowedViews.has("dre") ? month => { setDreMonth(month); setView("dre"); } : undefined} />}
-            {view === "payables" && allowedViews.has("payables") && <AccountsPayable key={currentUser.id + unit} unit={unit} beta={Boolean(currentUser.beta)} />}
+            {view === "automations" && currentUser.beta && allowedViews.has("automations") && <PayablesAutomation unit={unit}
+              selectSorocaba={() => setSelectedUnit("sorocaba")}
+              openBills={() => { setOpenPosition(true); setSelectedUnit("sorocaba"); setView("payables"); }}/>}
+            {view === "payables" && allowedViews.has("payables") && <AccountsPayable key={currentUser.id + unit} unit={unit}
+              beta={Boolean(currentUser.beta)} initialOpen={openPosition}
+              onAutomation={currentUser.beta && unit !== "salto" ? () => setView("automations") : undefined}/>}
             {view === "annual" && allowedViews.has("annual") && <AnnualFinance key={currentUser.id} unit={unit}
               beta={Boolean(currentUser.beta)} openDre={month=>{setDreMonth(month);setView("dre");}}/>}
             {view === "dre" && allowedViews.has("dre") && <MonthlyDre key={currentUser.id} beta={Boolean(currentUser.beta)}

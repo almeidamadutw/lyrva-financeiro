@@ -173,3 +173,5 @@ A [consulta de contas](03-dados-integracoes.md#dados-de-contas-a-pagar) usa `che
 - A posição de contas em aberto substitui a anterior para consulta e preserva as revisões. Repetir a mesma lista na mesma ordem no mesmo dia de São Paulo evita uma revisão duplicada. Uma lista vazia é recusada. Juros e multa em branco ficam indisponíveis. Zero informado vale como zero.
 - Para conferir ou reabrir um pedido, a última leitura da unidade deve ter menos de 24 horas, estar sem falha e incluir esse pedido. A conferência exige uma referência. A reabertura preserva a versão anterior e permite uma nova conferência.
 - Nenhuma dessas ações realiza pagamentos ou altera o Clinicorp, o STERYA, as despesas do fechamento ou a DRE. As tabelas de posição, compras, previsões e classificações têm acesso direto revogado para os clientes.
+
+A [automação de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) exige suporte confirmado pelo Hub e modo beta ativo. Salto de Pirapora fica fora do piloto. A simulação usa dados fictícios, dispensa credenciais do Clinicorp e não grava em produção. Falha de validação ou omissão de um título do mês preserva toda a posição anterior.

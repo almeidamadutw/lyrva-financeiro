@@ -5,7 +5,8 @@ import { AlertCircle, ArrowDownLeft, ArrowUpRight, CalendarDays, FileUp, LoaderC
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FinanceExcelButton, FinanceReportButton } from "@/components/finance-report-button";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import dynamic from "next/dynamic";
+import { getPayablesRobot, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { analyticsUnitCode } from "@/lib/collection-analytics";
 import { availablePeriods, periodName } from "@/lib/monthly-closing";
 import {
@@ -16,6 +17,7 @@ import {
 import type { OpenBill } from "@/lib/payables-import";
 import type { FinanceReport } from "@/lib/finance-report-pdf";
 
+const AutomationShortcut = dynamic(() => import("@/components/payables-automation").then(m => m.AutomationShortcut));
 const card="surface-card min-w-0 rounded-[20px] p-4 @xl:p-5";
 const title="font-display text-xl font-semibold tracking-tight text-[#14382d]";
 const small="text-[13px] leading-relaxed text-[#52695e]";
@@ -59,8 +61,10 @@ function TypeFilter({value,onChange}:{value:Kind;onChange:(v:Kind)=>void}){
     {Object.entries(typeNames).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>;
 }
 
-export function AccountsPayable({unit,beta}:{unit:string;beta:boolean}){
-  const [tab,select]=useState<Tab>("forecast");
+export function AccountsPayable({unit,beta,initialOpen,onAutomation}:{
+  unit:string;beta:boolean;initialOpen?:boolean;onAutomation?:()=>void;
+}){
+  const [tab,select]=useState<Tab>(initialOpen?"open":"forecast");
   const [month,setMonth]=useState(availablePeriods()[0]);
   const [attempt,reload]=useState(0);
   const period=tab==="paid"?month:availablePeriods()[0];
@@ -75,6 +79,7 @@ export function AccountsPayable({unit,beta}:{unit:string;beta:boolean}){
       <Button variant="outline" className="rounded-xl" onClick={()=>reload(n=>n+1)}><RefreshCw/>Atualizar</Button>
     </div>
     {beta&&<Notice>Beta de suporte com dados fictícios. As alterações ficam só nesta sessão. Use arquivos de teste.</Notice>}
+    {beta&&tab==="open"&&onAutomation&&<AutomationShortcut open={onAutomation}/>}
     <Panel key={[unit,beta,period,attempt].join("/")} unit={unit} beta={beta} month={period} tab={tab}/>
   </div>;
 }
@@ -93,17 +98,28 @@ function Panel({unit,month,tab,beta}:{unit:string;month:string;tab:Tab;beta:bool
   const [busy,setBusy]=useState(false);
   const code=analyticsUnitCode(unit)??undefined;
   useEffect(()=>{
-    let current=true;
-    request(month,code).then(d=>{if(current)setData(d);}).catch(()=>{if(current)fail(true);});
-    return ()=>{current=false;};
-  },[month,code]);
+    let version=0;
+    const load=()=>{
+      const current=++version;
+      request(month,code).then(d=>{if(current===version)setData(d);}).catch(()=>{if(current===version)fail(true);});
+    };
+    load();
+    const robot=beta&&code!=="salto_de_pirapora"?getPayablesRobot():undefined;
+    let seen=robot?.getSnapshot().successes;
+    const unsubscribe=robot?.subscribe(()=>{
+      const successes=robot.getSnapshot().successes;
+      if(seen!==successes){seen=successes;load();}
+    });
+    return ()=>{version++;unsubscribe?.();};
+  },[month,code,beta]);
   async function save(target:Code,change:PayChange){
     if(busy||!data?.units.some(u=>u.code===target))return false;
     setBusy(true);
     try{
       const response=await request(month,target,change);
       if(response.today!==data.today){fail(true);return false;}
-      setData({...data,units:data.units.map(u=>u.code===target?response.units[0]:u)});
+      setData(current=>current&&({...current,units:current.units.map(u=>
+        u.code===target&&(u.position?.revision??0)<=(response.units[0].position?.revision??0)?response.units[0]:u)}));
       toast.success(change.action==="position"?"Posição conferida.":change.ref?"Compra conferida.":"Compra reaberta.");
       return true;
     }catch(e){
@@ -204,13 +220,14 @@ function ImportPosition({data,save,busy}:Pick<Context,"data">&Editor){
   const u=data.units.find(unit=>unit.code===dest);
   const [reading,read]=useState(false);
   const [error,warn]=useState("");
+  const [previewRevision,setPreviewRevision]=useState(0);
   const [preview,show]=useState<OpenBill[]>();
   const [confirmed,confirm]=useState(false);
   const file=useRef<HTMLInputElement>(null);
   const reset=()=>{show(undefined);confirm(false);warn("");};
   async function parse(input:File){
     if(!u)return;
-    read(true);reset();
+    read(true);reset();setPreviewRevision(u.position?.revision??0);
     try{
       const {readOpenBills}=await import("@/lib/payables-import");
       show(await readOpenBills(input,u.code,data.today));
@@ -225,8 +242,8 @@ function ImportPosition({data,save,busy}:Pick<Context,"data">&Editor){
     }catch{warn("Não foi possível baixar o modelo. Tente novamente.");}
   }
   async function commit(){
-    if(!u||!preview||!confirmed)return;
-    if(await save(u.code,{action:"position",revision:u.position?.revision??0,items:preview}))reset();
+    if(!u||!preview||!confirmed||previewRevision!==(u.position?.revision??0))return;
+    if(await save(u.code,{action:"position",revision:previewRevision,items:preview}))reset();
   }
   return <section className={card+" "+stack}>
     <div><h3 className={title}>Atualizar contas em aberto</h3>
@@ -246,9 +263,10 @@ function ImportPosition({data,save,busy}:Pick<Context,"data">&Editor){
       <h4 className="font-semibold">Prévia de {u.name} · {preview.length} título(s) · {money(total(preview))}</h4>
       <Table columns={billHead} rows={preview.map(r=>billRow(r,u.name))} empty="Nenhum título."/>
       <Notice>A nova lista substitui a posição de {u.name}{u.position?" de "+atSP(u.position.at)+" ("+money(total(u.position.items))+")":""}. As versões anteriores ficam no histórico. O Clinicorp e a previsão de caixa permanecem iguais.</Notice>
+      {previewRevision!==(u.position?.revision??0)&&<Notice>A posição mudou depois da prévia. Selecione o arquivo novamente para conferir os saldos atuais.</Notice>}
       <label className="flex cursor-pointer items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy} className="mt-0.5 size-4 shrink-0 accent-[#143d32]" onChange={e=>confirm(e.target.checked)}/>
         Conferi que esta lista contém todas e somente as contas em aberto de {u.name} e que os saldos já incluem os encargos aplicáveis.</label>
-      <div className={flex}><Button className="rounded-xl" disabled={busy||!confirmed} onClick={commit}>{busy?"Salvando…":"Salvar posição"}</Button>
+      <div className={flex}><Button className="rounded-xl" disabled={busy||!confirmed||previewRevision!==(u.position?.revision??0)} onClick={commit}>{busy?"Salvando…":"Salvar posição"}</Button>
         <Button variant="outline" disabled={busy} onClick={reset}>Cancelar</Button></div>
     </div>}
   </section>;
@@ -270,7 +288,7 @@ function Outstanding({data,beta,busy,save}:Context&Editor){
   return <div className={stack}>
     <section className={card+" "+stack}>
       <div className={line}><div><h2 className={title}>Títulos por fornecedor</h2>
-        <p className={small}>A consulta automática do Clinicorp traz previsões agregadas. O detalhe abaixo depende da última lista importada.</p></div>
+        <p className={small}>{beta?"Posição de teste por unidade. A simulação atualiza apenas Sorocaba.":"A consulta automática do Clinicorp traz previsões agregadas. O detalhe abaixo depende da última lista importada."}</p></div>
         <Downloads report={report} beta={beta}/></div>
       <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
         {data.units.map(u=><article className="min-w-0 rounded-xl bg-[#f4f7f5] p-3" key={u.code}>

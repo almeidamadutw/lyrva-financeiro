@@ -320,3 +320,14 @@ node --test tests/annual-finance.test.mjs tests/payables*.test.mjs
 node tests/run-annual-arrears.mjs
 node tests/run-accounts-payable.mjs
 ```
+
+## Validar a automação de Sorocaba
+
+Siga o [roteiro do suporte](05-fluxos.md#testar-a-automação-de-sorocaba). Confira o saldo parcial, a baixa repetida, a pausa da recorrência e a preservação da lista inteira diante de uma omissão. Verifique que Salto, caixa e DRE continuam iguais. Recarregar a página deve limpar as tentativas e desligar a recorrência.
+
+Para testar o [coletor](../lib/clinicorp-payables-browser.mjs) sem acessar o Clinicorp, use o [cenário local](../tests/run-clinicorp-payables-browser.mjs) com `playwright` e `@sparticuz/chromium` instalados no diretório de testes indicado por `LYVRA_BROWSER_QA`. A página e o XLSX são fictícios.
+
+```sh
+node --test tests/payables*.test.mjs tests/clinicorp-payables-browser.test.mjs
+LYVRA_BROWSER_QA=../qa node tests/run-clinicorp-payables-browser.mjs
+```

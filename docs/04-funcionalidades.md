@@ -247,6 +247,10 @@ O [guia de Contas a pagar](contas-a-pagar.md) detalha as quatro consultas. Confi
 
 Uma conta pode aparecer no arquivo de títulos e na previsão do Clinicorp. As duas visões são independentes e somá-las pode duplicar valores. Veja [como conferir contas e compras](05-fluxos.md#conferir-contas-e-compras).
 
+### Automações no beta
+
+O suporte pode abrir **Automações → Contas a pagar · Sorocaba** pelo menu ou pelo atalho em **Em aberto**. A tela permite simular uma leitura imediata ou recorrente, escolher cenários de erro e consultar as dez últimas tentativas. Use **Ver contas em aberto** para [conferir o saldo por fornecedor](05-fluxos.md#testar-a-automação-de-sorocaba).
+
 ## Painel anual
 
 O [Painel anual](painel-anual.md) reúne duas consultas da gestão com comparação por unidade, gráfico e histórico mensal. **Todas as unidades** permite comparar Sorocaba e Salto de Pirapora quando a sessão autoriza as duas. Os cartões mostram os acumulados e os avisos indicam onde falta informação.
