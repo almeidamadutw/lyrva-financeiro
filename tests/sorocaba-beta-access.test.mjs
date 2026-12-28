@@ -26,7 +26,7 @@ const loadEdge = compileFunction(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, ["exports", "require", "Deno", "fetch"]);
 
-function bridge({ support = true, native = subject, expired = false, revoked = false, error = null } = {}) {
+function bridge({ support = true, native = subject, expired = false, revoked = false, error = null, units = ["sorocaba"] } = {}) {
   const calls = [], checks = [];
   const claims = { sub: native, session_id: session, exp: expired ? 1 : Math.floor(Date.now() / 1000) + 600 };
   const accessToken = "test." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".test";
@@ -40,7 +40,7 @@ function bridge({ support = true, native = subject, expired = false, revoked = f
     checks.push([url.searchParams.get("action"), JSON.parse(init.body)]);
     return Response.json({
       user: { id: randomUUID(), displayName: "Teste", isSupport: support },
-      grant: { app: "lyvra", subject, role: support === true ? "membro" : "suporte", units: ["sorocaba"] },
+      grant: { app: "lyvra", subject, role: support === true ? "membro" : "suporte", units },
       expiresAt: new Date(Date.now() + 60000).toISOString(),
     });
   };
@@ -68,6 +68,18 @@ test("a ponte consulta a posição com a sessão nativa validada e não fornece 
   assert.equal(calls[0][1].p_token, digest);
   assert.deepEqual(calls[1][1], { p_subject: subject, p_session: session, p_token: digest });
   assert.deepEqual(await (await send("introspect")).json(), { accessToken, subject, isSupport: true });
+});
+
+test("o suporte global consulta apenas o piloto pelo beta e mantém as unidades operacionais", async () => {
+  const { send, calls } = bridge({ units: ["salto"] });
+  const response = await send();
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).position.unit, "sorocaba");
+  assert.deepEqual(calls[0][1].p_units, ["salto"]);
+  assert.deepEqual(calls[1][1], { p_subject: subject, p_session: session, p_token: digest });
+  const ordinary = bridge({ support: false, units: ["salto"] });
+  assert.equal((await ordinary.send()).status, 403);
+  assert.equal(ordinary.calls.length, 0);
 });
 
 test("papel local de suporte, sessão vencida, revogada ou de outra pessoa não liberam contas", async () => {

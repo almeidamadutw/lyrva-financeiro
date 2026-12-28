@@ -178,7 +178,7 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 
 ## Testar a automação de Sorocaba
 
-1. Com a conta de suporte autorizada em Sorocaba, entre pelo Hub e abra o **LYVRA em modo beta**. Selecione **Sorocaba** ou **Todas**. A leitura real cobre somente Sorocaba.
+1. Com a conta de suporte global, entre pelo Hub e abra o **LYVRA em modo beta**. Selecione **Sorocaba** ou **Todas**. A leitura real cobre somente Sorocaba.
 2. Abra **Automações** ou **Contas a pagar → Em aberto**. Em **Clinicorp real**, confira o horário da última captura válida do mês e os avisos da coleta. Compare os totais e as quantidades de contas abertas e pagas com o relatório.
 3. Busque pela descrição, categoria ou fornecedor e filtre por fornecedor e vencimento. Confira a quantidade e o subtotal da seleção.
 4. Se houver campos vazios, use **Ver sem fornecedor** para isolar essas contas. Confira o vínculo no lançamento do Clinicorp. Use **Ver todas** para voltar à lista.

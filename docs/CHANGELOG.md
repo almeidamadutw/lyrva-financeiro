@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Suporte global no piloto de Sorocaba
+
+- A [consulta do beta](../supabase/migrations/20261228180939_sorocaba_beta_hub_support.sql) usa a autorização de suporte confirmada pela ponte do Hub, preservando as unidades operacionais. Apenas o servidor pode consultar a posição. A sessão, as unidades do perfil e a unidade do piloto precisam permanecer válidas.
+- Na tela publicada, conferimos o total das linhas antes e depois de filtrar as contas sem fornecedor. Os totais coincidiram com a coleta. Passaram 281 testes automatizados e o [teste isolado da consulta](../tests/run-sorocaba-payables-beta.mjs), incluindo suporte com outra unidade operacional, sessão revogada, acesso comum e Sorocaba inativa.
+
 ## 2026-12-28 — Contas reais de Sorocaba no beta
 
 - A [consulta do suporte](../components/sorocaba-position.tsx) em **Contas a pagar → Em aberto** e **Automações** separa **Clinicorp real** de **Simulação**. Mostra a captura do mês, a descrição e o subtotal das contas sem fornecedor. A conferência das colunas de fornecedor e documento nos arquivos originais confirmou os campos vazios na origem. O cadastro dos lançamentos exige verificação no Clinicorp.

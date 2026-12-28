@@ -323,8 +323,8 @@ node tests/run-accounts-payable.mjs
 
 ## Validar a automação de Sorocaba
 
-1. Após a [configuração da coleta](#operar-a-conferência-privada-de-sorocaba), aplique a [migração da consulta beta](../supabase/migrations/20261228175623_sorocaba_payables_beta.sql). Publique a [ponte do Hub](../supabase/functions/lyvra-hub-native/index.ts) antes da [rota](../app/api/hub/sorocaba/route.ts) e da tela.
-2. Siga o [roteiro do suporte](05-fluxos.md#testar-a-automação-de-sorocaba). Verifique que uma conta comum, uma sessão vencida e o suporte sem Sorocaba não recebem a posição. **Todas** deve mostrar apenas Sorocaba. Em Salto, confirme a ausência de nova consulta.
+1. Após a [configuração da coleta](#operar-a-conferência-privada-de-sorocaba), aplique a [migração da consulta beta](../supabase/migrations/20261228175623_sorocaba_payables_beta.sql) e o [ajuste do suporte global](../supabase/migrations/20261228180939_sorocaba_beta_hub_support.sql). Publique a [ponte do Hub](../supabase/functions/lyvra-hub-native/index.ts) antes da [rota](../app/api/hub/sorocaba/route.ts) e da tela.
+2. Siga o [roteiro do suporte](05-fluxos.md#testar-a-automação-de-sorocaba). Verifique que uma conta comum, uma sessão vencida, uma troca de escopo ou a desativação de Sorocaba bloqueiam a leitura. Com o suporte global e uma sessão operacional de outra unidade, confirme a consulta de Sorocaba sem alterar o perfil. **Todas** deve mostrar apenas Sorocaba. Em Salto, confirme a ausência de nova consulta.
 3. Com dados de teste, confira totais, filtros, **Ver sem fornecedor** e a preservação da captura após falha. Na virada do mês em São Paulo, aguarde uma captura do novo mês. Confira que a releitura não dispara o robô.
 4. Em **Simulação**, confira saldo parcial, baixa repetida, pausa da recorrência e preservação da lista diante de uma omissão. Recarregar limpa as tentativas simuladas. A captura real, Salto, caixa e DRE devem permanecer iguais.
 5. Para reverter somente a consulta, restaure a interface, a rota e a ponte anteriores. Preserve a coleta e as posições privadas.

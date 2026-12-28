@@ -12,7 +12,7 @@ A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto
 
 ## Automação de Sorocaba no beta
 
-Com sessão ativa de suporte no Hub e acesso a Sorocaba, abra **Automações** ou **Contas a pagar → Em aberto**. Em **Sorocaba** ou **Todas**, a opção inicial **Clinicorp real** mostra somente Sorocaba. Em Salto, essa consulta fica indisponível.
+Com sessão ativa de suporte global no Hub, abra **Automações** ou **Contas a pagar → Em aberto**. Em **Sorocaba** ou **Todas**, a opção inicial **Clinicorp real** mostra somente Sorocaba. Em Salto, essa consulta fica indisponível.
 
 [Confira a captura](05-fluxos.md#testar-a-automação-de-sorocaba) do mês vigente em São Paulo. A tela distingue os totais do relatório, das pagas e das abertas. Se a coleta falhar, confira o aviso e a data da última captura válida. **Atualizar leitura** relê o que já está no LYVRA, assim como a atualização a cada cinco minutos e ao voltar à aba.
 
