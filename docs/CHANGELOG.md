@@ -1,5 +1,9 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Inicialização do navegador de Sorocaba
+
+O primeiro diagnóstico confirmou a comunicação entre o servidor e o Supabase, mas retornou navegador indisponível. O [executor](../lib/sorocaba-worker.mjs) agora usa um processo único e diretórios temporários. O [diagnóstico](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) classifica falhas sem devolver mensagens internas. Duas aberturas locais com o ambiente de servidor simulado, TypeScript e 276 testes passaram. A coleta permanece bloqueada.
+
 ## 2026-12-28 — Conferência privada das contas de Sorocaba no servidor
 
 - O [coletor](../lib/clinicorp-payables-browser.mjs) lê os filtros Contas a Pagar, Pago e Todos. O [leitor](../lib/clinicorp-payables-xlsx.ts) foi validado nas três exportações de dezembro de 2026. As linhas e os totais das duas abas conferiram com os filtros e a tela. O período das pagas considera a data do pagamento. A ausência de fornecedor é preservada. O relatório não permite confirmar o saldo residual de uma parcela pelo ID.

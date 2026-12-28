@@ -18,6 +18,8 @@ async function invoke(name: "claim_sorocaba_xlsx" | "finish_sorocaba_xlsx", args
 }
 
 export async function POST(request: Request) {
-  const status = await handleSorocabaJob(request.headers.get("authorization"),invoke,process.env);
-  return new Response(null,{ status, headers: { "Cache-Control":"private, no-store" } });
+  const headers = new Headers({ "Cache-Control":"private, no-store" });
+  const status = await handleSorocabaJob(request.headers.get("authorization"),invoke,process.env,
+    undefined,undefined,(code: string) => headers.set("X-Lyvra-Probe",code));
+  return new Response(null,{ status, headers });
 }

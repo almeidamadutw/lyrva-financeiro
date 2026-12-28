@@ -89,3 +89,13 @@ test("o formulário é limitado à origem de Sorocaba e para em verificações a
     await assert.rejects(signInSorocaba(page,{}),{message:code});
   }
 });
+
+test("diagnóstico devolve somente um código de falha ao agendador autenticado",async()=>{
+  const messages=[];
+  const broken=async()=>{throw new Error("ENOENT: detalhe interno");};
+  const result=await handleSorocabaJob(auth,fake({probe:true}).rpc,env,undefined,broken,v=>messages.push(v));
+  assert.equal(result,204);
+  assert.deepEqual(messages,["files"]);
+  await handleSorocabaJob(null,fake({probe:true}).rpc,env,undefined,broken,v=>messages.push(v));
+  assert.deepEqual(messages,["files"]);
+});
