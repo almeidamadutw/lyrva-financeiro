@@ -156,3 +156,20 @@ O calendário diário inclui fins de semana. A regra de primeiro dia útil pula 
 As três primeiras metas contam cada paciente uma vez por unidade. Os pacientes que ainda aguardam liberação de todos os títulos aparecem à parte. Uma análise exige título aberto com saldo conferido. A primeira análise do dia no boleto preserva a autoria mesmo que outra pessoa clique depois. Ela mantém a situação, o saldo e a próxima ação. As metas ficam sem resultado quando o denominador é zero. Uma única pendência impede mostrar 100%.
 
 A equipe confere os contatos feitos fora do sistema, a quitação dos acordos, a evolução da inadimplência e a classificação dos encargos evitáveis. A ausência de registros não comprova que houve zero encargos ou que todas as ações externas foram registradas.
+
+## Acesso ao painel anual
+
+As duas abas do [Painel anual](painel-anual.md) seguem o [acesso à DRE](#acesso-à-dre). A gestora e a CEO consultam as unidades autorizadas. O consolidado exige as duas unidades no filtro e na resposta do servidor. A sessão do Financeiro comum fica fora dessa consulta. O suporte testa com os exemplos do beta. Os arquivos seguem as mesmas permissões da tela.
+
+- A margem acumulada divide o resultado líquido acumulado pela receita acumulada. Se faltar um valor, fica pendente o indicador que depende dele. Receita zero deixa a margem indisponível.
+- A [carteira em atraso](inadimplencia-anual.md) considera os boletos vencidos verificados na unidade. O saldo final incorpora novos atrasos, deduz recebimentos, renegociações, descontos e cancelamentos e aplica ajustes com sinal. Entre meses, somam-se somente os movimentos. No consolidado da mesma data de referência, somam-se os saldos das unidades.
+- Apenas a recuperação com recebimento comprovado entra em **Recebido**. Um acordo, desconto ou ajuste não comprova entrada de dinheiro. Os saldos automáticos da carteira são independentes das versões aprovadas em **Fechamento mensal**.
+
+## Contas a pagar e compras
+
+A [consulta de contas](03-dados-integracoes.md#dados-de-contas-a-pagar) usa `checkout_units` para limitar o acesso do Financeiro, da gestora e da CEO às unidades ativas autorizadas. O suporte usa o beta. O saldo atual de caixa fica restrito à gestão e exige saldo de abertura, dados até hoje e ausência de falha ou divergência de entradas.
+
+- Confirmar uma posição ou conferir uma compra exige uma única unidade e a revisão atual. O banco registra autoria e horário. Uma gravação concorrente exige nova leitura.
+- A posição de contas em aberto substitui a anterior para consulta e preserva as revisões. Repetir a mesma lista na mesma ordem no mesmo dia de São Paulo evita uma revisão duplicada. Uma lista vazia é recusada. Juros e multa em branco ficam indisponíveis. Zero informado vale como zero.
+- Para conferir ou reabrir um pedido, a última leitura da unidade deve ter menos de 24 horas, estar sem falha e incluir esse pedido. A conferência exige uma referência. A reabertura preserva a versão anterior e permite uma nova conferência.
+- Nenhuma dessas ações realiza pagamentos ou altera o Clinicorp, o STERYA, as despesas do fechamento ou a DRE. As tabelas de posição, compras, previsões e classificações têm acesso direto revogado para os clientes.

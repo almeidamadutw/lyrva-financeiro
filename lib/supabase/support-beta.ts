@@ -1,3 +1,5 @@
+import { createPayablesBeta } from "./payables-beta.ts";
+import { annualArrearsBeta } from "./arrears-beta.ts";
 import { createReviewBeta, createRoutinesBeta, goalsBeta } from "./routines-beta.ts";
 import { createMonthlyBeta } from "./monthly-beta.ts";
 import { contactChannels } from "../collection-followup.ts";
@@ -65,6 +67,7 @@ function exampleCases(today: string, stamp: string): CollectionPortfolioRow[] {
 export function createBetaFetch(): typeof fetch {
   const today = localDay();
   const stamp = new Date().toISOString();
+  const payables = createPayablesBeta();
   const routines = createRoutinesBeta();
   const reviews = createReviewBeta();
   const monthlyClosing = createMonthlyBeta(stamp, units);
@@ -173,6 +176,8 @@ export function createBetaFetch(): typeof fetch {
     }
 
     switch (name) {
+      case "annual_arrears": return annualArrearsBeta(args.p_year,localDay());
+      case "accounts_payable": return payables(args, localDay());
       case "finance_routines": return routines(args, localDay());
       case "collection_goals": return goalsBeta(args.p_unit_code);
       case "collection_review": {

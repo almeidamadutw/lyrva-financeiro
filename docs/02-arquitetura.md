@@ -19,12 +19,15 @@ components/collection-analytics.tsx
 components/payment-reminder-review.tsx
 components/nf-workbook-import.tsx
 components/clinicorp-sync-status.tsx
+components/annual-finance.tsx
+components/accounts-payable.tsx
 lib/collection-contact.ts
 lib/collection-analytics.ts
 supabase/functions/
   clinicorp-financial-sync/     # reconciliação durável
   clinicorp-checkout-sync/      # orçamentos, checkouts e procedimentos executados
   clinicorp-monthly-finance/    # relatórios de despesas e caixa
+  clinicorp-payables/           # previsão, classificação de pagamentos e compras do STERYA
   clinicorp-auto-sync/          # conciliação periódica
   clinicorp-sync/               # integração de recebimentos
   access-auth/ e access-admin/ # identidade/administração
@@ -97,3 +100,15 @@ O [módulo da DRE](../lib/monthly-dre.ts) verifica a sequência de meses, as uni
 ## Calendário do Financeiro
 
 A [visão geral](../components/lyvra-app.tsx) carrega [metas e rotinas](../components/finance-routines.tsx) sob demanda. O [modelo](../lib/finance-routines.ts) valida as respostas, trata denominadores vazios e reúne filtros e totais. O calendário é gerado por competência, sem tarefa agendada ou criação antecipada de linhas. A tabela de eventos contém apenas as mudanças. As [análises](../components/collection-review.tsx) têm leitura e gravação próprias. O [simulador do suporte](../lib/supabase/routines-beta.ts) trabalha em memória, sem chamadas para o ambiente operacional.
+
+## Painel anual
+
+O [componente anual](../components/annual-finance.tsx) carrega uma consulta por vez. O [resultado](../lib/annual-finance.ts) recorta a série da DRE no ano escolhido. A [inadimplência](../lib/annual-arrears.ts) lê os saldos e movimentos apurados no banco. A mudança de ano, unidade ou aba cancela a consulta anterior. O gráfico, o histórico e as exportações usam a mesma resposta validada. Consulte o [guia do painel](painel-anual.md).
+
+## Contas a pagar
+
+O [menu](../components/lyvra-app.tsx) carrega [Contas a pagar](contas-a-pagar.md) sob demanda. O [modelo da tela](../lib/payables.ts) confere os dados devolvidos por `accounts_payable`. A [importação da posição em aberto](../lib/payables-import.ts) lê a planilha no navegador. O banco recebe os campos da posição confirmada e controla a revisão por unidade.
+
+O [agendador](../supabase/migrations/20261228125639_payable_schedule.sql) aciona o [serviço de consulta](../supabase/functions/clinicorp-payables/index.ts) quando há unidade elegível. Apenas esse serviço usa as credenciais de integração. A tela lê a cópia local. O [processamento](../supabase/functions/clinicorp-payables/parse.mjs) separa a previsão do Clinicorp, a classificação dos pagamentos realizados e o histórico de pedidos do STERYA. Cada fonte tem sua própria verificação de cobertura.
+
+Os [relatórios em PDF](../lib/finance-report-pdf.ts) e [planilhas Excel](../lib/finance-excel.ts) são preparados no navegador a partir dos dados autorizados. No suporte, as simulações de [inadimplência](../lib/supabase/arrears-beta.ts), [resultado](../lib/supabase/monthly-beta.ts) e [contas](../lib/supabase/payables-beta.ts) usam dados locais.

@@ -73,3 +73,14 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 - Verificar em Sorocaba e Salto de Pirapora se a equipe marca como executados todos os procedimentos realizados. Conferir datas, descontos, cancelamentos e orçamentos aprovados em meses anteriores. A [receita automática](03-dados-integracoes.md#receita-automática-do-clinicorp) pode ficar abaixo do total dos serviços prestados quando faltam registros de execução.
 - Homologar a [DRE gerencial](04-funcionalidades.md#dre-mensal) com a gestão de cada unidade. Conferir a receita reconhecida, os ajustes, o agrupamento das categorias do Clinicorp e os pagamentos sem competência.
 - Validar o [comparativo](05-fluxos.md#comparar-as-unidades-na-dre) e o PDF com sessões reais de uma e duas unidades. Conferir eventuais diferenças entre a posição atual e o histórico antes de reabrir uma competência.
+
+## Painel anual
+
+- Homologar o [resultado anual](painel-anual.md) com a gestão em cada unidade. Conferir os acumulados com a posição atual da DRE, inclusive nos meses com ajustes posteriores ao fechamento.
+- Confirmar as leituras válidas da [carteira em atraso](inadimplencia-anual.md) na virada de dezembro de 2026 para janeiro de 2027. Sem a leitura de dezembro, a abertura de janeiro fica pendente. Conferir títulos em análise e eventuais entradas e saídas entre leituras antes de avaliar a cobertura da recuperação.
+
+## Contas a pagar e compras
+
+- Homologar as [previsões e despesas pagas](contas-a-pagar.md) com os relatórios do Clinicorp de Sorocaba e Salto de Pirapora. Verificar a cobertura de custos fixos e variáveis e a conciliação com o fechamento.
+- A posição detalhada de contas em aberto depende de arquivo por unidade. Conferir as colunas do relatório da equipe, os saldos parciais, os juros e as multas. Uma posição sem títulos válidos preserva a anterior.
+- Validar com a equipe o [vínculo de compras do STERYA](03-dados-integracoes.md#compras-do-sterya) em cada unidade e a conferência da referência no Clinicorp. A presença de um pedido no LYVRA, por si só, não comprova o lançamento da despesa ou o pagamento.

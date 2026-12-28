@@ -209,3 +209,28 @@ O banco verifica a cobertura de todo o histórico de pagamentos desde janeiro de
 - [finance_routines](../supabase/migrations/20261223190622_finance_routines.sql) recebe competência, unidade opcional para leitura e alteração opcional. A chave de `private.finance_routine_events` inclui unidade, prazo, tipo e versão. O banco confere a versão, data, transição e identidade. A primeira conclusão recebe versão 1. Reabrir preserva o histórico.
 - [collection_review e collection_goals](../supabase/migrations/20261223190623_collection_goals.sql) separam as análises do histórico de contatos. A tabela `private.collection_reviews` aceita uma análise por unidade, boleto e dia local. O histórico fica restrito à ficha elegível. A consulta de metas usa a base da carteira completa antes da paginação e devolve apenas totais por unidade. Os [critérios](06-regras-permissoes.md#metas-e-calendário-do-financeiro) distinguem mês, semana e idade da dívida.
 - A [contagem do Hub](../supabase/migrations/20261223190625_routine_metrics.sql) soma uma primeira conclusão por item e as análises diárias por boleto. O Hub recebe agregados por autora, dia, unidade e ação. Os eventos operacionais não são expostos diretamente ao cliente.
+
+## Dados do painel anual
+
+- **Resultado anual** usa uma consulta a `monthly_dre` para dezembro do ano escolhido ou o mês corrente em São Paulo. O [cálculo](../lib/annual-finance.ts) conserva janeiro até o mês selecionado, verifica a sequência de competências e aplica os mesmos critérios dos [dados da DRE](#dados-da-dre). Cada consulta reflete a posição atual. As versões aprovadas permanecem no fechamento.
+- **Inadimplência** usa [annual_arrears](../supabase/migrations/20261228125250_annual_arrears.sql). Cada unidade autorizada retorna 12 meses com a data da leitura, a situação da cobertura, saldos e movimentos em centavos. A tabela privada `annual_arrears_periods` preserva a posição por unidade e mês. O agendamento `lyvra_annual_arrears` acompanha a carteira e a virada mensal. A consulta pública entrega agregados sem dados de pacientes.
+- A primeira posição válida pode não ter saldo inicial. Só uma leitura válida nos últimos 15 minutos do mês em São Paulo fornece saldo de abertura para o mês seguinte. O [guia de inadimplência](inadimplencia-anual.md) detalha o tratamento de lacunas, títulos em conferência e movimentos ocorridos entre leituras.
+
+## Dados de contas a pagar
+
+A [consulta accounts_payable](../supabase/migrations/20261228125622_accounts_payable.sql) recebe o mês de pagamento, uma unidade opcional para a leitura e uma alteração opcional. O período das contas pagas começa em janeiro de 2026. A previsão e os títulos em aberto seguem as respectivas datas de leitura.
+
+| Origem | Uso no LYVRA |
+| --- | --- |
+| `private.ap_feeds` | Guarda a última previsão e a última lista de compras por unidade, os horários, as falhas e a reserva de processamento. O serviço usa `claim_payable_reports` e `finish_payable_reports`. |
+| `private.clinicorp_month_books` e `private.ap_costs` | O livro mensal fornece as saídas pagas. A classificação por custo fixo ou variável exige correspondência com o livro por dia, categoria, unidade e data de corte. Sem conferência, as saídas continuam disponíveis sem a classificação. |
+| `private.ap_positions` | Guarda as revisões das contas em aberto, com autora, horário e títulos. A resposta inclui a última posição e o resumo das dez importações mais recentes da unidade. |
+| `private.ap_checks` | Guarda as conferências e reaberturas por unidade e identificador do pedido do STERYA, com autoria, horário, referência e revisão. |
+
+O [serviço de contas](../supabase/functions/clinicorp-payables/index.ts) consulta `financial/list_cash_flow` em duas janelas completas a partir de hoje. A de 30 dias já inclui a de sete. As janelas nunca são somadas. A [validação de previsões parciais](../supabase/migrations/20261228130009_payable_partial_forecast.sql) preserva a ausência de valor em cada indicador sem descartar os demais. A classificação dos pagamentos vem de `financial/list_summary`. A previsão consolidada exige leitura válida para hoje em todas as unidades selecionadas.
+
+### Compras do STERYA
+
+O servidor consulta `lyvra_purchases` no STERYA com o identificador de empresa do Clinicorp e uma autorização dedicada por unidade. Cada pedido traz identificador, código, data, referência opcional e situação `comprado` ou `recebido`. A integração lê páginas de até 200 itens em ordem de identificador, com limite de 50 páginas por unidade. Cada ciclo recomeça na primeira página. Uma resposta incompleta preserva a leitura anterior com indicação de falha.
+
+A referência informada pelo Financeiro fica no LYVRA. Conferir um pedido não cria despesa, baixa ou pagamento em nenhum sistema. Veja o [fluxo da equipe](05-fluxos.md#conferir-contas-e-compras) e as [regras de gravação](06-regras-permissoes.md#contas-a-pagar-e-compras).

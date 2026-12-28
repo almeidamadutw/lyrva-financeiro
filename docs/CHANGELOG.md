@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Contas a pagar, compras do STERYA e painel anual
+
+- [Contas a pagar](contas-a-pagar.md) reúne previsão de sete e 30 dias, pagamentos por dia, categoria e tipo de custo, posição detalhada importada por unidade e conferência de compras. A [integração](../supabase/functions/clinicorp-payables/index.ts) lê o Clinicorp e os pedidos comprados ou recebidos no STERYA. Os vínculos e as listas não geram pagamentos nem novas despesas.
+- O [painel anual](painel-anual.md) compara o resultado das unidades, o consolidado e a [inadimplência](inadimplencia-anual.md). A primeira leitura é parcial. A abertura de janeiro depende da leitura válida na virada. Os relatórios têm [exportação Excel](../lib/finance-excel.ts) e PDF.
+- Aplicadas as migrações de inadimplência, contas, agendamento e previsão parcial. As duas consultas recusaram acesso sem identidade. Os agendamentos executaram com sucesso. Em 28/12, as despesas classificadas de dezembro conferiram com o livro das duas unidades até o dia da consulta. As saídas previstas para 30 dias em Sorocaba vieram com um campo nulo em janeiro. O indicador e os cálculos dependentes ficaram indisponíveis. A leitura de compras retornou sem pedidos nas duas unidades.
+- Passaram os 225 testes Node, TypeScript, as compilações Vinext e Next.js e os testes PostgreSQL isolados de inadimplência anual, contas a pagar, fechamento mensal e métricas do HUB. O ESLint não encontrou erros nos arquivos alterados e manteve os quatro avisos anteriores em `lyvra-app.tsx`. No Chromium local, o beta foi conferido em quatro larguras com dados fictícios, filtros, abertura da DRE, exportações em PDF e Excel, prévia e importação de CSV e XLSX, conferência e reabertura de pedido. Nenhuma posição ou conferência real foi registrada.
+
 ## 2026-12-23 — Metas e rotinas por unidade
 
 - A [nova aba](../components/finance-routines.tsx) reúne o calendário do Financeiro, o histórico das marcações e os PDFs. A [análise individual](../components/collection-review.tsx) registra a revisão do boleto separadamente dos contatos.

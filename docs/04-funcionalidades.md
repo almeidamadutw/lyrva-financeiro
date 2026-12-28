@@ -7,6 +7,8 @@ Menu identificado em `components/lyvra-app.tsx`:
 | Visão geral | Indicadores e prioridades do financeiro | Implementada no frontend |
 | [Visão geral → Metas e rotinas](#metas-e-rotinas) | Acompanhar as entregas da unidade e análises da carteira | Financeiro, gestão e direção |
 | Visão geral → Tarefas | Acompanhar a antiga Jornada financeira por prazo e responsável | Acessível também pelo sino |
+| [Contas a pagar](#contas-a-pagar) | Conferir previsão, pagamentos, títulos em aberto e compras do STERYA | Financeiro, gestão e direção |
+| [Painel anual](#painel-anual) | Comparar resultado e inadimplência por unidade e período | Gestora e CEO |
 | Lembretes de boleto | Conferir boletos que vencem na data selecionada | Regra do próprio dia, conferência individual e rotina diária por unidade |
 | [Checkouts](05-fluxos.md#conferir-checkouts) | Acompanhar lançamentos parciais e orçamentos que exigem conferência | Conciliação automática por unidade, observação e situação do contrato |
 | Notas fiscais | Conferir os boletos pagos, a emissão da NFS-e e o envio ao paciente | Uma lista com filtros por paciente, mês da baixa, situação da nota, negociação e envio |
@@ -21,7 +23,7 @@ Em **Pacientes** e na lista de profissionais de **Diárias**, os nomes aparecem 
 
 ### Financeiro
 
-Com o perfil **Financeiro**, a equipe alterna entre **Lembretes de boleto**, **Checkouts**, **Régua de cobrança**, **Renegociações** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. Os acessos anteriores continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
+Com o perfil **Financeiro**, a equipe alterna entre **Contas a pagar**, **Lembretes de boleto**, **Checkouts**, **Régua de cobrança**, **Renegociações** e **Notas fiscais** no mesmo menu. O filtro de unidade delimita os registros disponíveis. Os acessos anteriores continuam compatíveis. Veja [como operar](05-fluxos.md#rotina-do-financeiro) e [quais ações exigem outra permissão](06-regras-permissoes.md#perfil-financeiro).
 
 ### Lembretes de boleto
 
@@ -111,6 +113,8 @@ O CRC acompanha as vendas e registra alterações no **AVERA → Entrada Program
 Em qualquer carteira, abra **Relatório de retomadas**. A seleção começa em 01/01/2026. A lista confirmada considera cada acordo com primeiro boleto pago, mostra a origem da baixa e permanece visível mesmo que outro boleto entre na régua. A leitura anterior fica em uma lista separada para conferência. Veja os [critérios](06-regras-permissoes.md#retomadas-de-pagamento) e as [opções de exportação](renegociacoes.md#gestão-e-relatórios).
 
 ## Baixar relatórios financeiros
+
+No [Painel anual](painel-anual.md), **Baixar PDF** e **Baixar Excel** usam o período e as unidades do filtro superior. Alterar o indicador do gráfico ou a unidade detalhada no histórico afeta apenas a tela. O Excel de resultado inclui o resumo e uma planilha de detalhes mensais.
 
 Na **Régua de cobrança** ou em **Para renegociar**, selecione a unidade, o período e a etapa. Use a busca por nome e os [filtros de cobrança](#filtros-de-cobrança) e clique em **Baixar PDF**. O arquivo inclui uma linha por boleto da seleção, mesmo nos grupos fechados ou além do primeiro lote exibido. O cabeçalho informa os filtros, as quantidades de pacientes e boletos, o saldo conferido e as pendências de conferência. As linhas mostram a responsável, a etapa por atraso, a situação, a última cobrança e a próxima ação. **Para renegociar** inclui a etapa de AR e protesto de cada boleto. Em **Negociações**, a última interação apresenta data, resultado e autoria quando disponíveis.
 
@@ -225,3 +229,25 @@ O calendário de **Visão geral → Metas e rotinas** exibe os compromissos de c
 A seleção inclui **Hoje**, **Em atraso**, **Pendentes até hoje**, **Mês inteiro**, **Concluídas** e **Histórico**. O PDF de rotinas acompanha a seleção. No mês corrente, **Baixar metas em PDF** inclui o total, a parcela acompanhada, o percentual e quantos casos faltam para atingir cada meta. A consulta de mês anterior traz o calendário e o histórico. As metas de cobrança refletem a carteira atual e ficam visíveis no mês vigente. Confira [os critérios](06-regras-permissoes.md#metas-e-calendário-do-financeiro).
 
 A ficha de um boleto liberado na **Régua de cobrança** ou em **Renegociações → Para renegociar** permite [registrar a análise](05-fluxos.md#conferir-as-rotinas-e-registrar-análises). A seção fica separada da negociação. O histórico de análises é próprio do boleto.
+
+## Contas a pagar
+
+O [guia de Contas a pagar](contas-a-pagar.md) detalha as quatro consultas. Confira a unidade, a data de leitura e os avisos de cada origem antes de comparar valores.
+
+| Aba | O que conferir |
+| --- | --- |
+| **Previsão** | Entradas e saídas previstas pelo Clinicorp para sete e 30 dias, incluindo hoje. O intervalo maior já contém o menor. |
+| **Pagas** | Despesas pagas no mês, por dia e categoria. Quando a classificação do Clinicorp confere com o livro mensal, a tela distingue custos fixos e variáveis. |
+| **Em aberto** | Última posição importada por unidade. Confira os vencimentos, o saldo restante, os juros e as multas informados na planilha. Os filtros separam as vencidas, as de hoje e as próximas contas. |
+| **Compras STERYA** | Pedidos comprados ou recebidos. A equipe confere o registro correspondente no Clinicorp e guarda a referência no LYVRA. |
+
+Uma conta pode aparecer no arquivo de títulos e na previsão do Clinicorp. As duas visões são independentes e somá-las pode duplicar valores. Veja [como conferir contas e compras](05-fluxos.md#conferir-contas-e-compras).
+
+## Painel anual
+
+O [Painel anual](painel-anual.md) reúne duas consultas da gestão com comparação por unidade, gráfico e histórico mensal. **Todas as unidades** permite comparar Sorocaba e Salto de Pirapora quando a sessão autoriza as duas. Os cartões mostram os acumulados e os avisos indicam onde falta informação.
+
+- **Resultado anual** acompanha entradas, saídas, resultado de caixa, receita, gastos, resultado líquido e margem. Escolha o ano e o último mês do acumulado. Em **Posição mensal**, o nome do mês abre a DRE correspondente.
+- **Inadimplência** mostra a abertura, os novos atrasos, o recebido, as renegociações, os descontos, os cancelamentos, os ajustes e o saldo final. Escolha os meses inicial e final. O histórico de 2027 inclui janeiro a dezembro, com identificação dos meses futuros e dos períodos sem leitura. Confira [quando uma baixa conta como recuperação](inadimplencia-anual.md).
+
+A opção **Atualizar** repete a leitura local. Os [arquivos PDF e Excel](#baixar-relatórios-financeiros) seguem o escopo da sessão. O histórico de versões fechadas continua em **Fechamento mensal**.

@@ -1,0 +1,48 @@
+# Contas a pagar
+
+A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto, o que foi pago e os títulos que ainda exigem atenção. O Financeiro, a gestora e a CEO consultam as unidades autorizadas no topo da tela. O suporte pode testar todas as etapas no beta com dados fictícios.
+
+## Previsão e pagamentos
+
+- **Previsão** mostra as entradas, as saídas e a diferença previstas pelo Clinicorp. Os dois intervalos começam hoje em São Paulo. A janela de 30 dias já inclui a de sete. Compare as janelas sem somá-las.
+- Cada indicador precisa estar disponível para todas as unidades da seleção antes da soma. Se o Clinicorp enviar um valor nulo para uma janela, o campo e os cálculos que dependem dele ficam com traço. Uma falha de leitura ou uma previsão de outro dia impede o uso da previsão da unidade. O horário da última leitura fica no rodapé.
+- O **caixa apurado** aparece para a gestão quando há abertura no fechamento, o livro alcança hoje e os recebimentos estão conferidos. A variação prevista é calculada à parte.
+- **Pagas** permite escolher mês, dia, categoria e tipo de custo. O valor por unidade indica a cobertura do mês antes dos filtros. A tabela usa os pagamentos efetivos já conciliados no livro mensal. A classificação precisa conferir até o centavo em cada combinação de data e categoria. Um traço em lançamentos indica que o detalhamento ainda não pôde ser validado.
+- **Atualizar** consulta a cópia do LYVRA. As leituras externas são automáticas. Os botões de PDF e Excel respeitam os filtros do relatório. Os arquivos do suporte levam a indicação de beta.
+
+## Importar uma posição em aberto
+
+A consulta automática validada nas duas unidades não entrega a relação de títulos em aberto por fornecedor. A lista importada serve para conferência e mantém a data de importação. Pode haver pagamentos posteriores à lista. Confira o Clinicorp antes de agir.
+
+1. No Clinicorp, obtenha a lista completa de contas em aberto de uma única unidade com o saldo restante de cada parcela. Retire totais e informações de pacientes. Em **Em aberto**, selecione a unidade de destino e use **Baixar modelo** para consultar os cabeçalhos.
+2. Selecione um CSV ou XLSX simples, com uma aba, até 2 MB, 80 colunas e 1.000 linhas de dados. No CSV, prefira ponto e vírgula como separador. Use a primeira linha para os títulos das colunas. Remova colunas opcionais que não tenham valores, especialmente Unidade e Situação.
+3. Confira na prévia a unidade, os títulos, o total e a posição anterior. O [leitor local](../lib/payables-import.ts) descarta títulos identificados como pagos ou cancelados. Para pagamentos parciais, use só o saldo que falta. Uma lista sem títulos válidos preserva a posição anterior.
+4. Marque a confirmação da lista completa e escolha **Salvar posição**. A lista substitui a posição exibida da unidade. O banco preserva as anteriores e a tela mostra os dez recibos mais recentes. Se outra pessoa tiver alterado a lista, atualize e confira a nova posição antes de prosseguir.
+5. Filtre por fornecedor, título, categoria, natureza e vencimento. Os cartões consideram a busca e o tipo de custo. O seletor de vencimento refina a tabela, o subtotal e a exportação. Juros e multa são informativos. Só é possível somá-los se todas as linhas filtradas trouxerem o campo. Eles não são somados novamente ao saldo.
+
+| Campo | Como preencher |
+| --- | --- |
+| Fornecedor | Obrigatório. Nome do fornecedor com até 120 caracteres. |
+| Vencimento | Obrigatório. Use DD/MM/AAAA ou AAAA-MM-DD. |
+| Saldo em aberto | Obrigatório e positivo. Informe em reais, já com encargos aplicáveis. |
+| Unidade | Se a coluna existir, todas as linhas devem corresponder à seleção. |
+| ID do título | Use identificadores distintos para parcelas iguais. Se faltar, o sistema usa a linha como referência. |
+| Categoria e Tipo de custo | Categoria da despesa e classificação fixa ou variável, se conhecida. |
+| Juros e Multa | Valores monetários, nunca percentuais. Em branco significa desconhecido. |
+| Situação | Se a coluna existir, a situação precisa ser reconhecida em cada linha. |
+
+## Compras STERYA
+
+O evento de compra de um pedido aprovado faz o pedido aparecer para conferência. O recebimento posterior do material atualiza o mesmo pedido. O código de compra aparece quando fornecido em formato compatível. Os dados do STERYA não trazem valor financeiro, fornecedor ou vencimento para esta consulta.
+
+Em **Compras STERYA**, localize a compra pelo código. Confira o lançamento correspondente no Clinicorp, preencha o código e selecione **Conferir**. A referência é manual e aceita até 100 letras sem acento, dígitos, ponto, hífen, barra ou sublinhado. Em **Conferidas**, use **Reabrir** para corrigir um vínculo. As duas ações registram horário, autoria e revisão. A tela aguarda uma leitura sem erro no próprio dia. O servidor também exige que a compra esteja na leitura válida das últimas 24 horas.
+
+O LYVRA não faz pagamentos, não dá baixa no Clinicorp e não altera o STERYA. Importações e conferências não geram novas despesas no caixa, na previsão nem na DRE.
+
+## Operação
+
+O [agendamento](../supabase/migrations/20261228125639_payable_schedule.sql) verifica a cada dez minutos se há unidade liberada. O [serviço](../supabase/functions/clinicorp-payables/index.ts) reserva a unidade por até 110 segundos, lê compras em ciclos de aproximadamente 30 a 40 minutos e renova a previsão após três horas ou na mudança do dia. Falhas, reservas e limites da fonte podem adiar a leitura. A classificação é retomada uma competência por ciclo, com prioridade para a competência atual.
+
+As credenciais por unidade e a chave de execução permanecem no servidor. O serviço usa as variáveis de credenciais do Clinicorp já existentes. Em `system_secrets`, usa `clinicorp_auto_sync_key`, `sterya_purchase_anon` e `sterya_purchase_token`. No STERYA, autorize somente a empresa vinculada à unidade, com o resumo SHA-256 do segredo na tabela privada de autorizações. Nunca inclua o segredo no cliente, nos relatórios ou nos registros de execução.
+
+Veja os [contratos de leitura](03-dados-integracoes.md#dados-de-contas-a-pagar), os [testes de operação](07-operacao-testes.md#validar-contas-a-pagar) e o [teste PostgreSQL isolado](../tests/run-accounts-payable.mjs).
