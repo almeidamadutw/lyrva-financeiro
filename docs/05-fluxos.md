@@ -183,6 +183,8 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 3. Para testar a recorrência, escolha 1, 15 ou 60 minutos e mantenha a aba aberta. O ciclo automático usa o cenário normal. Para simular uma falha, escolha um cenário de erro, como **Título ausente**, e clique em **Simular falha**. Confira a tentativa no histórico e confirme em **Em aberto** que a lista permaneceu igual. A recorrência pausa em caso de falha ou ao selecionar Salto de Pirapora.
 4. Recarregue a página para reiniciar o [piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta) com a recorrência desligada.
 
+O agendamento da [conferência privada](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) funciona no servidor. Os botões do beta controlam apenas a simulação. Em Sorocaba e Salto, continue usando a posição manual em **Em aberto**. Somar a conferência à lista importada pode duplicar contas.
+
 ## Comparar resultados e inadimplência no ano
 
 1. Com acesso de gestão, abra **LYVRA → Painel anual** e confira a unidade. Se tiver acesso às duas, use **Todas as unidades** para comparar os cartões e conferir o consolidado.

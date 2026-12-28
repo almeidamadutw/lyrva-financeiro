@@ -109,8 +109,14 @@ O [componente anual](../components/annual-finance.tsx) carrega uma consulta por 
 
 O [menu](../components/lyvra-app.tsx) carrega [Contas a pagar](contas-a-pagar.md) sob demanda. O [modelo da tela](../lib/payables.ts) confere os dados devolvidos por `accounts_payable`. A [importação da posição em aberto](../lib/payables-import.ts) lê a planilha no navegador. O banco recebe os campos da posição confirmada e controla a revisão por unidade.
 
-O [agendador](../supabase/migrations/20261228125639_payable_schedule.sql) aciona o [serviço de consulta](../supabase/functions/clinicorp-payables/index.ts) quando há unidade elegível. Apenas esse serviço usa as credenciais de integração. A tela lê a cópia local. O [processamento](../supabase/functions/clinicorp-payables/parse.mjs) separa a previsão do Clinicorp, a classificação dos pagamentos realizados e o histórico de pedidos do STERYA. Cada fonte tem sua própria verificação de cobertura.
+O [agendador](../supabase/migrations/20261228125639_payable_schedule.sql) aciona o [serviço de consulta](../supabase/functions/clinicorp-payables/index.ts) quando há unidade elegível. As credenciais de integração ficam no servidor. A tela lê a cópia local. O [processamento](../supabase/functions/clinicorp-payables/parse.mjs) separa a previsão do Clinicorp, a classificação dos pagamentos realizados e o histórico de pedidos do STERYA. Cada fonte tem sua própria verificação de cobertura.
 
 Os [relatórios em PDF](../lib/finance-report-pdf.ts) e [planilhas Excel](../lib/finance-excel.ts) são preparados no navegador a partir dos dados autorizados. No suporte, as simulações de [inadimplência](../lib/supabase/arrears-beta.ts), [resultado](../lib/supabase/monthly-beta.ts) e [contas](../lib/supabase/payables-beta.ts) usam dados locais.
 
-No beta, [Automações](../components/payables-automation.tsx) executa a [simulação de Sorocaba](../lib/supabase/payables-robot-beta.ts) na aba aberta. O [processamento](../lib/payables-robot.ts) recebe um XLSX fictício em memória e devolve a posição conciliada. O [coletor Playwright](../lib/clinicorp-payables-browser.mjs) é independente da interface e do agendador de produção. Foi testado apenas [em ambiente simulado](07-operacao-testes.md#validar-a-automação-de-sorocaba).
+No beta, [Automações](../components/payables-automation.tsx) executa a [simulação de Sorocaba](../lib/supabase/payables-robot-beta.ts) na aba aberta. O [processamento](../lib/payables-robot.ts) recebe um XLSX fictício em memória e devolve a posição conciliada.
+
+### Conferência privada de Sorocaba
+
+O [agendador do Supabase](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) chama a [rota de produção](../app/api/clinicorp/sorocaba/route.ts). A [função do Supabase](../supabase/functions/sorocaba-xlsx-worker/index.ts) verifica a identidade OIDC da Vercel antes de autorizar a execução. A reserva fornece um ticket de uso único para concluir a tentativa.
+
+O [serviço de Sorocaba](../lib/sorocaba-worker.mjs) abre um navegador temporário, usa o [coletor](../lib/clinicorp-payables-browser.mjs) para obter três XLSX e compara os totais exibidos com os do [leitor](../lib/clinicorp-payables-xlsx.ts). A [posição privada](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) fica separada da tela, da importação manual e do fechamento.

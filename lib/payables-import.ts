@@ -54,7 +54,7 @@ function amount(raw:string|number|undefined,line:number) {
 
 // Stream each entry before SheetJS sees the archive, checking both declared and
 // actual sizes. A forged small size cannot bypass the expansion budget.
-async function validateArchive(bytes:ArrayBuffer) {
+export async function validateArchive(bytes:ArrayBuffer,expectedSheets:1|2=1) {
   const view=new DataView(bytes);
   const u16=(pos:number)=>view.getUint16(pos,true);
   const u32=(pos:number)=>view.getUint32(pos,true);
@@ -100,8 +100,8 @@ async function validateArchive(bytes:ArrayBuffer) {
     const xml=new TextDecoder("utf-8",{fatal:true}).decode(data);
     check(!/(?:\x00|<!DOCTYPE|<!ENTITY|<Override\b[^>]*(?:macroenabled|vbaproject)|targetmode\s*=\s*["']external["']|<(?:\w+:)?(?:f|formula|externalLink|oleObject|hyperlink)\b)/i.test(xml),badSheet);
   }
-  check(at===end && names.has("[Content_Types].xml") && names.has("xl/workbook.xml") && sheets===1,
-    "Exporte uma única aba de contas a pagar em XLSX.");
+  check(at===end && names.has("[Content_Types].xml") && names.has("xl/workbook.xml") && sheets===expectedSheets,
+    expectedSheets===1 ? "Exporte uma única aba de contas a pagar em XLSX." : "Exporte as duas abas de contas a pagar em XLSX.");
 }
 
 async function spreadsheet(bytes:ArrayBuffer):Promise<Row[]> {

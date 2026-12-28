@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Conferência privada das contas de Sorocaba no servidor
+
+- O [coletor](../lib/clinicorp-payables-browser.mjs) lê os filtros Contas a Pagar, Pago e Todos. O [leitor](../lib/clinicorp-payables-xlsx.ts) foi validado nas três exportações de dezembro de 2026. As linhas e os totais das duas abas conferiram com os filtros e a tela. O período das pagas considera a data do pagamento. A ausência de fornecedor é preservada. O relatório não permite confirmar o saldo residual de uma parcela pelo ID.
+- A [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) e a [função de autorização](../supabase/functions/sorocaba-xlsx-worker/index.ts) foram instaladas. A [rota](../app/api/clinicorp/sorocaba/route.ts) executa uma [rotina isolada](../lib/sorocaba-worker.mjs) no servidor. A agenda horária inicia com a coleta bloqueada. O [diagnóstico](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) verifica a infraestrutura sem login ou gravação de contas.
+- Passaram os 275 testes de `npm test`, a compilação Next/Webpack com TypeScript, ESLint dos arquivos alterados e o teste de banco com PGlite. O Chromium offline verificou os filtros, 15 bloqueios, a recusa de desafio de autenticação e o ciclo completo com login simulado. A autenticação recorrente com conta dedicada aguarda homologação. Não houve alteração das posições manuais, do caixa, da DRE, de Salto ou da simulação do beta.
+
 ## 2026-12-28 — Automação de contas a pagar no beta de Sorocaba
 
 - A [aba Automações](../components/payables-automation.tsx) e o atalho em [Em aberto](../components/accounts-payable.tsx) permitem ao suporte acompanhar inclusões, pagamentos parciais e baixas fictícias. A [agenda local](../lib/supabase/payables-robot-beta.ts) é opcional e mantém até dez tentativas. O piloto não atualiza Salto, o caixa nem o ambiente financeiro real.

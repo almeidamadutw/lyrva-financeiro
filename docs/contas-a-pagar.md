@@ -16,7 +16,11 @@ O [piloto do suporte](05-fluxos.md#testar-a-automação-de-sorocaba) simula a at
 
 O LYVRA confere os vencimentos do mês corrente em São Paulo. Um título ausente sem confirmação de baixa impede a atualização de toda a lista. As [regras do relatório](03-dados-integracoes.md#relatório-de-sorocaba-no-beta) preservam os demais meses. As leituras de teste não alteram o caixa, a DRE nem os dados reais.
 
-O [coletor externo](../lib/clinicorp-payables-browser.mjs) foi testado apenas com uma página simulada. Ele exige uma sessão já autorizada em Sorocaba, o mês completo, **Situação → Todos** e os demais filtros sem restrições. Quando o filtro inicial é **Contas a Pagar**, o coletor tenta selecionar **Todos** apenas na lista vinculada a **Situação**. Uma opção ausente ou ambígua interrompe a leitura. A função `previewSorocabaReport` devolve a prévia em memória sem atualizar o banco. O beta não solicita login no Clinicorp. Até a [validação da coleta real](08-pendencias.md#contas-a-pagar-e-compras), a equipe continua usando a importação abaixo nas duas unidades.
+## Conferência privada de Sorocaba
+
+O [serviço no servidor](02-arquitetura.md#conferência-privada-de-sorocaba) compara os [três relatórios do Clinicorp](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) do mês corrente. O formato foi verificado com as três planilhas de dezembro de 2026. O login sem intervenção ainda aguarda homologação. O [agendamento](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) começa desligado e independe do computador do suporte.
+
+O XLSX não identifica cada parcela por ID nem informa o saldo residual explicitamente. Por isso a conferência não deduz baixas, não substitui a posição manual em `private.ap_positions` e não altera o beta, Salto, o caixa ou a DRE. Continue usando a importação abaixo nas duas unidades. Não some a leitura privada à lista importada.
 
 ## Importar uma posição em aberto
 

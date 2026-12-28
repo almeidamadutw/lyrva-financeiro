@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { handleSorocabaJob, runSorocabaBatch, signInSorocaba } from "../lib/sorocaba-worker.mjs";
+import { spDay } from "../lib/payables.ts";
+import { claimsMatch, rpcFor } from "../supabase/functions/sorocaba-xlsx-worker/policy.ts";
+
+const ticket="a".repeat(64), token="b".repeat(64), auth="Bearer "+token;
+const env={ VERCEL_ENV:"production", LYVRA_SOROCABA_XLSX_USER:"teste",LYVRA_SOROCABA_XLSX_PASSWORD:"teste-local" };
+function fake({day=spDay(),probe,accept=true}={}) {
+  const events=[];
+  const rpc=async (name,args)=>{
+    events.push([name,args]);
+    if (name==="claim_sorocaba_xlsx") return {ticket,day,probe};
+    if (name==="finish_sorocaba_xlsx") return accept;
+    assert.fail("RPC inesperada.");
+  };
+  return {events,rpc};
+}
+
+test("a identidade é da implantação de produção do LYVRA e só permite duas operações",()=>{
+  const claims={owner_id:"team_VmkAxaV7wnh3QQRCAv0lmQ8m",owner:"cczone",project:"lyvra-financeiro",
+    environment:"production",project_id:"prj_test"};
+  assert.ok(claimsMatch(claims));
+  for (const key of Object.keys(claims)) assert.equal(claimsMatch({...claims,[key]:"preview"}),false);
+  const name="claim_sorocaba_xlsx", args={p_token:token};
+  assert.equal(rpcFor({name,args}),name);
+  const finish="finish_sorocaba_xlsx";
+  assert.equal(rpcFor({name:finish,args:{p_ticket:ticket,p_result:{error:"wrong_unit"}}}),finish);
+  for (const body of [null,{}, {name,args:{...args,unit:"salto"}},{name,args:{p_token:"123"}},{name:finish,args},
+    {name:"accounts_payable",args},{name:finish,args:{p_ticket:ticket,p_result:[]}}]) assert.equal(rpcFor(body),null);
+});
+
+test("requisições sem autorização, da prévia ou sem reserva não abrem o navegador",async t=>{
+  const run=t.mock.fn(), {events,rpc}=fake();
+  for (const value of [null,"",token,"Bearer teste",auth+"0"])
+    assert.equal(await handleSorocabaJob(value,rpc,env,run),401);
+  assert.equal(await handleSorocabaJob(auth,rpc,{...env,VERCEL_ENV:"preview"},run),404);
+  assert.equal(events.length,0);
+  assert.equal(await handleSorocabaJob(auth,async()=>null,env,run),403);
+  assert.equal(run.mock.callCount(),0);
+});
+
+test("a execução usa o dia reservado, devolve o lote só ao banco e consome o segundo ticket",async()=>{
+  const {events,rpc}=fake({probe:false});
+  const sample={items:[],paidCount:1};
+  const run=async(account,day)=>{assert.equal(day,spDay());assert.equal(account.user,"teste");return sample;};
+  assert.equal(await handleSorocabaJob(auth,rpc,env,run),204);
+  assert.deepEqual(events,[["claim_sorocaba_xlsx",{p_token:token}],
+    ["finish_sorocaba_xlsx",{p_ticket:ticket,p_result:sample}]]);
+  assert.equal(await handleSorocabaJob(auth,fake({accept:false}).rpc,env,run),409);
+});
+
+test("o diagnóstico informa apenas a disponibilidade, sem navegar ou abrir o financeiro",async t=>{
+  const run=t.mock.fn();
+  for(const [config,available,state] of [[env,true,"ready"],[{VERCEL_ENV:"production"},true,"credentials_missing"],
+    [env,false,"unavailable"]]){
+    const {rpc,events}=fake({probe:true});
+    assert.equal(await handleSorocabaJob(auth,rpc,config,run,async()=>available),204);
+    assert.deepEqual(events[1][1],{p_ticket:ticket,p_result:{probe:state}});
+  }
+  assert.equal(run.mock.callCount(),0);
+});
+
+test("falta de acesso, troca do dia e falhas preservam o sigilo e não repetem login",async t=>{
+  const run=t.mock.fn(async()=>{throw Error("conteúdo reservado");});
+  for(const [config,day,error] of [[{VERCEL_ENV:"production"},spDay(),"credentials_missing"],
+    [env,"2001-12-31","timeout"],[env,spDay(),"collection_failed"]]){
+    const {rpc,events}=fake({day});
+    assert.equal(await handleSorocabaJob(auth,rpc,config,run),424);
+    assert.deepEqual(events[1][1].p_result,{error});
+  }
+  assert.equal(run.mock.callCount(),1);
+  assert.equal(await handleSorocabaJob(auth,async()=>{throw Error("interna");},env,run),503);
+});
+
+test("o navegador é fechado mesmo com exceção e a mensagem de origem é descartada",async t=>{
+  const close=t.mock.fn(async()=>{});
+  const launch=async()=>({newPage:async()=>{throw Error("dado reservado");},close});
+  assert.deepEqual(await runSorocabaBatch({},spDay(),launch),{error:"collection_failed"});
+  assert.equal(close.mock.callCount(),1);
+});
+
+test("o formulário é limitado à origem de Sorocaba e para em verificações adicionais",async()=>{
+  const url="https://sistema.clinicorp.com/auth/login?from=%2Freports%2Ffinancial%2Faccounts-payable";
+  for (const [where,challenge,code] of [[url,true,"challenge"],[url.replace("clinicorp.com","example.org"),false,"login_required"],
+    [url.split("?")[0],false,"login_required"]]){
+    const locator={first(){return this;},or(){return this;},waitFor:async()=>{},isVisible:async()=>challenge};
+    const page={goto:async()=>{},url:()=>where,locator:()=>locator,getByRole:()=>locator};
+    await assert.rejects(signInSorocaba(page,{}),{message:code});
+  }
+});

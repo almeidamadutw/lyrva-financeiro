@@ -325,9 +325,20 @@ node tests/run-accounts-payable.mjs
 
 Siga o [roteiro do suporte](05-fluxos.md#testar-a-automação-de-sorocaba). Confira o saldo parcial, a baixa repetida, a pausa da recorrência e a preservação da lista inteira diante de uma omissão. Verifique que Salto, caixa e DRE continuam iguais. Recarregar a página deve limpar as tentativas e desligar a recorrência.
 
-Para testar o [coletor](../lib/clinicorp-payables-browser.mjs) sem acessar o Clinicorp, use o [cenário local](../tests/run-clinicorp-payables-browser.mjs) com `playwright` e `@sparticuz/chromium` instalados no diretório de testes indicado por `LYVRA_BROWSER_QA`. A página e o XLSX são fictícios.
+Para os testes isolados do [banco](../tests/run-sorocaba-xlsx.mjs) e do [navegador](../tests/run-clinicorp-payables-browser.mjs), instale `@electric-sql/pglite`, `playwright` e `@sparticuz/chromium` no diretório local de testes. Os cenários usam dados fictícios e dispensam login no Clinicorp.
 
 ```sh
-node --test tests/payables*.test.mjs tests/clinicorp-payables-browser.test.mjs
+node --test tests/payables*.test.mjs tests/clinicorp-payables*.test.mjs tests/sorocaba-worker.test.mjs
+LYVRA_PGLITE_MODULE=../qa/node_modules/@electric-sql/pglite/dist/index.js node tests/run-sorocaba-xlsx.mjs
 LYVRA_BROWSER_QA=../qa node tests/run-clinicorp-payables-browser.mjs
 ```
+
+## Operar a conferência privada de Sorocaba
+
+A [conferência](contas-a-pagar.md#conferência-privada-de-sorocaba) começa desligada. O formato das planilhas de dezembro de 2026 foi verificado. Ainda falta homologar o login sem intervenção.
+
+1. Aplique a [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) e confirme `enabled = false` em `private.sorocaba_xlsx_state`. Publique a [função do Supabase](../supabase/functions/sorocaba-xlsx-worker/index.ts) e verifique a identidade OIDC da [rota de produção da Vercel](../app/api/clinicorp/sorocaba/route.ts). Somente a execução autorizada pode obter o ticket de uso único.
+2. Com a coleta desligada, teste a comunicação com `select private.dispatch_sorocaba_xlsx(true)`. O diagnóstico abre uma página vazia sem entrar no Clinicorp e só aceita resultados de disponibilidade. Consulte `latest` na tabela de estado. O valor `ready` indica navegador disponível e variáveis presentes, `credentials_missing` indica falta de configuração e `unavailable` indica falha no serviço. O diagnóstico não altera a posição, o último sucesso nem o contador de falhas de coleta.
+3. Use uma conta dedicada, autorizada para leitura em Sorocaba. Defina `LYVRA_SOROCABA_XLSX_USER` e `LYVRA_SOROCABA_XLSX_PASSWORD` como variáveis privadas de produção na Vercel e faça nova implantação. Mantenha os valores fora do cliente, dos logs e do repositório.
+4. Somente após autorização, o operador habilita `enabled` para acompanhar a primeira execução. O cron `lyvra_sorocaba_xlsx` verifica a elegibilidade no minuto 17 de cada hora, sem depender do computador do suporte. Confira `latest`, `last_success`, `failures` e `history` na tabela de estado. Compare os totais da [posição mensal](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) com as três consultas no Clinicorp.
+5. Três falhas consecutivas pausam a rotina. Credenciais ausentes, bloqueio de acesso, desafio de autenticação ou unidade incorreta pausam de imediato. Para interromper manualmente, defina `enabled = false`. Preserve a última posição válida. Corrija a causa e, com autorização, zere `failures` antes de reativar.

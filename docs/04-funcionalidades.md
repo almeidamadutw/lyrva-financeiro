@@ -251,6 +251,8 @@ Uma conta pode aparecer no arquivo de títulos e na previsão do Clinicorp. As d
 
 O suporte pode abrir **Automações → Contas a pagar · Sorocaba** pelo menu ou pelo atalho em **Em aberto**. A tela permite simular uma leitura imediata ou recorrente, escolher cenários de erro e consultar as dez últimas tentativas. Use **Ver contas em aberto** para [conferir o saldo por fornecedor](05-fluxos.md#testar-a-automação-de-sorocaba).
 
+A [conferência privada no servidor](contas-a-pagar.md#conferência-privada-de-sorocaba) fica fora do menu e da simulação. A aba **Em aberto** continua exibindo a última importação confirmada da unidade.
+
 ## Painel anual
 
 O [Painel anual](painel-anual.md) reúne duas consultas da gestão com comparação por unidade, gráfico e histórico mensal. **Todas as unidades** permite comparar Sorocaba e Salto de Pirapora quando a sessão autoriza as duas. Os cartões mostram os acumulados e os avisos indicam onde falta informação.
