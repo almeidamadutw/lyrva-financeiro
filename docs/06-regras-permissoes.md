@@ -174,7 +174,11 @@ A [consulta de contas](03-dados-integracoes.md#dados-de-contas-a-pagar) usa `che
 - Para conferir ou reabrir um pedido, a última leitura da unidade deve ter menos de 24 horas, estar sem falha e incluir esse pedido. A conferência exige uma referência. A reabertura preserva a versão anterior e permite uma nova conferência.
 - Nenhuma dessas ações realiza pagamentos ou altera o Clinicorp, o STERYA, as despesas do fechamento ou a DRE. As tabelas de posição, compras, previsões e classificações têm acesso direto revogado para os clientes.
 
-A [simulação de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) exige suporte confirmado pelo Hub e modo beta ativo. Salto de Pirapora fica fora do piloto. A simulação usa dados fictícios, dispensa credenciais do Clinicorp e não grava em produção. Falha de validação ou omissão de um título do mês preserva toda a posição anterior.
+A [consulta real de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) exige modo beta, suporte confirmado pelo Hub, sessão ativa e acesso a Sorocaba. A cada leitura, o servidor revalida essas permissões. **Todas** mantém o escopo em Sorocaba. Selecionar Salto não consulta a captura.
+
+O acesso é somente de leitura. A função `get_sorocaba_payables_beta` é restrita ao servidor. O navegador não escolhe o mês nem envia comandos ao robô. A consulta não concede acesso à DRE real.
+
+A simulação usa dados fictícios, dispensa credenciais do Clinicorp e não grava em produção. Falha de validação ou omissão de um título do mês preserva toda a posição anterior.
 
 ### Conta de leitura de Sorocaba
 

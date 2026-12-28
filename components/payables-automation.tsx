@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, Bot, CheckCircle2, Clock3, RefreshCw } from "l
 import { Button } from "@/components/ui/button";
 import { getPayablesRobot } from "@/lib/supabase/client";
 import type { Scenario } from "@/lib/supabase/payables-robot-beta";
+import { SorocabaSource } from "@/components/sorocaba-position";
 import { spDay } from "@/lib/payables";
 
 const card = "surface-card grid min-w-0 gap-4 rounded-[20px] p-4 @xl:p-5";
@@ -53,14 +54,20 @@ export function AutomationShortcut({ open }: { open: () => void }) {
 }
 
 type Props = { unit: string; selectSorocaba: () => void; openBills: () => void };
-export function PayablesAutomation({ unit, selectSorocaba, openBills }: Props) {
-  const { state, robot, last } = useRobot();
-  const [scenario, setScenario] = useState<Scenario>("sequence");
-  if (unit === "salto") return <section className={card}>
+export function PayablesAutomation({ unit, selectSorocaba, openBills, initialSimulation }: Props & { initialSimulation?: boolean }) {
+  if (unit !== "sorocaba" && unit !== "todas") return <section className={card}>
     <h2 className="text-lg font-semibold">Piloto disponível apenas em Sorocaba</h2>
-    <p className={small}>O agendamento está pausado. Salto de Pirapora continua com o fluxo atual.</p>
+    <p className={small}>Salto de Pirapora continua com o fluxo atual.</p>
     <Button className="w-fit rounded-xl" onClick={selectSorocaba}>Abrir Sorocaba<ArrowRight/></Button>
   </section>;
+  return <SorocabaSource initialSimulation={initialSimulation}>
+    <SimulatedAutomation openBills={openBills}/>
+  </SorocabaSource>;
+}
+
+function SimulatedAutomation({ openBills }: Pick<Props, "openBills">) {
+  const { state, robot, last } = useRobot();
+  const [scenario, setScenario] = useState<Scenario>("sequence");
   const step = state.month.slice(0,7) === spDay().slice(0,7) ? state.step : 0;
   const failed = last && !last.counts;
   const stats = [

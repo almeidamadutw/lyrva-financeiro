@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Contas reais de Sorocaba no beta
+
+- A [consulta do suporte](../components/sorocaba-position.tsx) em **Contas a pagar → Em aberto** e **Automações** separa **Clinicorp real** de **Simulação**. Mostra a captura do mês, a descrição e o subtotal das contas sem fornecedor. A conferência das colunas de fornecedor e documento nos arquivos originais confirmou os campos vazios na origem. O cadastro dos lançamentos exige verificação no Clinicorp.
+- A [rota do Hub](../app/api/hub/sorocaba/route.ts), a [ponte](../supabase/functions/lyvra-hub-native/index.ts) e a [função do banco](../supabase/migrations/20261228175623_sorocaba_payables_beta.sql) restringem a leitura ao suporte com sessão ativa e Sorocaba. A consulta não efetua pagamentos, não grava posições manuais e não altera o caixa ou a DRE.
+- Validamos a captura do servidor com as três exportações e o [contrato da tela](../lib/sorocaba-position.ts) com campos de texto anonimizados. Passaram 280 testes locais, o [teste de autorização](../tests/sorocaba-beta-access.test.mjs), o [teste de banco isolado](../tests/run-sorocaba-payables-beta.mjs) e o [teste de interface com dados sintéticos](../tests/run-sorocaba-position-browser.mjs) em Chromium a 350, 880 e 1370 px. TypeScript e compilações Vinext e Next passaram. O ESLint não encontrou erros nos arquivos alterados e manteve quatro avisos anteriores no painel.
+
 ## 2026-12-28 — Acesso restrito ao relatório de Sorocaba
 
 - Conferimos as [permissões](06-regras-permissoes.md#conta-de-leitura-de-sorocaba) com a conta dedicada no Clinicorp. O [validador](../lib/sorocaba-worker.mjs) reconciliou as três exportações do mês com os totais exibidos e recusou uma divergência simulada de um centavo.

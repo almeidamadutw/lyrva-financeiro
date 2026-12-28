@@ -37,6 +37,7 @@ export async function callHubBridge(body: object) {
     redirect: "error",
     signal: AbortSignal.timeout(20000),
   });
+  if (response.status >= 500) throw new Error("Hub bridge unavailable");
   return response.ok ? record(await response.json()) : null;
 }
 

@@ -1,6 +1,6 @@
 # Contas a pagar
 
-A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto, o que foi pago e os títulos que ainda exigem atenção. O Financeiro, a gestora e a CEO consultam as unidades autorizadas no topo da tela. O suporte pode testar todas as etapas no beta com dados fictícios.
+A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto, o que foi pago e os títulos que ainda exigem atenção. O Financeiro, a gestora e a CEO consultam as unidades autorizadas no topo da tela. No beta, o suporte autorizado também pode consultar a captura real de Sorocaba.
 
 ## Previsão e pagamentos
 
@@ -12,19 +12,25 @@ A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto
 
 ## Automação de Sorocaba no beta
 
-O [piloto do suporte](05-fluxos.md#testar-a-automação-de-sorocaba) simula a atualização por fornecedor com um XLSX fictício gerado em memória. Em **Automações**, a recorrência começa desligada e só funciona com a aba aberta. Uma falha ou a seleção de Salto de Pirapora pausa as leituras. Recarregar a página reinicia a simulação.
+Com sessão ativa de suporte no Hub e acesso a Sorocaba, abra **Automações** ou **Contas a pagar → Em aberto**. Em **Sorocaba** ou **Todas**, a opção inicial **Clinicorp real** mostra somente Sorocaba. Em Salto, essa consulta fica indisponível.
 
-O LYVRA confere os vencimentos do mês corrente em São Paulo. Um título ausente sem confirmação de baixa impede a atualização de toda a lista. As [regras do relatório](03-dados-integracoes.md#relatório-de-sorocaba-no-beta) preservam os demais meses. As leituras de teste não alteram o caixa, a DRE nem os dados reais.
+[Confira a captura](05-fluxos.md#testar-a-automação-de-sorocaba) do mês vigente em São Paulo. A tela distingue os totais do relatório, das pagas e das abertas. Se a coleta falhar, confira o aviso e a data da última captura válida. **Atualizar leitura** relê o que já está no LYVRA, assim como a atualização a cada cinco minutos e ao voltar à aba.
+
+**Ver sem fornecedor** mostra as contas com a coluna Fornecedor vazia no arquivo do Clinicorp. Elas continuam no total. Confira o cadastro na origem antes de atribuir um fornecedor. O LYVRA não deduz o nome pela descrição.
+
+Em **Simulação**, o XLSX fictício fica em memória. A recorrência começa desligada e só funciona com a aba aberta. Uma falha ou a seleção de Salto de Pirapora pausa as leituras. Recarregar a página reinicia a simulação.
+
+Na simulação, um título ausente do mês sem confirmação de baixa impede a atualização de toda a lista. As [regras do relatório](03-dados-integracoes.md#relatório-de-sorocaba-no-beta) preservam os demais meses. As leituras de teste não alteram o caixa, a DRE nem os dados reais.
 
 ## Conferência privada de Sorocaba
 
-O [serviço no servidor](02-arquitetura.md#conferência-privada-de-sorocaba) compara os [três relatórios do Clinicorp](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) do mês corrente. O formato foi verificado com as três planilhas de dezembro de 2026. O login sem intervenção ainda aguarda homologação. O [agendamento](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) começa desligado e independe do computador do suporte.
+O [serviço no servidor](02-arquitetura.md#conferência-privada-de-sorocaba) compara os [três relatórios do Clinicorp](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) do mês corrente. A [coleta agendada](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) funciona mesmo com o LYVRA fechado.
 
-O XLSX não identifica cada parcela por ID nem informa o saldo residual explicitamente. Por isso a conferência não deduz baixas, não substitui a posição manual em `private.ap_positions` e não altera o beta, Salto, o caixa ou a DRE. Continue usando a importação abaixo nas duas unidades. Não some a leitura privada à lista importada.
+O XLSX não traz identificador estável por parcela nem saldo residual explícito. O valor exibido é o do relatório. A leitura não deduz baixas e fica separada da posição manual, do caixa e da DRE. A equipe continua usando a importação abaixo nas duas unidades. Somar as duas fontes pode duplicar valores.
 
 ## Importar uma posição em aberto
 
-A consulta automática validada nas duas unidades não entrega a relação de títulos em aberto por fornecedor. A lista importada serve para conferência e mantém a data de importação. Pode haver pagamentos posteriores à lista. Confira o Clinicorp antes de agir.
+Fora do beta, a relação de títulos em aberto por fornecedor depende da importação. A lista importada serve para conferência e mantém a data de importação. Pode haver pagamentos posteriores à lista. Confira o Clinicorp antes de agir.
 
 1. No Clinicorp, obtenha a lista completa de contas em aberto de uma única unidade com o saldo restante de cada parcela. Retire totais e informações de pacientes. Em **Em aberto**, selecione a unidade de destino e use **Baixar modelo** para consultar os cabeçalhos.
 2. Selecione um CSV ou XLSX simples, com uma aba, até 2 MB, 80 colunas e 1.000 linhas de dados. No CSV, prefira ponto e vírgula como separador. Use a primeira linha para os títulos das colunas. Remova colunas opcionais que não tenham valores, especialmente Unidade e Situação.

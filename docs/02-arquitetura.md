@@ -77,7 +77,7 @@ O [menu](../components/lyvra-app.tsx) carrega a [lista](../components/checkout-r
 
 ## Métricas e beta do suporte
 
-O servidor do Hub consulta [agregados diários](03-dados-integracoes.md#ações-da-equipe) por unidade e pessoa. Cada histórico permanece no LYVRA. A [ponte de autenticação](../supabase/functions/lyvra-hub-native/index.ts) confirma o vínculo nativo e propaga a condição de suporte validada na Central. Para uma [solicitação beta](../app/api/hub/session/route.ts), a resposta ao navegador contém apenas a confirmação de acesso. O [cliente local](../lib/supabase/support-beta.ts) opera na memória da página e responde sem rede.
+O servidor do Hub consulta [agregados diários](03-dados-integracoes.md#ações-da-equipe) por unidade e pessoa. Cada histórico permanece no LYVRA. A [ponte de autenticação](../supabase/functions/lyvra-hub-native/index.ts) confirma o vínculo nativo e propaga a condição de suporte validada na Central. Na [validação de acesso ao beta](../app/api/hub/session/route.ts), a resposta ao navegador contém apenas a confirmação de acesso. O [cliente de simulação](../lib/supabase/support-beta.ts) opera na memória da página. A [leitura real de Sorocaba](#conferência-privada-de-sorocaba) usa uma rota separada.
 
 ## Fechamento mensal
 
@@ -113,10 +113,12 @@ O [agendador](../supabase/migrations/20261228125639_payable_schedule.sql) aciona
 
 Os [relatórios em PDF](../lib/finance-report-pdf.ts) e [planilhas Excel](../lib/finance-excel.ts) são preparados no navegador a partir dos dados autorizados. No suporte, as simulações de [inadimplência](../lib/supabase/arrears-beta.ts), [resultado](../lib/supabase/monthly-beta.ts) e [contas](../lib/supabase/payables-beta.ts) usam dados locais.
 
-No beta, [Automações](../components/payables-automation.tsx) executa a [simulação de Sorocaba](../lib/supabase/payables-robot-beta.ts) na aba aberta. O [processamento](../lib/payables-robot.ts) recebe um XLSX fictício em memória e devolve a posição conciliada.
+Na opção **Simulação** do beta, [Automações](../components/payables-automation.tsx) executa a [simulação de Sorocaba](../lib/supabase/payables-robot-beta.ts) na aba aberta. O [processamento](../lib/payables-robot.ts) recebe um XLSX fictício em memória e devolve a posição conciliada.
 
 ### Conferência privada de Sorocaba
 
 O [agendador do Supabase](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) chama a [rota de produção](../app/api/clinicorp/sorocaba/route.ts). A [função do Supabase](../supabase/functions/sorocaba-xlsx-worker/index.ts) verifica a identidade OIDC da Vercel antes de autorizar a execução. A reserva fornece um ticket de uso único para concluir a tentativa.
 
-O [serviço de Sorocaba](../lib/sorocaba-worker.mjs) abre um navegador temporário, usa o [coletor](../lib/clinicorp-payables-browser.mjs) para obter três XLSX e compara os totais exibidos com os do [leitor](../lib/clinicorp-payables-xlsx.ts). A [posição privada](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) fica separada da tela, da importação manual e do fechamento.
+O [serviço de Sorocaba](../lib/sorocaba-worker.mjs) abre um navegador temporário, usa o [coletor](../lib/clinicorp-payables-browser.mjs) para obter três XLSX e compara os totais exibidos com os do [leitor](../lib/clinicorp-payables-xlsx.ts). A [posição privada](03-dados-integracoes.md#planilhas-de-sorocaba-no-servidor) fica separada da importação manual e do fechamento.
+
+No beta, a [tela de Sorocaba](../components/sorocaba-position.tsx) chama [POST /api/hub/sorocaba](../app/api/hub/sorocaba/route.ts). A rota exige a mesma origem e o modo beta. A [ponte do Hub](../supabase/functions/lyvra-hub-native/index.ts) confirma o suporte e consulta `get_sorocaba_payables_beta`. O banco valida a sessão e fixa unidade e mês. A rota [valida a resposta](../lib/sorocaba-position.ts) antes de exibir a captura. A consulta não aciona o coletor.

@@ -308,7 +308,7 @@ Em caso de reversão, restaure a interface e as definições anteriores de [`mc_
 1. Confira as fontes de checkout e o livro mensal por unidade. Aplique a [migração de contas](../supabase/migrations/20261228125622_accounts_payable.sql). No STERYA, confira a função `lyvra_purchases`, a autorização de cada unidade e o vínculo com a empresa do Clinicorp.
 2. Aplique a [validação de valores ausentes](../supabase/migrations/20261228130009_payable_partial_forecast.sql). Configure no servidor as credenciais do Clinicorp, a chave do agendador e a autorização dedicada do STERYA conforme o [guia de Contas a pagar](contas-a-pagar.md). Publique o [serviço](../supabase/functions/clinicorp-payables/index.ts) antes de ativar o [agendamento](../supabase/migrations/20261228125639_payable_schedule.sql). O trabalho `lyvra_payable_reports` verifica a elegibilidade a cada dez minutos. A reserva de execução e o horário da próxima tentativa controlam a frequência efetiva por unidade.
 3. Confira as datas e os indicadores de falha em `private.ap_feeds`. Teste a previsão na mudança de mês, a comparação de sete e 30 dias, a classificação ausente e os totais por dia e categoria em relação ao fechamento. Uma chamada bem-sucedida ao serviço pode incluir uma fonte com falha. Confira cada [origem dos dados](03-dados-integracoes.md#dados-de-contas-a-pagar).
-4. No beta, teste um CSV e um XLSX fictícios, conta parcialmente paga, unidade incorreta, duplicidade e revisão concorrente. Confira que a posição válida permanece após uma tentativa rejeitada. Simule conferência e reabertura de compra. Em ambiente isolado, teste também resposta paginada incompleta, leitura vencida e ausência de autorização da unidade.
+4. Em **Simulação** no beta, teste um CSV e um XLSX fictícios, conta parcialmente paga, unidade incorreta, duplicidade e revisão concorrente. Confira que a posição válida permanece após uma tentativa rejeitada. Simule conferência e reabertura de compra. Em ambiente isolado, teste também resposta paginada incompleta, leitura vencida e ausência de autorização da unidade.
 5. Em caso de reversão, suspenda `lyvra_payable_reports` e restaure a interface e o serviço anteriores. Para interromper a integração de compras, revogue a autorização da unidade no STERYA. Preserve os históricos de posições e conferências.
 
 ### Testes isolados
@@ -323,19 +323,25 @@ node tests/run-accounts-payable.mjs
 
 ## Validar a automação de Sorocaba
 
-Siga o [roteiro do suporte](05-fluxos.md#testar-a-automação-de-sorocaba). Confira o saldo parcial, a baixa repetida, a pausa da recorrência e a preservação da lista inteira diante de uma omissão. Verifique que Salto, caixa e DRE continuam iguais. Recarregar a página deve limpar as tentativas e desligar a recorrência.
+1. Após a [configuração da coleta](#operar-a-conferência-privada-de-sorocaba), aplique a [migração da consulta beta](../supabase/migrations/20261228175623_sorocaba_payables_beta.sql). Publique a [ponte do Hub](../supabase/functions/lyvra-hub-native/index.ts) antes da [rota](../app/api/hub/sorocaba/route.ts) e da tela.
+2. Siga o [roteiro do suporte](05-fluxos.md#testar-a-automação-de-sorocaba). Verifique que uma conta comum, uma sessão vencida e o suporte sem Sorocaba não recebem a posição. **Todas** deve mostrar apenas Sorocaba. Em Salto, confirme a ausência de nova consulta.
+3. Com dados de teste, confira totais, filtros, **Ver sem fornecedor** e a preservação da captura após falha. Na virada do mês em São Paulo, aguarde uma captura do novo mês. Confira que a releitura não dispara o robô.
+4. Em **Simulação**, confira saldo parcial, baixa repetida, pausa da recorrência e preservação da lista diante de uma omissão. Recarregar limpa as tentativas simuladas. A captura real, Salto, caixa e DRE devem permanecer iguais.
+5. Para reverter somente a consulta, restaure a interface, a rota e a ponte anteriores. Preserve a coleta e as posições privadas.
 
-Para os testes isolados do [banco](../tests/run-sorocaba-xlsx.mjs) e do [navegador](../tests/run-clinicorp-payables-browser.mjs), instale `@electric-sql/pglite`, `playwright` e `@sparticuz/chromium` no diretório local de testes. Os cenários usam dados fictícios e dispensam login no Clinicorp.
+Para os testes isolados do [banco](../tests/run-sorocaba-xlsx.mjs) e do [navegador](../tests/run-clinicorp-payables-browser.mjs), instale `@electric-sql/pglite`, `playwright` e `@sparticuz/chromium` no diretório local de testes. Os cenários usam dados fictícios e dispensam login no Clinicorp. Rode `npm run build` antes dos testes da rota. Para o último comando, prepare `node_modules/.bin/next build --webpack` e mantenha `node_modules/.bin/next start --hostname 127.0.0.1 --port 3164` no mesmo ambiente local.
 
 ```sh
-node --test tests/payables*.test.mjs tests/clinicorp-payables*.test.mjs tests/sorocaba-worker.test.mjs
+node --test tests/payables*.test.mjs tests/clinicorp-payables*.test.mjs tests/sorocaba-worker.test.mjs tests/sorocaba-beta-access.test.mjs
 LYVRA_PGLITE_MODULE=../qa/node_modules/@electric-sql/pglite/dist/index.js node tests/run-sorocaba-xlsx.mjs
+LYVRA_PGLITE_MODULE=../qa/node_modules/@electric-sql/pglite/dist/index.js node tests/run-sorocaba-payables-beta.mjs
 LYVRA_BROWSER_QA=../qa node tests/run-clinicorp-payables-browser.mjs
+LYVRA_BROWSER_QA=../qa node tests/run-sorocaba-position-browser.mjs
 ```
 
 ## Operar a conferência privada de Sorocaba
 
-A [conferência](contas-a-pagar.md#conferência-privada-de-sorocaba) começa desligada. O formato das planilhas de dezembro de 2026 foi verificado. Ainda falta homologar o login sem intervenção.
+A [coleta agendada](contas-a-pagar.md#conferência-privada-de-sorocaba) funciona com o LYVRA fechado. Os passos de instalação abaixo se aplicam a um ambiente novo. Para acompanhar uma rotina ativa, consulte o estado e o histórico do passo 4.
 
 1. Aplique a [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) e confirme `enabled = false` em `private.sorocaba_xlsx_state`. Publique a [função do Supabase](../supabase/functions/sorocaba-xlsx-worker/index.ts) e verifique a identidade OIDC da [rota de produção da Vercel](../app/api/clinicorp/sorocaba/route.ts). Somente a execução autorizada pode obter o ticket de uso único.
 2. Com a coleta desligada, teste a comunicação com `select private.dispatch_sorocaba_xlsx(true)`. O diagnóstico abre uma página vazia sem entrar no Clinicorp e só aceita resultados de disponibilidade. Consulte `latest` na tabela de estado. O valor `ready` indica navegador disponível e variáveis presentes, `credentials_missing` indica falta de configuração e `unavailable` indica falha no serviço. Se o navegador não iniciar, a resposta ao diagnóstico traz em `X-Lyvra-Probe` um código de etapa ou de falha, sem dados de acesso. O diagnóstico não altera a posição, o último sucesso nem o contador de falhas de coleta.

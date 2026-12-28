@@ -246,9 +246,11 @@ O [serviço de contas](../supabase/functions/clinicorp-payables/index.ts) consul
 
 ### Relatório de Sorocaba no beta
 
-O [leitor da automação](../lib/payables-robot-source.ts) exige unidade Sorocaba, ID do título ou da parcela, fornecedor, vencimento, saldo em aberto e situação. O período cobre todo o mês corrente em São Paulo, pelo vencimento. Cada ID deve ser único. O saldo de uma conta aberta é positivo e a [conciliação](../lib/payables-reconciliation.ts) trabalha em centavos.
+**Clinicorp real** lê o estado da tentativa mais recente e a última [captura válida](#planilhas-de-sorocaba-no-servidor) do mês vigente em São Paulo. Ao virar o mês, a tela aguarda a primeira captura válida do novo período. O [validador](../lib/sorocaba-position.ts) confere unidade, mês, vencimentos, totais e quantidade de abertas sem fornecedor.
 
-Para retirar um título da posição, o relatório precisa indicar pagamento ou cancelamento, com saldo zero, mesmo fornecedor e mesmo vencimento. Situações ambíguas, como “baixado”, “recusado” ou “excluído”, e relatórios sem nenhum título em aberto exigem conferência. Se faltar um título conhecido do mês, o [processamento](../lib/payables-robot.ts) rejeita o lote inteiro. Títulos de outros meses permanecem intactos. Consulte os [limites do piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta).
+Em **Simulação**, o [leitor de dados fictícios](../lib/payables-robot-source.ts) exige unidade Sorocaba, ID do título ou da parcela, fornecedor, vencimento, saldo em aberto e situação. O período cobre todo o mês corrente em São Paulo, pelo vencimento. Cada ID deve ser único. O saldo de uma conta aberta é positivo e a [conciliação](../lib/payables-reconciliation.ts) trabalha em centavos.
+
+Para retirar um título da posição simulada, o relatório precisa indicar pagamento ou cancelamento, com saldo zero, mesmo fornecedor e mesmo vencimento. Situações ambíguas, como “baixado”, “recusado” ou “excluído”, e relatórios sem nenhum título em aberto exigem conferência. Se faltar um título conhecido do mês, o [processamento](../lib/payables-robot.ts) rejeita o lote inteiro. Títulos de outros meses permanecem intactos. Consulte os [limites do piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta).
 
 ### Planilhas de Sorocaba no servidor
 
@@ -259,7 +261,7 @@ O [leitor do Clinicorp](../lib/clinicorp-payables-xlsx.ts) confere **Contas a Pa
 - **Contas a Pagar** traz Competência, Vencimento, Conta, Valor, Forma Pagamento, Tipo, Classificação, Fornecedor, CPF/CNPJ Fornecedor, Categoria, Pagamento e Observações, nessa ordem. A competência pode ficar vazia. A última linha traz o total na coluna Valor.
 - **Total por categoria** traz Categoria, Valor e % do total. Cada categoria precisa conferir em centavos. A última linha deve somar o mesmo total e indicar 100%.
 - As datas usam DD/MM/AAAA. Uma conta aberta tem vencimento no mês e pagamento vazio. Uma conta paga entra pelo mês do pagamento, mesmo que tenha vencido antes. O valor numérico em reais tem até duas casas decimais e limite de 99.999.999.999 centavos por conta. Nas abertas, deve ser positivo.
-- Conta é obrigatória. Conta, fornecedor e categoria admitem até 120 caracteres sem controles. Fornecedor vazio fica `null`, categoria vazia vira “Sem categoria” e o tipo pode ser fixo, variável ou desconhecido.
+- Conta é obrigatória. Conta, fornecedor e categoria admitem até 120 caracteres sem controles. Fornecedor vazio na coluna H fica `null` e aparece como **Sem fornecedor**. Categoria vazia vira “Sem categoria” e o tipo pode ser fixo, variável ou desconhecido.
 
 Cada linha de **Todos** precisa constar em **Pago** ou **Contas a Pagar**, com a mesma quantidade de ocorrências. O servidor confere as doze colunas em memória e os totais das telas e dos arquivos. Divergência ou lista aberta vazia preserva a última leitura válida.
 
