@@ -15,6 +15,8 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 
 ## Navegação e avisos
 
+- [Métricas da equipe](03-dados-integracoes.md#ações-da-equipe) detalha o que entra na contagem do Hub. Veja [como consultar o LYVRA](05-fluxos.md#consultar-as-métricas-do-lyvra) e [como validar os totais](07-operacao-testes.md#homologar-métricas-e-beta).
+
 - [Contas a pagar](contas-a-pagar.md) reúne a previsão de caixa, os pagamentos do Clinicorp, a posição em aberto e a conferência de compras do STERYA. Veja [como conferir uma unidade](05-fluxos.md#conferir-contas-e-compras) e [como validar a integração](07-operacao-testes.md#validar-contas-a-pagar).
 - [Painel anual](painel-anual.md) compara o resultado de cada unidade e o consolidado. A aba [Inadimplência](inadimplencia-anual.md) mostra separadamente os recebimentos confirmados e as demais baixas da carteira. Confira [os acessos](06-regras-permissoes.md#acesso-ao-painel-anual) e [como validar a virada do ano](07-operacao-testes.md#validar-o-painel-anual).
 - [Metas e rotinas](04-funcionalidades.md#metas-e-rotinas) fica em **Visão geral**. Consulte o [passo a passo](05-fluxos.md#conferir-as-rotinas-e-registrar-análises) e os [critérios da apuração](06-regras-permissoes.md#metas-e-calendário-do-financeiro).

@@ -232,6 +232,8 @@ A exportação é uma referência opcional para conferência pontual. A sincroni
 
 ## Homologar métricas e beta
 
+Para a versão detalhada, aplique a [migração de áreas](../supabase/migrations/20261228134000_lyvra_team_activity_details.sql) após rotinas e contas a pagar. A versão do Hub deve reconhecer as dimensões antes de receber os novos agregados. Em base isolada, teste duas solicitações de atualização aceitas no mesmo dia, a recusa de uma terceira sem autorização e um disparo automático. Verifique o crédito de uma única conferência manual. Compare o total antes e depois de uma notificação de leitura da Meta. A validação não requer envios reais. Em caso de reversão, restaure as definições anteriores de [consulta](../supabase/migrations/20261223190625_routine_metrics.sql) e [atualização](../supabase/migrations/20261222170819_reminder_payment_refresh_and_payer_approval.sql), preservando o histórico privado.
+
 1. Aplique a [migração de métricas](../supabase/migrations/20261223142141_lyvra_hub_team_metrics.sql) e publique a ponte `lyvra-hub-native` antes da interface. Preserve a configuração do diretório e da autenticação da ponte.
 2. Execute `npm test` e, com o módulo local de PGlite disponível, `node tests/run-hub-team-metrics.mjs`. Para usar o módulo de outro diretório, informe o caminho absoluto em `LYVRA_PGLITE_MODULE`. O [teste em PostgreSQL isolado](../tests/run-hub-team-metrics.mjs) cobre permissões, fuso, intervalo, autoria, unidade e deduplicação.
 3. Valide [a sessão e o isolamento](../tests/support-beta.test.mjs) com conta comum e suporte. Confira as abas, a troca de unidade e a saída. Faça os testes com dados fictícios e confirme que a contagem do Hub ficou igual.

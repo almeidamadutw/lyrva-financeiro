@@ -113,7 +113,7 @@ Uma diferença de valor isolada não basta para abrir o caso. Além da [classifi
 
 A autorização do beta depende de `user.isSupport` verdadeiro no Hub e da correspondência com a sessão nativa. A aplicação faz uma nova validação ao entrar e a cada minuto durante o teste. A URL, o nome e o papel local isolado não concedem acesso. A simulação não altera concessões, não recebe o token financeiro e não envia arquivos, mensagens ou solicitações de baixa ao Clinicorp.
 
-O Hub autoriza cada consulta da equipe. O banco do LYVRA exige a credencial do conector mesmo com chave pública, valida a unidade e o vínculo ativo de cada pessoa e exclui o papel nativo de suporte. O Hub também exclui contas de suporte com outro papel nativo. A leitura direta dos registros privados de tarefas fica bloqueada.
+O Hub autoriza cada consulta da equipe. O banco do LYVRA exige a credencial do conector mesmo com chave pública, valida a unidade e o vínculo ativo de cada pessoa e exclui o papel nativo de suporte. O Hub também exclui contas de suporte com outro papel nativo. A leitura direta dos registros privados de tarefas e de pedidos de atualização de pagamento fica bloqueada. O pedido de atualização exige a sessão autenticada e os controles da fila para unidade, tarefa e vencimento. A contagem utiliza a autora autenticada, sem inferir autoria pela pessoa responsável pela fila.
 
 ## Fechamento por unidade
 

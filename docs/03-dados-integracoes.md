@@ -150,6 +150,21 @@ A [migração de métricas](../supabase/migrations/20261223142141_lyvra_hub_team
 
 A consulta inclui os registros com autoria disponível de cobrança, AR, protestos, acordos, conferências de checkout, distratos, envios de notas, aprovação de pagador, diárias, cadastro manual e pedidos de baixa. Uma renegociação com vários boletos conta pelo fechamento do acordo. Interações automáticas e cópias de contatos no histórico de acordos ficam de fora. O registro de conclusão de tarefa começa na instalação desta versão. O banco guarda a primeira conclusão manual de cada tarefa pelo painel, com a pessoa autenticada. O responsável pela fila pode ser outra pessoa.
 
+A [ampliação de 28/12](../supabase/migrations/20261228134000_lyvra_team_activity_details.sql) agrupa também por área, resultado e canal. A área identifica o processo financeiro. O resultado e o canal só entram quando aplicáveis. Os rótulos são fixos. Uma promessa segue como promessa mesmo quando o canal antigo era preenchido por padrão. Só se mostra o canal de cobrança após o marco de coleta explícita.
+
+| Área | Evidência de trabalho |
+| --- | --- |
+| Cobrança e acordos | Contatos, tentativas, promessas, negociação, comunicação de pagamento, revisão de boleto e alterações do acordo. Uma observação tem identificação própria. |
+| Cartas de AR e protestos | Encaminhamento, retorno, falta de resposta, canal indisponível e mudanças de estágio. O espelho do protesto na cobrança fica fora. |
+| Checkouts e contratos | Mudança de etapa registrada pela equipe e situação de assinatura. |
+| Diárias | Cadastro de regra, assinatura no tablet, validação, aprovação, cancelamento, pagamento, arquivamento e reativação de profissional. |
+| Cadastros, baixas e distratos | Uma ação por importação com registros válidos ou cadastro manual, sem multiplicar pelo tamanho do arquivo, além de pedidos de baixa e versões de distrato. |
+| Notas fiscais e lembretes | Registro de envio da nota, aprovação do pagador, solicitação manual do piloto com consentimento e pedido aceito de atualização do pagamento. |
+| Tarefas e rotinas | Primeira conclusão manual por tarefa ou item da rotina, com descrição da finalidade. |
+| Fechamento mensal e contas a pagar | Registro e ajuste da base do mês, fechamento e reabertura, importação de posição e conferência ou reabertura da compra do STERYA. |
+
+O disparo diário, o teste interno, as notificações de entrega e a emissão fiscal lida do Clinicorp não têm crédito individual. A solicitação do piloto conta na data do pedido, independentemente do estado posterior da mensagem. O botão **Atualizar pagamento no LYVRA** chama a mesma fila e só registra em `lyvra_metrics.payment_checks` a primeira solicitação aceita por unidade, tarefa, autora e dia de São Paulo. Esse novo histórico começa na instalação. O agendamento da fila segue separado. Nenhum evento mede vendas do CRC.
+
 ## Competência do fechamento
 
 A [consulta mensal](../supabase/migrations/20261223165147_finance_book.sql) usa uma unidade e meses desde janeiro de 2026, início do histórico de acordos. O período vai do primeiro dia até o início do mês seguinte, exclusive. O corte de calendário segue São Paulo. O aplicativo recebe totais e contagens, com valores monetários em centavos.

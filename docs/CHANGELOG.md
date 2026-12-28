@@ -1,5 +1,9 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-28 — Atividades financeiras no Hub
+
+A [consulta detalhada](../supabase/migrations/20261228134000_lyvra_team_activity_details.sql) separa área, tipo, canal e resultado. Inclui fechamento, conferência de compras, posição de contas, pedidos manuais de lembrete e atualização, cadastro e situação do profissional. Preserva a primeira conclusão da rotina e exclui automações. O [teste PostgreSQL isolado](../tests/run-hub-team-metrics.mjs) passou com reaplicação da migração, filtros de acesso, contagem única e proteção de dados. Uma consulta de leitura conferiu as fontes existentes, incluindo a distinção entre solicitações do piloto e a rotina diária. Veja [as regras de contagem](03-dados-integracoes.md#ações-da-equipe).
+
 ## 2026-12-28 — Contas a pagar, compras do STERYA e painel anual
 
 - [Contas a pagar](contas-a-pagar.md) reúne previsão de sete e 30 dias, pagamentos por dia, categoria e tipo de custo, posição detalhada importada por unidade e conferência de compras. A [integração](../supabase/functions/clinicorp-payables/index.ts) lê o Clinicorp e os pedidos comprados ou recebidos no STERYA. Os vínculos e as listas não geram pagamentos nem novas despesas.

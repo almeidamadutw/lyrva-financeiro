@@ -126,6 +126,13 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 3. Selecione **Sair do beta** para voltar ao papel e às unidades do cadastro original. Recarregar a página também apaga os exemplos editados.
 4. Para consultar a atividade da equipe, abra **Métricas** no Hub e filtre por LYVRA. Os testes beta ficam fora dos totais.
 
+## Consultar as métricas do LYVRA
+
+1. No Hub, abra **Métricas**, escolha LYVRA, período, unidade e colaboradora.
+2. Compare o gráfico por dia com os tipos de ação. Abra o registro de ações para consultar área, resultado e canal disponíveis.
+3. Em cobrança, uma promessa com canal identificado é uma ação. Contatos antigos podem aparecer sem canal. Nas rotinas, reabrir e concluir novamente um item conserva a primeira conclusão.
+4. Em lembretes, compare apenas as solicitações manuais e aprovações. A lista de envios automáticos e os retornos da Meta ficam no LYVRA.
+
 ## Conferir e fechar o mês
 
 1. Entre pelo Hub, abra **LYVRA → Fechamento mensal** e selecione Sorocaba ou Salto de Pirapora. Confira o mês. O mês atual permite consultar e baixar a prévia.

@@ -58,6 +58,8 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 
 ## Métricas e beta
 
+- Acompanhar o primeiro pedido manual aceito em **Atualizar pagamento no LYVRA** após a [migração de áreas](03-dados-integracoes.md#ações-da-equipe). Pedidos anteriores sem histórico de autoria, emissões automáticas e tarefas antigas sem registro de conclusão individual não podem ser atribuídos pelo responsável da fila.
+
 - Homologar a navegação com uma sessão real de suporte no Hub e conferir a primeira conclusão manual de tarefa. A ausência de autoria anterior limita os totais históricos.
 - O beta simula as telas e ações locais. Integrações externas, validações de produção, leitura posterior de anexos e parte das alterações de acordos continuam fora da simulação.
 
