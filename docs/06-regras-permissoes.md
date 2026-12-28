@@ -176,4 +176,8 @@ A [consulta de contas](03-dados-integracoes.md#dados-de-contas-a-pagar) usa `che
 
 A [simulação de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) exige suporte confirmado pelo Hub e modo beta ativo. Salto de Pirapora fica fora do piloto. A simulação usa dados fictícios, dispensa credenciais do Clinicorp e não grava em produção. Falha de validação ou omissão de um título do mês preserva toda a posição anterior.
 
+### Conta de leitura de Sorocaba
+
+No Clinicorp, abra **Usuários e Permissões → Configurações de permissão** na conta dedicada de Sorocaba. Em **Relatórios**, mantenha apenas **Geral** e **Financeiro - Contas a Pagar**. A primeira opção libera a entrada no menu. A segunda libera o relatório. Mantenha o módulo operacional Financeiro e todos os outros grupos desmarcados. Depois de salvar, reabra o cadastro e verifique o menu pela conta dedicada. O único relatório disponível deve ser **Contas a Pagar**.
+
 A [conferência privada](02-arquitetura.md#conferência-privada-de-sorocaba) exige conta dedicada com leitura autorizada em Sorocaba. O Supabase valida a identidade OIDC da implantação de produção da Vercel e restringe a conclusão a um ticket de uso único. As tabelas privadas ficam fora do acesso direto dos clientes. O suporte não recebe credenciais, sessão ou planilhas pela interface. Um desafio de acesso interrompe a tentativa sem nova submissão de senha.
