@@ -32,7 +32,13 @@ const size = async n => {
   await list.waitFor();
   assert.equal(await list.getByRole("listitem").count(), n);
 };
-const refresh = () => button("Atualizar leitura").click();
+const refresh = async () => {
+  const response = page.waitForResponse(origin + "/api/hub/sorocaba");
+  await button("Atualizar leitura").click();
+  await response;
+  await button("Atualizar leitura").waitFor();
+};
+const automaticRetry = /robô vai tentar de novo automaticamente/;
 async function selectUnit(name) {
   await label("Selecionar unidade").click();
   await page.getByRole("option", { name, exact: true }).click();
@@ -95,18 +101,38 @@ try {
   data.report = { ...report, capturedAt: new Date(Date.now() - 121 * 60_000).toISOString() };
   await refresh();
   await page.getByText(/leitura está atrasada.*desatualizada/).waitFor();
+  assert.match(await summary.innerText(), automaticRetry);
   data.report = report;
   data.latest = "queued";
   data.requestedAt = new Date(Date.now() - 9 * 60_000).toISOString();
   await refresh();
   await page.getByText(/coleta ficou sem confirmação.*desatualizada/).waitFor();
-  data.requestedAt = stamp;
-  data.latest = "success";
-  data.enabled = false;
+  assert.match(await summary.innerText(), automaticRetry);
+  data.latest = "running";
   await refresh();
-  await page.getByText(/Coleta automática pausada.*desatualizada/).waitFor();
-  await incomplete.waitFor();
+  assert.doesNotMatch(await summary.innerText(), automaticRetry);
+  data.requestedAt = stamp;
+  for (const latest of ["timeout", "unavailable", "collection_failed"]) {
+    data.latest = latest;
+    await refresh();
+    assert.match(await summary.innerText(), automaticRetry);
+    await size(3);
+  }
+  // Even an inconsistent enabled flag must not imply automatic login after an access block.
+  for (const latest of ["success", "timeout", "disabled", "login_required", "authentication_failed", "challenge", "credentials_missing", "wrong_unit"]) {
+    data.latest = latest;
+    data.enabled = !["success", "timeout"].includes(latest);
+    await refresh();
+    await page.getByText(/Coleta automática pausada.*desatualizada/).waitFor();
+    const text = await summary.innerText();
+    assert.doesNotMatch(text, automaticRetry);
+    assert.doesNotMatch(text, /coleta é agendada/);
+    if (latest === "wrong_unit") assert.match(text, /Confira a unidade/);
+    if (latest === "challenge") assert.match(text, /Confira o acesso/);
+    await incomplete.waitFor();
+  }
   data.enabled = true;
+  data.latest = "success";
   await button("Ver sem fornecedor").click();
   // Tab visibility reloads the saved snapshot without asking the worker to run.
   data.report = { ...report, items: [first, second], openCents: 53710, paidCents: 46200, paidCount: 2,
@@ -114,6 +140,7 @@ try {
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await summary.getByText(/1 conta sem fornecedor.*412,00/).waitFor();
   assert.equal(await page.getByText(/posição pode estar desatualizada/).count(), 0);
+  assert.doesNotMatch(await summary.innerText(), automaticRetry);
   await size(1);
   assert.match(await list.innerText(), /Avaliação de equipamentos/);
   await label("Buscar nas contas").fill("avaliacao");

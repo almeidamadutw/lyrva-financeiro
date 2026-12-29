@@ -9,6 +9,7 @@ const { PGlite } = await import(base?.href ?? "@electric-sql/pglite");
 const { pgcrypto } = await import(base ? new URL("./contrib/pgcrypto.js",base).href : "@electric-sql/pglite/contrib/pgcrypto");
 const db = new PGlite({extensions:{pgcrypto}});
 const sql = await readFile(new URL("../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql",import.meta.url),"utf8");
+const recovery = await readFile(new URL("../supabase/migrations/20261229132340_sorocaba_xlsx_auto_recovery.sql",import.meta.url),"utf8");
 const query = async (q,args=[]) => (await db.query(q,args)).rows;
 const scalar = async (q,args) => Object.values((await query(q,args))[0])[0];
 const admin = (cmd="") => db.exec("reset role; "+cmd);
@@ -92,10 +93,14 @@ try {
     create table public.units (code text primary key,is_active boolean);
     insert into public.units values ('sorocaba',false),('salto_de_pirapora',true);
     create schema cron;
-    create table cron.job (id bigserial primary key, name text unique, schedule text, command text);
+    create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text,
+      username text default current_user, active boolean default true);
     create function cron.schedule(text,text,text) returns bigint language sql as $$
-      insert into cron.job(name,schedule,command) values ($1,$2,$3)
-      on conflict(name) do update set schedule=excluded.schedule,command=excluded.command returning id;
+      insert into cron.job(jobname,schedule,command) values ($1,$2,$3)
+      on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command returning jobid;
+    $$;
+    create function cron.alter_job(job_id bigint,schedule text) returns void language sql as $$
+      update cron.job set schedule=$2 where jobid=$1;
     $$;
     select cron.schedule('other','* * * * *','other()');
     create schema net;
@@ -112,9 +117,14 @@ try {
   `);
   await db.exec(sql);
   await db.exec(sql);
-  assert.deepEqual(await query("select name,schedule,command from cron.job order by id"),[
+  await db.exec("update cron.job set active=false where jobname='lyvra_sorocaba_xlsx'");
+  await db.exec(recovery);
+  await db.exec(recovery);
+  assert.equal(await scalar("select active from cron.job where jobname='lyvra_sorocaba_xlsx'"),false);
+  await db.exec("update cron.job set active=true where jobname='lyvra_sorocaba_xlsx'");
+  assert.deepEqual(await query("select jobname as name,schedule,command from cron.job order by jobid"),[
     {name:"other",schedule:"* * * * *",command:"other()"},
-    {name:"lyvra_sorocaba_xlsx",schedule:"17 * * * *",command:"select private.dispatch_sorocaba_xlsx()"},
+    {name:"lyvra_sorocaba_xlsx",schedule:"7,17,27,37,47,57 * * * *",command:"select private.dispatch_sorocaba_xlsx()"},
   ]);
   assert.equal((await status()).enabled,false);
   assert.equal(await dispatch(),null);
@@ -222,24 +232,109 @@ try {
     assert.equal(await finish(ticket,valid),false);
     await cleared("timeout");
   }
+  // Reproduce a long outage with no claim. Only the clock moves between ticks.
   await rearm();
-  await admin("set mock.refuse='yes'");
+  const expire = (minutes=10) => admin(`update private.sorocaba_xlsx_state set
+    requested_at=clock_timestamp()-interval '${minutes} minutes',
+    expires_at=clock_timestamp()-interval '1 second'`);
+  const advance = minutes => admin(`update private.sorocaba_xlsx_state set
+    next_try=next_try-interval '${minutes} minutes'`);
+  const oldTokens = [];
+  let pending = await send();
+  for (const [i,delay] of [10,20,40,60,60].entries()) {
+    oldTokens.push(pending);
+    await expire();
+    if (delay>10) {
+      assert.equal(await dispatch(),null);
+      const s = await cleared("timeout");
+      assert.equal(s.next_try.getTime(),Math.floor(s.requested_at.getTime()/60000)*60000+delay*60000);
+      assert.equal(await dispatch(),null);
+      await advance(delay-10);
+    }
+    pending = await send();
+    const s = await status();
+    assert.equal(s.startup_failures,Math.min(i+1,4));
+    assert.equal(s.history[0].phase,"queued");
+    assert.equal(s.history[0].retry_minutes,delay);
+    assert.equal(s.enabled,true);
+    assert.equal(s.failures,0);
+    assert.deepEqual(s.last_success,success.last_success);
+    assert.deepEqual(await report(),[snapshot]);
+    assert.equal(await claim(oldTokens[i]),null);
+  }
+  const recovered = await claim(pending);
+  assert.equal(await finish(recovered.ticket,valid),true);
+  assert.equal(await finish(recovered.ticket,valid),false);
+  const renewed = await cleared("success");
+  assert.equal(renewed.startup_failures,0);
+  assert.equal(renewed.failures,0);
+  assert.equal(renewed.next_try-renewed.requested_at,55*60000);
+  await advance(50);
   assert.equal(await dispatch(),null);
-  assert.equal((await cleared("unavailable")).failures,1);
-  await admin("set mock.refuse='no'");
+  await advance(10);
+  const afterRecovery = await start();
+  assert.equal(await finish(afterRecovery.ticket,valid),true);
+  const saved = await report();
+
+  // A retry is not an authorization. A revoked unit, a manual pause and
+  // an access challenge still block further work, even during recovery.
   await due();
-  const {ticket:expired} = await start();
-  await admin("update private.sorocaba_xlsx_state set expires_at=clock_timestamp()-interval '1 second'");
+  const revoked = await send();
+  await admin("update public.units set is_active=false where code='sorocaba'");
+  assert.equal(await claim(revoked),null);
+  assert.equal((await cleared("wrong_unit")).enabled,false);
+  await admin("update public.units set is_active=true where code='sorocaba'");
+  await advance(100);
   assert.equal(await dispatch(),null);
-  assert.equal((await cleared("timeout")).failures,2);
-  await due();
-  const expiredToken = await send();
-  await admin("update private.sorocaba_xlsx_state set expires_at=clock_timestamp()-interval '1 second',next_try=null");
+  await rearm();
+  const halted = await send();
+  await expire();
+  await admin("update private.sorocaba_xlsx_state set enabled=false");
   assert.equal(await dispatch(),null);
-  assert.equal((await cleared("timeout")).enabled,false);
-  assert.equal(await claim(expiredToken),null);
-  assert.equal(await finish(expired,valid),false);
-  assert.deepEqual(await report(),[snapshot]);
+  assert.equal((await status()).enabled,false);
+  assert.equal(await claim(halted),null);
+
+  // A failed enqueue must back off as well. A previously recorded error
+  // after claim remains in the counter and blocks the third real failure.
+  await rearm();
+  for (let n=1; n<=3; n++) {
+    await due();
+    const {ticket:expired} = await start();
+    await expire();
+    assert.equal(await dispatch(),null);
+    const s = await cleared("timeout");
+    assert.equal(s.history[0].phase,"running");
+    assert.equal(s.history[0].retry_minutes,undefined);
+    assert.equal(s.failures,n);
+    assert.equal(s.enabled,n<3);
+    assert.equal(await finish(expired,valid),false);
+    if(n===2) {
+      await admin("set mock.refuse='yes'");
+      await due();
+      for (const minutes of [10,20,40,60]) {
+        assert.equal(await dispatch(),null);
+        const retry = await cleared("unavailable");
+        assert.equal(retry.history[0].retry_minutes,minutes);
+        assert.equal(retry.failures,2);
+        assert.equal(retry.enabled,true);
+        assert.equal(await dispatch(),null);
+        assert.deepEqual((await status()).history,retry.history);
+        await advance(minutes);
+      }
+      await admin("set mock.refuse='no'");
+    }
+  }
+  await advance(100);
+  assert.equal(await dispatch(),null);
+  assert.deepEqual(await report(),saved);
+  await rearm();
+  await send();
+  await expire();
+  const blocked = await start();
+  assert.equal(await finish(blocked.ticket,{error:"challenge"}),true);
+  await advance(100);
+  assert.equal(await dispatch(),null);
+  assert.equal((await status()).enabled,false);
 
   await rearm();
   const {ticket} = await start();
@@ -249,6 +344,7 @@ try {
   assert.deepEqual((await report())[0].items,updated.items);
   assert.equal((await cleared("success")).history.length,10);
   await db.exec(sql);
+  await db.exec(recovery);
   assert.equal((await status()).enabled,true);
   assert.deepEqual((await report())[0].items,updated.items);
   // The explicit transport probe cannot trigger a login or persist a capture.

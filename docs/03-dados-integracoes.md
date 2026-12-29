@@ -269,6 +269,8 @@ Cada linha de **Todos** precisa constar em **Pago** ou **Contas a Pagar**, com a
 
 A [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) cria `private.sorocaba_xlsx_state` com as dez últimas tentativas em `history` e `private.sorocaba_xlsx_reports` com a última posição válida por mês. Para cada conta aberta, a posição guarda apenas descrição, fornecedor, categoria, vencimento, centavos e tipo. Também registra horário, totais, quantidade de pagas e número de abertas sem fornecedor. Arquivos, CPF/CNPJ e observações ficam fora da posição.
 
+A [migração de recuperação](../supabase/migrations/20261229132340_sorocaba_xlsx_auto_recovery.sql) separa `startup_failures` (de 0 a 4) das falhas após autorização (`failures`, de 0 a 3). A espera aumenta apenas se a tentativa habilitada ficou em `queued` sem ticket e terminou em `timeout` ou `unavailable`. Isso inclui falha ao enfileirar. O histórico privado registra `phase` e, quando aplicável, `retry_minutes`. O cálculo usa o minuto da solicitação. O diagnóstico não altera contadores e uma coleta válida zera ambos. A consulta do beta continua sem expor o histórico ou os contadores internos.
+
 ### Compras do STERYA
 
 O servidor consulta `lyvra_purchases` no STERYA com o identificador de empresa do Clinicorp e uma autorização dedicada por unidade. Cada pedido traz identificador, código, data, referência opcional e situação `comprado` ou `recebido`. A integração lê páginas de até 200 itens em ordem de identificador, com limite de 50 páginas por unidade. Cada ciclo recomeça na primeira página. Uma resposta incompleta preserva a leitura anterior com indicação de falha.

@@ -183,7 +183,7 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 3. Busque pela descrição, categoria ou fornecedor e filtre por fornecedor e vencimento. Confira a quantidade e o subtotal da seleção.
 4. No alerta [Cadastro incompleto](contas-a-pagar.md#cadastro-incompleto), use **Ver sem fornecedor**. A tela limpa a busca e os filtros anteriores e leva à lista das contas sem vínculo. Confira o campo **Fornecedor** em cada lançamento no Clinicorp. Use **Ver todas** ou **Limpar filtros** para voltar à lista completa.
 5. **Atualizar leitura** relê a captura salva. A tela faz isso também a cada cinco minutos e ao voltar à aba. A [coleta do servidor](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) segue seu próprio horário.
-6. Após um pagamento, confirme que a leitura é posterior à baixa. Procure o lançamento por descrição, vencimento e valor na lista sem filtros. Confira o pagamento no Clinicorp e a variação das pagas, considerando inclusões e outras mudanças. Se a coleta estiver pausada ou atrasada, aguarde uma captura válida. Não repita o pagamento.
+6. Após um pagamento, confirme que a leitura é posterior à baixa. Procure o lançamento por descrição, vencimento e valor na lista sem filtros. Confira o pagamento no Clinicorp e a variação das pagas, considerando inclusões e outras mudanças. Se a tela indicar [nova tentativa automática](contas-a-pagar.md#retomada-automática), aguarde uma captura válida. Se indicar pausa, verifique o motivo com o suporte. Não repita o pagamento.
 
 ### Testar com dados fictícios
 
