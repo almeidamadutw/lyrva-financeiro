@@ -17,7 +17,7 @@ import {
 import type { OpenBill } from "@/lib/payables-import";
 import type { FinanceReport } from "@/lib/finance-report-pdf";
 
-const SorocabaSource = dynamic(() => import("@/components/sorocaba-position").then(m => m.SorocabaSource));
+const PayablesSource = dynamic(() => import("@/components/sorocaba-position").then(m => m.PayablesSource));
 const AutomationShortcut = dynamic(() => import("@/components/payables-automation").then(m => m.AutomationShortcut));
 const card="surface-card min-w-0 rounded-[20px] p-4 @xl:p-5";
 const title="font-display text-xl font-semibold tracking-tight text-[#14382d]";
@@ -65,18 +65,20 @@ function TypeFilter({value,onChange}:{value:Kind;onChange:(v:Kind)=>void}){
 export function AccountsPayable({unit,beta,initialOpen,onAutomation}:{
   unit:string;beta:boolean;initialOpen?:boolean;onAutomation?:()=>void;
 }){
-  const pilot=beta&&(unit==="sorocaba"||unit==="todas");
+  const pilot=beta&&(unit==="sorocaba"||unit==="salto"||unit==="todas");
   const [tab,select]=useState<Tab>(initialOpen||pilot?"open":"forecast");
   const [month,setMonth]=useState(availablePeriods()[0]);
   const [attempt,reload]=useState(0);
   const period=tab==="paid"?month:availablePeriods()[0];
   const sources=pilot&&tab==="open";
+  const code = unit === "salto" ? "salto_de_pirapora" : "sorocaba";
+  const panelUnit = sources && unit === "todas" ? "sorocaba" : unit;
   const refresh=<Button variant="outline" className="rounded-xl" onClick={()=>reload(n=>n+1)}><RefreshCw/>Atualizar</Button>;
   const panel=<>
     {beta&&<Notice>Simulação com dados fictícios. As alterações ficam só nesta sessão. Use arquivos de teste.</Notice>}
     {sources&&<div className="flex justify-end">{refresh}</div>}
-    {beta&&tab==="open"&&onAutomation&&<AutomationShortcut open={onAutomation}/>}
-    <Panel key={[unit,beta,period,attempt].join("/")} unit={unit} beta={beta} month={period} tab={tab}/>
+    {sources&&onAutomation&&<AutomationShortcut code={code} open={onAutomation}/>}
+    <Panel key={[panelUnit,beta,period,attempt].join("/")} unit={panelUnit} beta={beta} month={period} tab={tab}/>
   </>;
   return <div className="@container min-w-0 space-y-4 text-[#19392f]">
     <div className={line}>
@@ -88,7 +90,7 @@ export function AccountsPayable({unit,beta,initialOpen,onAutomation}:{
         {availablePeriods().map(p=><option value={p} key={p}>{periodName(p)}</option>)}</select>}
       {!sources&&refresh}
     </div>
-    {sources?<SorocabaSource initialSimulation={initialOpen}>{panel}</SorocabaSource>:panel}
+    {sources?<PayablesSource key={unit} code={code} allUnits={unit==="todas"} initialSimulation={initialOpen}>{panel}</PayablesSource>:panel}
   </div>;
 }
 
@@ -112,14 +114,14 @@ function Panel({unit,month,tab,beta}:{unit:string;month:string;tab:Tab;beta:bool
       request(month,code).then(d=>{if(current===version)setData(d);}).catch(()=>{if(current===version)fail(true);});
     };
     load();
-    const robot=beta&&code!=="salto_de_pirapora"?getPayablesRobot():undefined;
+    const robot=beta&&tab==="open"&&(code==="sorocaba"||code==="salto_de_pirapora")?getPayablesRobot(code):undefined;
     let seen=robot?.getSnapshot().successes;
     const unsubscribe=robot?.subscribe(()=>{
       const successes=robot.getSnapshot().successes;
       if(seen!==successes){seen=successes;load();}
     });
     return ()=>{version++;unsubscribe?.();};
-  },[month,code,beta]);
+  },[month,code,beta,tab]);
   async function save(target:Code,change:PayChange){
     if(busy||!data?.units.some(u=>u.code===target))return false;
     setBusy(true);
@@ -296,7 +298,7 @@ function Outstanding({data,beta,busy,save}:Context&Editor){
   return <div className={stack}>
     <section className={card+" "+stack}>
       <div className={line}><div><h2 className={title}>Títulos por fornecedor</h2>
-        <p className={small}>{beta?"Posição de teste por unidade. A simulação atualiza apenas Sorocaba.":"A consulta automática do Clinicorp traz previsões agregadas. O detalhe abaixo depende da última lista importada."}</p></div>
+        <p className={small}>{beta?"A simulação atualiza apenas a lista fictícia de "+unitNames(data)+".":"A consulta automática do Clinicorp traz previsões agregadas. O detalhe abaixo depende da última lista importada."}</p></div>
         <Downloads report={report} beta={beta}/></div>
       <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
         {data.units.map(u=><article className="min-w-0 rounded-xl bg-[#f4f7f5] p-3" key={u.code}>

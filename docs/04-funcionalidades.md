@@ -152,7 +152,7 @@ Em **Métricas**, escolha LYVRA para consultar a [atividade financeira por área
 
 ## Modo beta
 
-No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica o modo beta. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos são fictícios. A opção [Clinicorp real](#automações-no-beta) de Sorocaba exibe dados reais somente para leitura. Em **Notas fiscais**, a aba [NFS-e real · Sorocaba](nfse-sorocaba.md) consulta os documentos da unidade depois de conectar o certificado. A simulação continua sendo a opção inicial. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.
+No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica o modo beta. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos são fictícios. A opção [Clinicorp real](#automações-no-beta) exibe dados reais somente para leitura na unidade habilitada. Em Salto, indica a preparação da coleta. Em **Notas fiscais**, a aba [NFS-e real · Sorocaba](nfse-sorocaba.md) consulta os documentos da unidade depois de conectar o certificado. A simulação continua sendo a opção inicial. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.
 
 ## Fechamento mensal
 
@@ -249,9 +249,9 @@ Uma conta pode aparecer no arquivo de títulos e na previsão do Clinicorp. As d
 
 ### Automações no beta
 
-Em **Automações** ou **Contas a pagar → Em aberto**, o suporte autorizado encontra duas opções com **Sorocaba** ou **Todas** selecionada.
+Em **Automações** ou **Contas a pagar → Em aberto**, o suporte autorizado encontra duas opções.
 
-- **Clinicorp real** abre por padrão e mostra apenas Sorocaba. Traz a última captura válida do mês, o estado da coleta e as quantidades e valores das contas abertas, pagas e do relatório completo. A lista detalha as abertas por descrição, vencimento, categoria, fornecedor e valor. Quando há contas abertas sem fornecedor, o alerta [Cadastro incompleto](contas-a-pagar.md#cadastro-incompleto) mostra a quantidade e o subtotal. Use **Ver sem fornecedor** para [conferir os campos vazios](05-fluxos.md#testar-a-automação-de-sorocaba).
+- **Clinicorp real** abre por padrão. **Todas** mantém a consulta de Sorocaba. Ao selecionar **Salto de Pirapora**, a tela mostra [Em preparação](contas-a-pagar.md#automação-de-salto-no-beta) enquanto a coleta está desativada e não há leitura. Traz a última captura válida do mês, o estado da coleta e as quantidades e valores das contas abertas, pagas e do relatório completo. A lista detalha as abertas por descrição, vencimento, categoria, fornecedor e valor. Quando há contas abertas sem fornecedor, o alerta [Cadastro incompleto](contas-a-pagar.md#cadastro-incompleto) mostra a quantidade e o subtotal. Use **Ver sem fornecedor** para [conferir os campos vazios](05-fluxos.md#testar-a-automação-de-sorocaba).
 - **Simulação** usa exemplos fictícios. Em **Automações**, teste leituras imediatas ou recorrentes, cenários de erro e as dez últimas tentativas. Em **Em aberto**, teste a importação de uma posição.
 
 A [coleta do servidor](contas-a-pagar.md#conferência-privada-de-sorocaba) continua com o LYVRA fechado. O aviso informa quando o robô tentará novamente sozinho. Em caso de pausa, confira o motivo indicado antes de [retomar a coleta](contas-a-pagar.md#retomada-automática). A posição real fica separada da simulação, da importação da equipe e da DRE.

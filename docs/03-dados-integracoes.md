@@ -250,7 +250,7 @@ O [serviço de contas](../supabase/functions/clinicorp-payables/index.ts) consul
 
 O [alerta](contas-a-pagar.md#cadastro-incompleto) soma os centavos das linhas abertas com `supplier` nulo na mesma posição validada, antes de aplicar os filtros. O valor não vira outro lançamento. Cada captura aceita substitui a posição do mês. A lista guarda os detalhes das abertas e os totais das pagas, sem histórico individual de baixas. Uma diferença entre duas contagens de abertas pode incluir lançamentos novos.
 
-Em **Simulação**, o [leitor de dados fictícios](../lib/payables-robot-source.ts) exige unidade Sorocaba, ID do título ou da parcela, fornecedor, vencimento, saldo em aberto e situação. O período cobre todo o mês corrente em São Paulo, pelo vencimento. Cada ID deve ser único. O saldo de uma conta aberta é positivo e a [conciliação](../lib/payables-reconciliation.ts) trabalha em centavos.
+Em **Simulação**, o [leitor de dados fictícios](../lib/payables-robot-source.ts) exige a unidade selecionada em todas as linhas, inclusive nas baixas, ID do título ou da parcela, fornecedor, vencimento, saldo em aberto e situação. O período cobre todo o mês corrente em São Paulo, pelo vencimento. Cada ID deve ser único. O saldo de uma conta aberta é positivo e a [conciliação](../lib/payables-reconciliation.ts) trabalha em centavos.
 
 Para retirar um título da posição simulada, o relatório precisa indicar pagamento ou cancelamento, com saldo zero, mesmo fornecedor e mesmo vencimento. Situações ambíguas, como “baixado”, “recusado” ou “excluído”, e relatórios sem nenhum título em aberto exigem conferência. Se faltar um título conhecido do mês, o [processamento](../lib/payables-robot.ts) rejeita o lote inteiro. Títulos de outros meses permanecem intactos. Consulte os [limites do piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta).
 
@@ -270,6 +270,12 @@ Cada linha de **Todos** precisa constar em **Pago** ou **Contas a Pagar**, com a
 A [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) cria `private.sorocaba_xlsx_state` com as dez últimas tentativas em `history` e `private.sorocaba_xlsx_reports` com a última posição válida por mês. Para cada conta aberta, a posição guarda apenas descrição, fornecedor, categoria, vencimento, centavos e tipo. Também registra horário, totais, quantidade de pagas e número de abertas sem fornecedor. Arquivos, CPF/CNPJ e observações ficam fora da posição.
 
 A [migração de recuperação](../supabase/migrations/20261229132340_sorocaba_xlsx_auto_recovery.sql) separa `startup_failures` (de 0 a 4) das falhas após autorização (`failures`, de 0 a 3). A espera aumenta apenas se a tentativa habilitada ficou em `queued` sem ticket e terminou em `timeout` ou `unavailable`. Isso inclui falha ao enfileirar. O histórico privado registra `phase` e, quando aplicável, `retry_minutes`. O cálculo usa o minuto da solicitação. O diagnóstico não altera contadores e uma coleta válida zera ambos. A consulta do beta continua sem expor o histórico ou os contadores internos.
+
+### Posição de Salto de Pirapora
+
+As [tabelas privadas de Salto](../supabase/migrations/20261229135238_salto_payables_beta.sql) são `private.salto_xlsx_state` e `private.salto_xlsx_reports`. O código de dados é `salto_de_pirapora`. A seleção `salto` da tela usa [uma rota fixa](../app/api/hub/salto/route.ts). As duas rotas validam separadamente a unidade, o mês de São Paulo, os totais, os vencimentos e a quantidade sem fornecedor. Uma resposta de outra unidade é descartada. O acesso inicial devolve `report: null` até a primeira captura validada.
+
+O [coletor](../lib/clinicorp-payables-browser.mjs) compara o título da unidade com a configuração exclusiva de Salto antes de ler e durante a exportação. Aplica as mesmas conferências de [três planilhas](#planilhas-de-sorocaba-no-servidor) usadas em Sorocaba. A compatibilidade com as exportações reais de Salto depende de homologação.
 
 ### Compras do STERYA
 

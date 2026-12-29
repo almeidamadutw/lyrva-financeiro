@@ -67,7 +67,11 @@ function exampleCases(today: string, stamp: string): CollectionPortfolioRow[] {
 // and no production key. Unknown operations fail instead of simulating success.
 export function createBetaWorkspace() {
   const payables = createPayablesBeta();
-  return { betaFetch: createBetaFetch(payables), robot: createPayablesRobotBeta(payables) };
+  return {
+    betaFetch: createBetaFetch(payables),
+    robot: createPayablesRobotBeta(payables),
+    saltoRobot: createPayablesRobotBeta(payables, "salto_de_pirapora"),
+  };
 }
 
 export function createBetaFetch(payables = createPayablesBeta()): typeof fetch {

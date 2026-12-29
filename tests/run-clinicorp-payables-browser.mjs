@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import * as XLSX from "xlsx";
 import { collectSorocabaReport,collectSorocabaWorkbooks,previewSorocabaReport } from "../lib/clinicorp-payables-browser.mjs";
 import { readSorocabaExport } from "../lib/payables-robot.ts";
-import { runSorocabaBatch, validateSorocabaDownloads } from "../lib/sorocaba-worker.mjs";
+import { runSaltoBatch, runSorocabaBatch, validateSorocabaDownloads } from "../lib/sorocaba-worker.mjs";
 
 const qa = createRequire(process.env.LYVRA_BROWSER_QA
   ? resolve(process.env.LYVRA_BROWSER_QA, "package.json") : import.meta.url);
@@ -219,7 +219,8 @@ try {
   // New ephemeral context. All pages and the session are synthetic. A form
   // error or challenge may not be retried with the same credentials.
   const signIn="https://sistema.clinicorp.com/auth/login?from=%2Freports%2Ffinancial%2Faccounts-payable";
-  const checkSession=async ({blocked=false,stale=false}={})=>{
+  const syntheticSaltoTitle="CLINICORP - TESTE DE UNIDADE B";
+  const checkSession=async ({blocked=false,stale=false,salto=false,switched=""}={})=>{
     const visits=[],steps=[];
     // Only the initial visit and the sign-in may load a document. The rest
     // of the session switches views and remounts the form via the app menu.
@@ -234,6 +235,12 @@ try {
         </nav>
       </section>
       <script>
+        const switched=${JSON.stringify(switched)};
+        const sorocabaTitle=document.title;
+        if (${salto} && switched!=="login") document.title=${JSON.stringify(syntheticSaltoTitle)};
+        document.getElementById("xlsx").addEventListener("click",()=>{
+          if(switched==="download" && selected==="Pago") document.title=sorocabaTitle;
+        });
         const toggle=document.getElementById("toggle");
         const reportsLink=document.getElementById("reports");
         const catalog=document.getElementById("catalog");
@@ -242,6 +249,7 @@ try {
         toggle.onclick=()=>{ reportsLink.hidden=false; };
         reportsLink.onclick=()=>{
           history.pushState({}, "", "/reports");
+          if(switched==="menu") document.title=sorocabaTitle;
           reportsLink.hidden=true;
           form.hidden=true;
           setTimeout(()=>{ catalog.hidden=false; },80);
@@ -285,12 +293,23 @@ try {
         `<button onclick="location.href='${url}'">Entrar</button>`});
       return route.fulfill({contentType:"text/html",body:app});
     });
-    const result=await runSorocabaBatch({user:"teste",password:"exemplo"},today,launch);
+    const result=salto
+      ? await runSaltoBatch({user:"teste-b",password:"exemplo-b",title:syntheticSaltoTitle},today,launch)
+      : await runSorocabaBatch({user:"teste",password:"exemplo"},today,launch);
     assert.deepEqual(visits,Array.from({length:blocked?1:2},()=>["GET",url]));
     const menuSteps=["Menu","Relatórios","Financeiro","Contas a Pagar"];
     if (blocked) {
       assert.deepEqual(steps,[]);
       assert.deepEqual(result,{error:"challenge"});
+    } else if (switched) {
+      const first=["Listar","total Contas a Pagar","Exportar para XLSX"];
+      const traces={
+        login:[],
+        menu:[...first,"Menu","Relatórios"],
+        download:[...first,...menuSteps,"Contas a Pagar","Pago","Listar","total Pago","Exportar para XLSX"],
+      };
+      assert.deepEqual(result,{error:"wrong_unit"});
+      assert.deepEqual(steps,traces[switched]);
     } else if (stale) {
       assert.deepEqual(steps,["Listar","total Contas a Pagar","Exportar para XLSX",...menuSteps]);
       assert.deepEqual(result,{error:"collection_failed"});
@@ -302,8 +321,12 @@ try {
   await checkSession({blocked:true});
   await checkSession({stale:true});
   await checkSession();
-  console.log("Sessão simulada · desafio e resultado anterior bloqueados, três leituras com dois retornos pelo menu.");
-  console.log("Chromium offline ·",blocked.length+1,"bloqueios, lote de 3 relatórios e 2 coletas individuais.");
+  await checkSession({salto:true,blocked:true});
+  await checkSession({salto:true,stale:true});
+  for (const switched of ["login","menu","download"]) await checkSession({salto:true,switched});
+  await checkSession({salto:true});
+  console.log("Duas unidades simuladas · desafio, resultado anterior e troca de unidade no login, menu e download bloqueados.");
+  console.log("Chromium offline · três relatórios validados por unidade e duas coletas individuais de Sorocaba.");
 } finally {
   await browser.close();
 }

@@ -61,7 +61,11 @@ function seed(unit: Unit, today: string, stamp: string) {
 }
 
 // The simulated external report is independent of saved positions and manual imports.
-export const sorocabaSample = (today: string) => seed(units[0], today, today+"T03:00:00Z").initial;
+export function pilotSample(today: string, code: Unit["code"]) {
+  const unit = units.find(u => u.code === code);
+  if (!unit) throw Error("Unidade inválida.");
+  return seed(unit, today, today+"T03:00:00Z").initial;
+}
 
 type State = ReturnType<typeof seed>;
 
@@ -92,8 +96,9 @@ function report(unit: Unit, state: State, month: string, today: string, stamp: s
 // when the operator changes the displayed month.
 export function createPayablesBeta() {
   const saved = new Map<string, State>();
-  return ({ p_month: month, p_unit_code: code, p_change: input }: Args, today: string, source?: "robot"): Response => {
-    if (source === "robot" && code !== "sorocaba") return error("Unidade fora do piloto.", "42501");
+  return ({ p_month: month, p_unit_code: code, p_change: input }: Args, today: string, source?: "robot" | "salto-robot"): Response => {
+    if (source !== undefined && !((source === "robot" && code === "sorocaba") ||
+        (source === "salto-robot" && code === "salto_de_pirapora"))) return error("Unidade fora do piloto.", "42501");
     const scope = units.filter(u => code == null || u.code === code);
     if (!scope.length) return error("Sem acesso à unidade.", "42501");
     if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(month)
@@ -109,12 +114,13 @@ export function createPayablesBeta() {
       const parsed = change.safeParse(input);
       if (!parsed.success) return error("Confira a operação e os dados informados.");
       const update = parsed.data;
+      if (source && update.action !== "position") return error("Operação indisponível.", "42501");
       const state = stateFor(scope[0]);
       if (update.action === "position") {
         if (update.revision !== state.position.revision) return error("Posição alterada.", "40001");
         if (state.importedOn !== today || JSON.stringify(state.position.items) !== JSON.stringify(update.items)) {
           const revision = update.revision + 1;
-          const author = source === "robot" ? "Automação · Beta" : actor;
+          const author = source ? "Automação · Beta" : actor;
           state.position = { revision, actor: author, at: stamp, items: update.items };
           state.importedOn = today;
           state.imports.unshift({ revision, actor: author, at: stamp, count: update.items.length });

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/database.types";
+import type { Code } from "@/lib/payables";
 import { projectUrl, publishableKey } from "@/lib/supabase/config";
 
 type HubBrowserSession = { accessToken: string; subject: string; validUntil: number; isSupport: boolean };
@@ -13,9 +14,11 @@ let betaRequested = false;
 let betaClient: SupabaseClient<Database> | undefined;
 let betaWorkspace: ReturnType<typeof import("./support-beta").createBetaWorkspace> | undefined;
 
-export function getPayablesRobot() {
+export function getPayablesRobot(code: Code = "sorocaba") {
   if (!hubManaged || !betaRequested || !betaClient || !betaWorkspace) throw new Error("Beta do suporte necessário.");
-  return betaWorkspace.robot;
+  if (code === "salto_de_pirapora") return betaWorkspace.saltoRobot;
+  if (code === "sorocaba") return betaWorkspace.robot;
+  throw new Error("Unidade inválida.");
 }
 
 export const betaSubject = "00000000-0000-4000-8000-000000000001";

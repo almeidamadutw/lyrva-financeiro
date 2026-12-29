@@ -16,22 +16,27 @@ const report = z.object({
 }).strict();
 
 // This is a read-only monthly snapshot, never an input to accounts_payable.
-export const sorocabaPosition = z.object({
-  unit: z.literal("sorocaba"), today: date, period: date, enabled: z.boolean(),
-  latest: z.enum(["disabled", "probe_queued", "probe_running", "ready", "queued", "running", "success",
-    "credentials_missing", "login_required", "wrong_unit", "authentication_failed", "challenge",
-    "invalid_report", "collection_failed", "wrong_total", "timeout", "unavailable"]),
-  requestedAt: instant.nullable(), completedAt: instant.nullable(),
-  lastSuccess: instant.nullable(), nextTry: instant.nullable(), report: report.nullable(),
-}).strict().refine(({ today, period, report: r }) => {
-  const month = today.slice(0, 7);
-  if (period !== month + "-01") return false;
-  return !r || (r.period === period && r.items.length + r.paidCount <= 1000 &&
-    r.items.every(i => i.due.slice(0, 7) === month) &&
-    r.items.reduce((sum, i) => sum + i.cents, 0) === r.openCents &&
-    r.items.filter(i => i.supplier === null).length === r.missingSuppliers &&
-    r.paidCents <= r.paidCount * 99999999999 && r.totalCents === r.openCents + r.paidCents);
-});
+function monthlyPosition<U extends "sorocaba" | "salto_de_pirapora">(unit: U) {
+  return z.object({
+    unit: z.literal(unit), today: date, period: date, enabled: z.boolean(),
+    latest: z.enum(["disabled", "probe_queued", "probe_running", "ready", "queued", "running", "success",
+      "credentials_missing", "login_required", "wrong_unit", "authentication_failed", "challenge",
+      "invalid_report", "collection_failed", "wrong_total", "timeout", "unavailable"]),
+    requestedAt: instant.nullable(), completedAt: instant.nullable(),
+    lastSuccess: instant.nullable(), nextTry: instant.nullable(), report: report.nullable(),
+  }).strict().refine(({ today, period, report: r }) => {
+    const month = today.slice(0, 7);
+    if (period !== month + "-01") return false;
+    return !r || (r.period === period && r.items.length + r.paidCount <= 1000 &&
+      r.items.every(i => i.due.slice(0, 7) === month) &&
+      r.items.reduce((sum, i) => sum + i.cents, 0) === r.openCents &&
+      r.items.filter(i => i.supplier === null).length === r.missingSuppliers &&
+      r.paidCents <= r.paidCount * 99999999999 && r.totalCents === r.openCents + r.paidCents);
+  });
+}
 
+export const sorocabaPosition = monthlyPosition("sorocaba");
+export const saltoPosition = monthlyPosition("salto_de_pirapora");
+export type SaltoPosition = z.infer<typeof saltoPosition>;
 export type SorocabaPosition = z.infer<typeof sorocabaPosition>;
 export type SorocabaReport = NonNullable<SorocabaPosition["report"]>;

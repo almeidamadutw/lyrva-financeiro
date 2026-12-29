@@ -616,12 +616,12 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     };
   }, [currentUser, view, loadFinancialData]);
 
-  const outsidePilot = selectedUnit === "salto";
+  const unit = currentUser && currentUser.units.length === 1 ? currentUser.units[0].value : selectedUnit;
   useEffect(() => {
-    if (!currentUser?.beta || outsidePilot) return;
-    const robot = getPayablesRobot();
+    if (!currentUser?.beta || !["todas", "sorocaba", "salto"].includes(unit)) return;
+    const robot = getPayablesRobot(unit === "salto" ? "salto_de_pirapora" : "sorocaba");
     return () => robot.stop();
-  }, [currentUser?.beta, outsidePilot]);
+  }, [currentUser?.beta, unit]);
 
   const currentUserId = currentUser?.id;
   const openFinancialJourney = useCallback(() => {
@@ -691,8 +691,10 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
     </main>
   );
 
-  const unit = currentUser.units.length === 1 ? currentUser.units[0].value : selectedUnit;
-  const unitFilter = <UnitSelect units={currentUser.units} value={unit} onChange={setSelectedUnit} />;
+  const unitFilter = <UnitSelect units={currentUser.units} value={unit} onChange={next => {
+    setOpenPosition(false);
+    setSelectedUnit(next);
+  }} />;
   const allowedViews = allowedViewsFor(currentUser);
   const professionalPayUnits = professionalPayAccess?.userId === currentUser.id ? professionalPayAccess.units : [];
   if (professionalPayUnits.length) allowedViews.add("professionalPay");
@@ -773,7 +775,7 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
         {currentUser.beta && (
           <aside className="sticky top-18 z-10 flex flex-wrap items-center gap-3 bg-[#14372e] px-4 py-2 text-sm text-white md:px-7">
             <strong>Modo beta</strong>
-            <span className="mr-auto text-xs">Dados reais de Sorocaba em “Clinicorp real” e “NFS-e real”. Os demais testes usam dados fictícios.</span>
+            <span className="mr-auto text-xs">“Clinicorp real” consulta a unidade indicada na tela. “NFS-e real” consulta apenas Sorocaba. Os demais testes usam dados fictícios.</span>
             {inOverview && <button type="button" className="underline underline-offset-4" onClick={() => setPreviewDirection(!previewDirection)}>
               {previewDirection ? "Ver Financeiro" : "Ver Direção"}
             </button>}
@@ -821,11 +823,10 @@ export function LyvraApp({ hubManaged = false }: { hubManaged?: boolean }) {
               selectedUnit={unit} selectUnit={setSelectedUnit} beta={Boolean(currentUser.beta)} reviewMonth={reviewMonth}
               openDre={allowedViews.has("dre") ? month => { setDreMonth(month); setView("dre"); } : undefined} />}
             {view === "automations" && currentUser.beta && allowedViews.has("automations") && <PayablesAutomation key={unit} unit={unit} initialSimulation={openPosition}
-              selectSorocaba={() => setSelectedUnit("sorocaba")}
-              openBills={() => { setOpenPosition(true); setSelectedUnit("sorocaba"); setView("payables"); }}/>}
+              openBills={() => { setOpenPosition(true); setView("payables"); }}/>}
             {view === "payables" && allowedViews.has("payables") && <AccountsPayable key={currentUser.id + unit} unit={unit}
               beta={Boolean(currentUser.beta)} initialOpen={openPosition}
-              onAutomation={currentUser.beta && unit !== "salto" ? () => { setOpenPosition(true); setView("automations"); } : undefined}/>}
+              onAutomation={currentUser.beta ? () => { setOpenPosition(true); setView("automations"); } : undefined}/>}
             {view === "annual" && allowedViews.has("annual") && <AnnualFinance key={currentUser.id} unit={unit}
               beta={Boolean(currentUser.beta)} openDre={month=>{setDreMonth(month);setView("dre");}}/>}
             {view === "dre" && allowedViews.has("dre") && <MonthlyDre key={currentUser.id} beta={Boolean(currentUser.beta)}

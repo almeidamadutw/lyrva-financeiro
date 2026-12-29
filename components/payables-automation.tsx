@@ -4,9 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import { AlertCircle, ArrowRight, Bot, CheckCircle2, Clock3, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPayablesRobot } from "@/lib/supabase/client";
-import type { Scenario } from "@/lib/supabase/payables-robot-beta";
-import { SorocabaSource } from "@/components/sorocaba-position";
-import { spDay } from "@/lib/payables";
+import { pilotSupplier, type Scenario } from "@/lib/supabase/payables-robot-beta";
+import { PayablesSource } from "@/components/sorocaba-position";
+import { spDay, type Code } from "@/lib/payables";
 
 const card = "surface-card grid min-w-0 gap-4 rounded-[20px] p-4 @xl:p-5";
 const row = "flex flex-wrap items-center justify-between gap-3";
@@ -20,26 +20,28 @@ const time = (at: number) => new Intl.DateTimeFormat("pt-BR", {
   timeZone:"America/Sao_Paulo", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit",
 }).format(at);
 
-function useRobot() {
-  const robot = getPayablesRobot();
+const names = { sorocaba: "Sorocaba", salto_de_pirapora: "Salto de Pirapora" };
+
+function useRobot(code: Code) {
+  const robot = getPayablesRobot(code);
   const state = useSyncExternalStore(robot.subscribe, robot.getSnapshot, robot.getSnapshot);
   return { robot, state, last:state.history[0] };
 }
 
-function RunButton({ scenario = "sequence" }: { scenario?: Scenario }) {
-  const { robot, state } = useRobot();
+function RunButton({ code, scenario = "sequence" }: { code: Code; scenario?: Scenario }) {
+  const { robot, state } = useRobot(code);
   return <Button className="rounded-xl" disabled={state.running} onClick={() => void robot.run(scenario)}>
     <RefreshCw className={state.running ? "animate-spin" : ""}/>
     {state.running ? "Conferindo…" : scenario === "sequence" ? "Sincronizar agora" : "Simular falha"}
   </Button>;
 }
 
-export function AutomationShortcut({ open }: { open: () => void }) {
-  const { state, last } = useRobot();
+export function AutomationShortcut({ code, open }: { code: Code; open: () => void }) {
+  const { state, last } = useRobot(code);
   return <section className={card}>
     <div className={row}>
       <div className="min-w-0">
-        <h3 className="flex items-center gap-2 font-semibold"><Bot className="size-5"/>Automação de Sorocaba</h3>
+        <h3 className="flex items-center gap-2 font-semibold"><Bot className="size-5"/>Automação de {names[code]}</h3>
         <p role="status" className={small}>{state.running ? "Conferindo títulos…" :
           last ? last.message : "Teste o ciclo de uma conta fictícia sem importar uma planilha."}</p>
         {last && !last.counts && <p className="text-sm text-amber-800">Posição preservada. Agendamento pausado.</p>}
@@ -47,26 +49,25 @@ export function AutomationShortcut({ open }: { open: () => void }) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="rounded-xl" onClick={open}>Automações<ArrowRight/></Button>
-        <RunButton/>
+        <RunButton code={code}/>
       </div>
     </div>
   </section>;
 }
 
-type Props = { unit: string; selectSorocaba: () => void; openBills: () => void };
-export function PayablesAutomation({ unit, selectSorocaba, openBills, initialSimulation }: Props & { initialSimulation?: boolean }) {
-  if (unit !== "sorocaba" && unit !== "todas") return <section className={card}>
-    <h2 className="text-lg font-semibold">Piloto disponível apenas em Sorocaba</h2>
-    <p className={small}>Salto de Pirapora continua com o fluxo atual.</p>
-    <Button className="w-fit rounded-xl" onClick={selectSorocaba}>Abrir Sorocaba<ArrowRight/></Button>
+type Props = { unit: string; openBills: () => void; initialSimulation?: boolean };
+export function PayablesAutomation({ unit, openBills, initialSimulation }: Props) {
+  if (unit !== "sorocaba" && unit !== "salto" && unit !== "todas") return <section className={card}>
+    <p role="alert" className={small}>Selecione uma unidade disponível no topo da tela.</p>
   </section>;
-  return <SorocabaSource initialSimulation={initialSimulation}>
-    <SimulatedAutomation openBills={openBills}/>
-  </SorocabaSource>;
+  const code = unit === "salto" ? "salto_de_pirapora" : "sorocaba";
+  return <PayablesSource key={unit} code={code} allUnits={unit === "todas"} initialSimulation={initialSimulation}>
+    <SimulatedAutomation code={code} openBills={openBills}/>
+  </PayablesSource>;
 }
 
-function SimulatedAutomation({ openBills }: Pick<Props, "openBills">) {
-  const { state, robot, last } = useRobot();
+function SimulatedAutomation({ code, openBills }: { code: Code; openBills: () => void }) {
+  const { state, robot, last } = useRobot(code);
   const [scenario, setScenario] = useState<Scenario>("sequence");
   const step = state.month.slice(0,7) === spDay().slice(0,7) ? state.step : 0;
   const failed = last && !last.counts;
@@ -81,7 +82,7 @@ function SimulatedAutomation({ openBills }: Pick<Props, "openBills">) {
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#dff6e9] text-[#146348]"><Bot/></span>
           <div>
-            <h2 className="font-display text-xl font-semibold tracking-tight">Contas a pagar · Sorocaba</h2>
+            <h2 className="font-display text-xl font-semibold tracking-tight">Contas a pagar · {names[code]}</h2>
             <p className={small}>Simulação de exportação do Clinicorp com dados fictícios.</p>
           </div>
         </div>
@@ -105,16 +106,16 @@ function SimulatedAutomation({ openBills }: Pick<Props, "openBills">) {
             {Object.entries(scenarios).map(([key,text]) => <option key={key} value={key}>{text}</option>)}
           </select>
         </label>
-        <RunButton scenario={scenario}/>
+        <RunButton code={code} scenario={scenario}/>
       </div>
       <div className={"flex items-start gap-2 " + small}><Clock3 className="mt-0.5 size-4 shrink-0"/>
-        <p>O ciclo normal roda com o beta aberto, no horário de São Paulo. Uma falha ou a seleção de Salto pausa o agendamento.
+        <p>O ciclo normal roda com o beta aberto, no horário de São Paulo. A simulação pausa se houver uma falha ou se você trocar de unidade.
           Recarregar a página reinicia o teste.</p></div>
       <div role="status" aria-live="polite">
         {failed && !state.running ? <div className="flex items-start gap-2 rounded-xl bg-[#fff4d9] p-3 text-sm text-[#774415]">
           <AlertCircle className="mt-0.5 size-4 shrink-0"/><p><strong>Posição preservada.</strong> {last.message} Agendamento pausado.</p>
         </div> : <div className="grid gap-2 rounded-xl border border-[#deebe3] p-3 text-sm">
-          <p><strong>Dental Piloto Beta</strong> · {state.running ? "Validando o relatório…" :
+          <p><strong>{pilotSupplier(code)}</strong> · {state.running ? "Validando o relatório…" :
             ["A próxima leitura inclui a conta.","A próxima leitura registra o pagamento parcial.",
              "A próxima leitura confirma a quitação.","Ciclo concluído. Uma nova leitura confere a mesma posição."][step]}</p>
           <ol className="flex flex-wrap gap-x-5 gap-y-2">
