@@ -42,7 +42,13 @@ try {
     create schema private;
     grant usage on schema private to anon, authenticated, service_role;
     create schema cron;
-    create function cron.schedule(text,text,text) returns bigint language sql as $$ select 1::bigint $$;
+    create table cron.job (jobid bigserial primary key, jobname text, schedule text, command text, username text default current_user);
+    create function cron.schedule(text,text,text) returns bigint language sql as $$
+      insert into cron.job(jobname,schedule,command) values ($1,$2,$3) returning jobid
+    $$;
+    create function cron.alter_job(job_id bigint,schedule text) returns void language sql as $$
+      update cron.job set schedule=$2 where jobid=$1
+    $$;
     create schema auth;
     create table auth.sessions(id uuid primary key, user_id uuid, not_after timestamptz);
     create table public.profiles(user_id uuid primary key, is_active boolean, role text, operational_area text);
@@ -63,6 +69,7 @@ try {
   const support = await migration("20261228180939_sorocaba_beta_hub_support");
   await db.exec(support);
   await db.exec(support);
+  await db.exec(await migration("20261229132340_sorocaba_xlsx_auto_recovery"));
   await db.exec(`
     insert into private.lyvra_hub_sessions values (
       '${session}','${token}',repeat('x',50),gen_random_uuid(),'${subject}',
@@ -131,6 +138,23 @@ try {
     ...blank, enabled:true, latest:"success", requestedAt, completedAt, lastSuccess, nextTry,
     report:{...data, period, capturedAt},
   });
+
+  // Waiting for the database must not expose the internal backoff counters,
+  // auth material or history through the beta, or replace the valid report.
+  await admin(`
+    begin;
+    update private.sorocaba_xlsx_state set latest='queued', requested_at=clock_timestamp(),
+      failures=2, startup_failures=3;
+    select private.end_sorocaba_xlsx('unavailable');
+    set role service_role;
+  `);
+  const recovering = await read();
+  assert.deepEqual(Object.keys(recovering).sort(), Object.keys(success).sort());
+  assert.equal(recovering.latest, "unavailable");
+  assert.equal(recovering.enabled, true);
+  assert.equal(recovering.lastSuccess, lastSuccess);
+  assert.deepEqual(recovering.report, success.report);
+  await db.exec("rollback");
 
   // Hub support may have an operational profile for another unit. Its scope
   // must be unchanged. A direct browser query still has no execution rights.

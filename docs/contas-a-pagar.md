@@ -36,6 +36,14 @@ O [serviço no servidor](02-arquitetura.md#conferência-privada-de-sorocaba) com
 
 O XLSX não traz identificador estável por parcela nem saldo residual explícito. O valor exibido é o do relatório. A leitura não deduz baixas e fica separada da posição manual, do caixa e da DRE. A equipe continua usando a importação abaixo nas duas unidades. Somar as duas fontes pode duplicar valores.
 
+### Retomada automática
+
+Se o serviço de dados ficar indisponível antes da autorização para iniciar, o robô de Sorocaba volta a tentar por conta própria. As tentativas ficam espaçadas em cerca de 10, 20, 40 e depois 60 minutos. Quando consegue a autorização, ele consulta o Clinicorp e confere os três arquivos como de costume. A coleta volta ao ritmo de aproximadamente uma vez por hora. Tudo funciona com o LYVRA fechado.
+
+Uma falha temporária ao salvar admite um reenvio do mesmo resultado, sem outro login. A posição só muda após uma gravação válida. Em caso de atraso, confira o horário da última leitura antes de usar os totais.
+
+Uma pausa manual, um bloqueio de acesso ou a identificação de unidade incorreta exige revisão. Três falhas de coletas que já receberam autorização também pausam a rotina. O [roteiro de operação](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) explica como distinguir os casos.
+
 ## Importar uma posição em aberto
 
 Fora do beta, a relação de títulos em aberto por fornecedor depende da importação. A lista importada serve para conferência e mantém a data de importação. Pode haver pagamentos posteriores à lista. Confira o Clinicorp antes de agir.

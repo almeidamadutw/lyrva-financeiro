@@ -33,24 +33,35 @@ export function SorocabaSource({ children, initialSimulation = false }: { childr
 
 type Reading = SorocabaPosition & { readAt: number };
 
+function collectionPause({ enabled, latest }: Reading) {
+  if (latest === "wrong_unit") return "Coleta automática pausada. Confira a unidade da conta do robô no Clinicorp.";
+  if (["login_required", "authentication_failed", "challenge", "credentials_missing"].includes(latest)) {
+    return "Coleta automática pausada. Confira o acesso do robô ao Clinicorp.";
+  }
+  return !enabled || latest === "disabled" ? "Coleta automática pausada." : "";
+}
+
 function CollectionStatus({ data }: { data: Reading }) {
   const busy = ["queued", "running", "probe_queued", "probe_running"].includes(data.latest);
-  const paused = !data.enabled || data.latest === "disabled";
+  const paused = collectionPause(data);
   const captured = data.report?.capturedAt;
   // The server's lease expires after eight minutes, even if cron has yet to record the timeout.
   const expired = busy && data.requestedAt && data.readAt - Date.parse(data.requestedAt) >= 8 * 60_000;
   const stale = captured && (data.readAt - Date.parse(captured) >= 2 * 60 * 60_000 || spDay(new Date(captured)) !== data.today);
-  const warning = paused ? "Coleta automática pausada." :
+  const lastRead = data.latest === "success" || data.latest === "ready";
+  const retry = !paused && ((expired && data.latest === "queued") || (lastRead && stale) ||
+    ["timeout", "unavailable", "collection_failed"].includes(data.latest));
+  const warning = paused || (
     expired ? "A última coleta ficou sem confirmação." :
     busy ? "Nova conferência em andamento." :
-    data.latest === "success" || data.latest === "ready" ? (stale ? "A leitura está atrasada." : "") :
+    lastRead ? (stale ? "A leitura está atrasada." : "") :
     ["wrong_total", "invalid_report"].includes(data.latest) ? "A última coleta falhou na conferência dos relatórios." :
-    ["login_required", "authentication_failed", "challenge", "credentials_missing"].includes(data.latest) ?
-      "A última coleta falhou na autenticação do robô." : "A última coleta não foi concluída.";
+    "A última coleta não foi concluída.");
   return <div className="grid gap-2" role="status">
     <p className={small}>Última leitura válida do mês · {captured ? atSP(captured) + " (São Paulo)" : "Aguardando coleta"}</p>
     {warning && <p className="rounded-xl bg-[#fff4da] px-3 py-2 text-sm text-[#774415]">
-      {warning} {captured && (paused || stale || expired
+      {warning} {retry && "O robô vai tentar de novo automaticamente. "}
+      {captured && (paused || stale || expired
         ? "A posição pode estar desatualizada. Confira pagamentos posteriores à leitura no Clinicorp."
         : "Você está vendo a última posição validada.")}
     </p>}
@@ -147,7 +158,7 @@ function LivePosition() {
           {onlyMissing ? "Ver todas" : "Ver sem fornecedor"}
         </Button>
       </div>}
-      <p className={small}>{data?.enabled && data.latest !== "disabled" && "A coleta é agendada mesmo com o LYVRA fechado. "}<strong>Atualizar leitura</strong> consulta o último relatório salvo.</p>
+      <p className={small}>{data && !collectionPause(data) && "A coleta é agendada mesmo com o LYVRA fechado. "}<strong>Atualizar leitura</strong> consulta o último relatório salvo.</p>
     </section>
     {data?.report && <OpenItems report={data.report} today={data.today} heading={listHeading} filters={filters} setFilters={setFilters}/>}
   </div>;

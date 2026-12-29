@@ -50,6 +50,38 @@ test("a execução usa o dia reservado, devolve o lote só ao banco e consome o 
   assert.equal(await handleSorocabaJob(auth,fake({accept:false}).rpc,env,run),409);
 });
 
+test("uma queda ao salvar repete apenas a conclusão com o mesmo ticket",async t=>{
+  const run=t.mock.fn(async()=>({items:[{account:"Exemplo"}]}));
+  const {rpc}=fake(), events=[];
+  const interrupted=async(name,args)=>{
+    events.push([name,args]);
+    if (events.length===2) throw Object.assign(new Error("unavailable"),{status:503});
+    return rpc(name,args);
+  };
+  assert.equal(await handleSorocabaJob(auth,interrupted,env,run),204);
+  assert.equal(run.mock.callCount(),1);
+  assert.deepEqual(events.map(([name])=>name),["claim_sorocaba_xlsx","finish_sorocaba_xlsx","finish_sorocaba_xlsx"]);
+  assert.deepEqual(events[1],events[2]);
+  assert.equal(events[2][1].p_ticket,ticket);
+});
+
+test("erro persistente ao salvar tem limite e uma recusa de acesso não é repetida",async t=>{
+  for (const [status,count] of [[503,2],[403,1],[401,1]]) {
+    const run=t.mock.fn(async()=>({error:"challenge"}));
+    const finish=t.mock.fn(async()=>{throw Object.assign(new Error("unavailable"),{status});});
+    const rpc=(name,args)=>name==="claim_sorocaba_xlsx" ? {ticket,day:spDay()} : finish(args);
+    assert.equal(await handleSorocabaJob(auth,rpc,env,run),503);
+    assert.equal(finish.mock.callCount(),count);
+    assert.equal(run.mock.callCount(),1);
+    for(const call of finish.mock.calls) assert.deepEqual(call.arguments,[{p_ticket:ticket,p_result:{error:"challenge"}}]);
+  }
+  const claim=t.mock.fn(async()=>{throw Object.assign(new Error("unavailable"),{status:503});});
+  const run=t.mock.fn();
+  assert.equal(await handleSorocabaJob(auth,claim,env,run),503);
+  assert.equal(claim.mock.callCount(),1);
+  assert.equal(run.mock.callCount(),0);
+});
+
 test("o diagnóstico informa apenas a disponibilidade, sem navegar ou abrir o financeiro",async t=>{
   const run=t.mock.fn();
   for(const [config,available,state] of [[env,true,"ready"],[{VERCEL_ENV:"production"},true,"credentials_missing"],

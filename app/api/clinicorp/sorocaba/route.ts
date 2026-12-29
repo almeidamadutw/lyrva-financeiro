@@ -13,7 +13,7 @@ async function invoke(name: "claim_sorocaba_xlsx" | "finish_sorocaba_xlsx", args
     method: "POST", headers: { Authorization:"Bearer "+bearer, apikey: publishableKey, "Content-Type": "application/json" },
     body: JSON.stringify({name,args}), redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw new Error("unavailable");
+  if (!response.ok) throw Object.assign(new Error("unavailable"), { status: response.status });
   return response.json();
 }
 

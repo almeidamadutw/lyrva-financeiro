@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-29 — Retomada automática da coleta de Sorocaba
+
+- A [migração](../supabase/migrations/20261229132340_sorocaba_xlsx_auto_recovery.sql) mantém um único agendamento, distingue falhas antes da reserva e aumenta o intervalo entre novas tentativas até uma hora. Pausas manuais e bloqueios de acesso permanecem protegidos. Conferimos no banco o código instalado, o horário, as permissões e a preservação da última posição.
+- O [robô](../lib/sorocaba-worker.mjs) e a [rota](../app/api/clinicorp/sorocaba/route.ts) permitem um reenvio da conclusão em falhas temporárias. O [beta](../components/sorocaba-position.tsx) informa quando a retomada é automática.
+- Passaram 298 testes automatizados, incluindo o [reenvio com o mesmo ticket](../tests/sorocaba-worker.test.mjs), e o ESLint nos arquivos alterados. No PostgreSQL isolado testamos [cinco expirações antes da reserva, recuperação e pausas](../tests/run-sorocaba-xlsx.mjs) e a [consulta durante a espera](../tests/run-sorocaba-payables-beta.mjs). Conferimos os [avisos no Chromium](../tests/run-sorocaba-position-browser.mjs) com dados sintéticos. Nenhuma indisponibilidade foi provocada no ambiente real.
+
 ## 2026-12-29 — NFS-e de Sorocaba no beta
 
 - A [tela do suporte](../components/nfse-sorocaba.tsx) separa a consulta de notas emitidas no ADN dos exemplos da simulação. O [processador](../lib/nfse-worker.ts) valida a primeira consulta antes de ativar a leitura agendada. A [migração](../supabase/migrations/20261229131552_nfse_sorocaba_beta.sql) preserva a fila fiscal e sugere vínculos com boletos sem dar baixa. Veja [como conectar e revogar](nfse-sorocaba.md).
