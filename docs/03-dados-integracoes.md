@@ -274,3 +274,7 @@ A [migração](../supabase/migrations/20261228161641_sorocaba_xlsx_worker.sql) c
 O servidor consulta `lyvra_purchases` no STERYA com o identificador de empresa do Clinicorp e uma autorização dedicada por unidade. Cada pedido traz identificador, código, data, referência opcional e situação `comprado` ou `recebido`. A integração lê páginas de até 200 itens em ordem de identificador, com limite de 50 páginas por unidade. Cada ciclo recomeça na primeira página. Uma resposta incompleta preserva a leitura anterior com indicação de falha.
 
 A referência informada pelo Financeiro fica no LYVRA. Conferir um pedido não cria despesa, baixa ou pagamento em nenhum sistema. Veja o [fluxo da equipe](05-fluxos.md#conferir-contas-e-compras) e as [regras de gravação](06-regras-permissoes.md#contas-a-pagar-e-compras).
+
+## Consulta das NFS-e emitidas em Sorocaba
+
+A [migração do piloto](../supabase/migrations/20261229131552_nfse_sorocaba_beta.sql) identifica o emitente pelas chaves de acesso já autorizadas e mantém um cursor por sequência de distribuição. O Clinicorp fornece a referência inicial da unidade e os boletos pagos para comparação. O Ambiente de Dados Nacional fornece as notas e os eventos. O relatório considera a emissão no mês e calcula [possíveis vínculos](nfse-sorocaba.md#conferir-o-mês) em ambas as direções, incluindo conflitos com outras competências. As tabelas privadas armazenam somente campos necessários à operação. A fila fiscal, o histórico de envios e os fechamentos permanecem inalterados.

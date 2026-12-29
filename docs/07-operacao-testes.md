@@ -352,3 +352,14 @@ A [coleta agendada](contas-a-pagar.md#conferência-privada-de-sorocaba) funciona
 O beta alerta sobre possível desatualização quando a coleta está pausada, a captura é de um dia anterior ou tem pelo menos duas horas. Também sinaliza uma tentativa ainda pendente ao fim dos oito minutos de validade. A tela verifica esses prazos a cada leitura, sem alterar o agendamento.
 
 Para diagnosticar `timeout`, verifique os horários do cron e os códigos HTTP de `claim_sorocaba_xlsx` e `finish_sorocaba_xlsx`. A expiração pode ser registrada só na próxima chamada do agendador. Um erro 503 na etapa inicial pode impedir que o robô chegue ao Clinicorp. Confira a disponibilidade do serviço e faça o diagnóstico do passo 2 antes de retomar a rotina. Não registre cabeçalhos de acesso, parâmetros privados ou conteúdo das contas.
+
+## Piloto de NFS-e de Sorocaba
+
+Siga o [roteiro de implantação](nfse-sorocaba.md#implantação-e-conferência). O validador de identidade da própria função substitui a verificação JWT padrão do gateway exclusivamente na função `nfse-sorocaba`. A rotação do segredo de serviço exige desconectar a credencial e autorizar a conexão novamente. Se a consulta receber limite de frequência, respeite a espera, inclusive ao trocar o certificado.
+
+```sh
+node --test tests/nfse-*.test.mjs
+LYVRA_PGLITE_MODULE=../qa/node_modules/@electric-sql/pglite/dist/index.js node tests/run-nfse-sorocaba.mjs
+```
+
+Para suspender as novas consultas, use **Desconectar** no beta. Para manutenção, também é possível pausar o trabalho `lyvra_nfse_sorocaba_beta` sem apagar o histórico.

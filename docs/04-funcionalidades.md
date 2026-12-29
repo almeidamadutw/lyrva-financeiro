@@ -152,7 +152,7 @@ Em **Métricas**, escolha LYVRA para consultar a [atividade financeira por área
 
 ## Modo beta
 
-No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica o modo beta. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos são fictícios. A opção [Clinicorp real](#automações-no-beta) de Sorocaba exibe dados reais somente para leitura. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.
+No LYVRA aberto pelo Hub, o **Suporte** encontra **Modo beta** no topo do painel. A faixa de teste identifica o modo beta. Todas as abas do menu ficam disponíveis, incluindo Aprovações e Diárias. Em Visão geral, alterne entre **Ver Direção** e **Ver Financeiro**. Os exemplos são fictícios. A opção [Clinicorp real](#automações-no-beta) de Sorocaba exibe dados reais somente para leitura. Em **Notas fiscais**, a aba [NFS-e real · Sorocaba](nfse-sorocaba.md) consulta os documentos da unidade depois de conectar o certificado. A simulação continua sendo a opção inicial. A simulação permite testar as telas e parte das gravações, como conferir um checkout, registrar um distrato e revisar uma diária. A conferência de ações reais da equipe fica em **Métricas** no Hub.
 
 ## Fechamento mensal
 

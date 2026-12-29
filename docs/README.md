@@ -15,6 +15,8 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 
 ## Navegação e avisos
 
+- [NFS-e real de Sorocaba no beta](nfse-sorocaba.md) explica como conectar o certificado, conferir notas emitidas e comparar os boletos do Clinicorp. Veja [como operar o piloto](07-operacao-testes.md#piloto-de-nfs-e-de-sorocaba).
+
 - [Métricas da equipe](03-dados-integracoes.md#ações-da-equipe) detalha o que entra na contagem do Hub. Veja [como consultar o LYVRA](05-fluxos.md#consultar-as-métricas-do-lyvra) e [como validar os totais](07-operacao-testes.md#homologar-métricas-e-beta).
 
 - [Contas a pagar](contas-a-pagar.md) reúne a previsão de caixa, os pagamentos do Clinicorp, a posição em aberto e a conferência de compras do STERYA. Veja [como conferir uma unidade](05-fluxos.md#conferir-contas-e-compras) e [como validar a integração](07-operacao-testes.md#validar-contas-a-pagar).
