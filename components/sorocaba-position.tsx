@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { AlertCircle, CheckCircle2, Clock3, Eye, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { periodName } from "@/lib/monthly-closing";
@@ -13,6 +13,8 @@ const small = "text-[13px] leading-relaxed text-[#52695e]";
 const field = "min-h-10 w-full min-w-0 rounded-xl border border-[#cad9d0] bg-white px-3 text-sm text-[#16392e]";
 const mode = "rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#f1f6f2] aria-pressed:bg-[#123d32] aria-pressed:text-white";
 const count = (n: number) => n === 1 ? "1 conta" : n + " contas";
+type Filters = { query: string; vendor: string; range: Range };
+const allItems: Filters = { query: "", vendor: "", range: "all" };
 
 export function SorocabaSource({ children, initialSimulation = false }: { children: ReactNode; initialSimulation?: boolean }) {
   const [simulation, simulate] = useState(initialSimulation);
@@ -29,22 +31,28 @@ export function SorocabaSource({ children, initialSimulation = false }: { childr
   </div>;
 }
 
-function CollectionStatus({ data }: { data: SorocabaPosition }) {
+type Reading = SorocabaPosition & { readAt: number };
+
+function CollectionStatus({ data }: { data: Reading }) {
   const busy = ["queued", "running", "probe_queued", "probe_running"].includes(data.latest);
-  const warning = !data.enabled || data.latest === "disabled" ? "Coleta automática pausada." :
+  const paused = !data.enabled || data.latest === "disabled";
+  const captured = data.report?.capturedAt;
+  // The server's lease expires after eight minutes, even if cron has yet to record the timeout.
+  const expired = busy && data.requestedAt && data.readAt - Date.parse(data.requestedAt) >= 8 * 60_000;
+  const stale = captured && (data.readAt - Date.parse(captured) >= 2 * 60 * 60_000 || spDay(new Date(captured)) !== data.today);
+  const warning = paused ? "Coleta automática pausada." :
+    expired ? "A última coleta ficou sem confirmação." :
     busy ? "Nova conferência em andamento." :
-    data.latest === "success" || data.latest === "ready" ? "" :
+    data.latest === "success" || data.latest === "ready" ? (stale ? "A leitura está atrasada." : "") :
     ["wrong_total", "invalid_report"].includes(data.latest) ? "A última coleta falhou na conferência dos relatórios." :
     ["login_required", "authentication_failed", "challenge", "credentials_missing"].includes(data.latest) ?
       "A última coleta falhou na autenticação do robô." : "A última coleta não foi concluída.";
-  const captured = data.report?.capturedAt;
   return <div className="grid gap-2" role="status">
     <p className={small}>Última leitura válida do mês · {captured ? atSP(captured) + " (São Paulo)" : "Aguardando coleta"}</p>
     {warning && <p className="rounded-xl bg-[#fff4da] px-3 py-2 text-sm text-[#774415]">
-      {warning} {captured && "Você está vendo a última posição validada."}
-    </p>}
-    {captured && spDay(new Date(captured)) !== data.today && <p className="text-sm font-medium text-amber-900">
-      A posição é de um dia anterior. Confira eventuais pagamentos no Clinicorp.
+      {warning} {captured && (paused || stale || expired
+        ? "A posição pode estar desatualizada. Confira pagamentos posteriores à leitura no Clinicorp."
+        : "Você está vendo a última posição validada.")}
     </p>}
     {!captured && <p className="flex items-center gap-2 text-sm"><Clock3 className="size-4"/>
       Ainda não há relatório validado para {periodName(data.period)}.</p>}
@@ -52,7 +60,8 @@ function CollectionStatus({ data }: { data: SorocabaPosition }) {
 }
 
 function LivePosition() {
-  const [data, setData] = useState<SorocabaPosition>();
+  const [{ data, filters }, setPosition] = useState<{ data?: Reading; filters: Filters }>({ filters: allItems });
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   const [reading, setReading] = useState(true);
@@ -70,18 +79,22 @@ function LivePosition() {
         });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
-          setData(undefined);
+          setPosition({ filters: allItems });
           setError("Acesso indisponível. Reabra o beta pelo Hub com suporte autorizado para Sorocaba.");
           return;
         }
         if (!response.ok) throw new Error();
-        const next = sorocabaPosition.parse(await response.json());
+        const next = { ...sorocabaPosition.parse(await response.json()), readAt: Date.now() };
         if (signal.aborted) return;
-        setData(next);
+        setPosition(previous => ({
+          data: next,
+          filters: previous.data?.period !== next.period || !next.report ||
+            (previous.filters.vendor === "missing" && !next.report.missingSuppliers) ? allItems : previous.filters,
+        }));
         setError("");
       } catch {
         if (!signal.aborted) {
-          setData(undefined);
+          setPosition({ filters: allItems });
           setError("Não foi possível conferir a posição real. Tente atualizar a leitura.");
         }
       } finally {
@@ -99,6 +112,14 @@ function LivePosition() {
     };
   }, [attempt]);
 
+  const setFilters = (filters: Filters) => setPosition(previous => ({ ...previous, filters }));
+  const onlyMissing = filters.vendor === "missing" && !filters.query && filters.range === "all";
+  function showAccounts() {
+    setFilters(onlyMissing ? allItems : { ...allItems, vendor: "missing" });
+    listHeading.current?.focus({ preventScroll: true });
+    listHeading.current?.scrollIntoView({ block: "start" });
+  }
+
   return <div aria-busy={reading} className="grid min-w-0 gap-4">
     <section className={card + " grid gap-3"}>
       <div className={row}>
@@ -113,9 +134,22 @@ function LivePosition() {
       {error && <p role="alert" className="rounded-xl bg-[#fff4da] p-3 text-sm text-[#774415]">{error}</p>}
       {data && <CollectionStatus data={data}/>}
       {data?.report && <Totals report={data.report}/>}
-      <p className={small}>{data?.enabled && data.latest !== "disabled" && "Coleta automática ativa mesmo com o LYVRA fechado. "}O botão consulta o relatório salvo.</p>
+      {data?.report && data.report.missingSuppliers > 0 && <div className={row + " rounded-2xl border border-[#f0deb6] bg-[#fff8e9] p-3 text-[#774415]"}>
+        <div role="status" className="flex min-w-0 flex-1 basis-64 gap-2">
+          <AlertCircle className="mt-0.5 size-4 shrink-0"/>
+          <div className="text-sm">
+            <h3 className="font-semibold">Cadastro incompleto</h3>
+            <p>{count(data.report.missingSuppliers)} sem fornecedor · {money(total(data.report.items.filter(i => i.supplier === null)))}. O total em aberto já inclui esse valor.</p>
+            <p className="mt-1 text-[13px] leading-relaxed">No Clinicorp, confira o campo Fornecedor de cada lançamento. Em alguns casos, como impostos, o vínculo pode não se aplicar.</p>
+          </div>
+        </div>
+        <Button variant="outline" className="rounded-xl bg-white" onClick={showAccounts}>
+          {onlyMissing ? "Ver todas" : "Ver sem fornecedor"}
+        </Button>
+      </div>}
+      <p className={small}>{data?.enabled && data.latest !== "disabled" && "A coleta é agendada mesmo com o LYVRA fechado. "}<strong>Atualizar leitura</strong> consulta o último relatório salvo.</p>
     </section>
-    {data?.report && <OpenItems key={data.period} report={data.report} today={data.today}/>}
+    {data?.report && <OpenItems report={data.report} today={data.today} heading={listHeading} filters={filters} setFilters={setFilters}/>}
   </div>;
 }
 
@@ -131,11 +165,10 @@ function Totals({ report: r }: { report: SorocabaReport }) {
   </dl>;
 }
 
-function OpenItems({ report, today }: { report: SorocabaReport; today: string }) {
-  const [query, search] = useState("");
-  const [vendor, choose] = useState("");
-  const [range, limit] = useState<Range>("all");
-  const missing = report.items.filter(i => i.supplier === null);
+function OpenItems({ report, today, heading, filters, setFilters }: {
+  report: SorocabaReport; today: string; heading: Ref<HTMLHeadingElement>; filters: Filters; setFilters: (next: Filters) => void;
+}) {
+  const { query, vendor, range } = filters;
   const suppliers = new Map<string, number>();
   for (const { supplier, cents } of report.items) {
     if (supplier !== null) suppliers.set(supplier, (suppliers.get(supplier) ?? 0) + cents);
@@ -144,45 +177,34 @@ function OpenItems({ report, today }: { report: SorocabaReport; today: string })
     (!vendor || (vendor === "missing" ? !i.supplier : vendor === "known" ? !!i.supplier : i.supplier !== null && "name:" + i.supplier === vendor)) &&
     matchesDate(i.due, today, range) && findText([i.account, i.category, i.supplier].join(" "), query)
   ).sort((a, b) => a.due.localeCompare(b.due) || a.account.localeCompare(b.account, "pt-BR"));
-  function show(selection: string) { choose(selection); search(""); limit("all"); }
   return <section className={card + " grid gap-4"}>
     <div>
-      <h3 className="font-display text-lg font-semibold">Contas em aberto por vencimento</h3>
+      <h3 ref={heading} tabIndex={-1} className="scroll-mt-24 font-display text-lg font-semibold">Contas em aberto por vencimento</h3>
       <p className={small}>Valores do relatório do mês. O Clinicorp não detalha o saldo restante após pagamentos parciais nesta exportação.</p>
     </div>
-    {missing.length > 0 ? <div className={row + " rounded-2xl border border-[#f0deb6] bg-[#fff8e9] p-3 text-[#774415]"}>
-      <div className="flex min-w-0 flex-1 basis-64 gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0"/>
-        <div><p className="text-sm font-semibold">{count(missing.length)} sem fornecedor · {money(total(missing))}</p>
-          <p className="mt-1 text-[13px] leading-relaxed">O campo Fornecedor veio vazio no relatório. Confira o vínculo no lançamento do Clinicorp.</p>
-        </div>
-      </div>
-      <Button variant="outline" className="rounded-xl bg-white" onClick={() => show(vendor === "missing" ? "" : "missing")}>
-        {vendor === "missing" ? "Ver todas" : "Ver sem fornecedor"}
-      </Button>
-    </div> : <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="size-4"/>Todas as contas têm fornecedor.</p>}
+    {!report.missingSuppliers && <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="size-4"/>Todas as contas em aberto têm fornecedor nesta leitura.</p>}
     <div className="grid min-w-0 gap-2 @2xl:grid-cols-[1fr_1fr_0.8fr]">
       <label className="relative min-w-0">
         <Search className="pointer-events-none absolute left-3 top-3 size-4 text-[#52695e]"/>
         <input type="search" aria-label="Buscar nas contas" className={field + " pl-9"} placeholder="Buscar conta ou categoria"
-          value={query} onChange={e => search(e.target.value)}/>
+          value={query} onChange={e => setFilters({ ...filters, query: e.target.value })}/>
       </label>
-      <select aria-label="Fornecedor" className={field} value={vendor} onChange={e => choose(e.target.value)}>
+      <select aria-label="Fornecedor" className={field} value={vendor} onChange={e => setFilters({ ...filters, vendor: e.target.value })}>
         <option value="">Todos os fornecedores</option>
-        <option value="missing">Sem fornecedor</option>
+        <option value="missing" disabled={!report.missingSuppliers}>Sem fornecedor</option>
         <option value="known">Com fornecedor</option>
         {vendor.startsWith("name:") && !suppliers.has(vendor.slice(5)) && <option value={vendor}>Fornecedor fora da posição</option>}
         {[...suppliers].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([name, cents]) =>
           <option key={name} value={"name:" + name}>{name} · {money(cents)}</option>)}
       </select>
-      <select aria-label="Vencimento" className={field} value={range} onChange={e => limit(e.target.value as Range)}>
+      <select aria-label="Vencimento" className={field} value={range} onChange={e => setFilters({ ...filters, range: e.target.value as Range })}>
         {(["all", "late", "today", "week"] as const).map(v => <option key={v} value={v}>{ranges[v]}</option>)}
       </select>
     </div>
     <div className={row}>
       <p role="status" className="text-sm font-semibold tabular-nums">{count(rows.length)} · {money(total(rows))}</p>
       {(vendor || query || range !== "all") && <button className="text-sm font-medium underline underline-offset-4"
-        type="button" onClick={() => show("")}>Limpar filtros</button>}
+        type="button" onClick={() => setFilters(allItems)}>Limpar filtros</button>}
     </div>
     {rows.length ? <ul aria-label="Contas em aberto de Sorocaba" className="min-w-0 divide-y divide-[#e1eae4]">
       {rows.map((i, index) => <li key={index} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-sm @2xl:grid-cols-[7rem_1.4fr_1fr_auto]">

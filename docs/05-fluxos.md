@@ -181,8 +181,9 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 1. Com a conta de suporte global, entre pelo Hub e abra o **LYVRA em modo beta**. Selecione **Sorocaba** ou **Todas**. A leitura real cobre somente Sorocaba.
 2. Abra **Automações** ou **Contas a pagar → Em aberto**. Em **Clinicorp real**, confira o horário da última captura válida do mês e os avisos da coleta. Compare os totais e as quantidades de contas abertas e pagas com o relatório.
 3. Busque pela descrição, categoria ou fornecedor e filtre por fornecedor e vencimento. Confira a quantidade e o subtotal da seleção.
-4. Se houver campos vazios, use **Ver sem fornecedor** para isolar essas contas. Confira o vínculo no lançamento do Clinicorp. Use **Ver todas** para voltar à lista.
+4. No alerta [Cadastro incompleto](contas-a-pagar.md#cadastro-incompleto), use **Ver sem fornecedor**. A tela limpa a busca e os filtros anteriores e leva à lista das contas sem vínculo. Confira o campo **Fornecedor** em cada lançamento no Clinicorp. Use **Ver todas** ou **Limpar filtros** para voltar à lista completa.
 5. **Atualizar leitura** relê a captura salva. A tela faz isso também a cada cinco minutos e ao voltar à aba. A [coleta do servidor](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) segue seu próprio horário.
+6. Após um pagamento, confirme que a leitura é posterior à baixa. Procure o lançamento por descrição, vencimento e valor na lista sem filtros. Confira o pagamento no Clinicorp e a variação das pagas, considerando inclusões e outras mudanças. Se a coleta estiver pausada ou atrasada, aguarde uma captura válida. Não repita o pagamento.
 
 ### Testar com dados fictícios
 
