@@ -1,33 +1,90 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handleSorocabaJob, runSorocabaBatch, signInSorocaba } from "../lib/sorocaba-worker.mjs";
+import { handleSaltoJob, handleSorocabaJob, runSaltoBatch, runSorocabaBatch, signInSorocaba } from "../lib/sorocaba-worker.mjs";
 import { spDay } from "../lib/payables.ts";
 import { claimsMatch, rpcFor } from "../supabase/functions/sorocaba-xlsx-worker/policy.ts";
 
 const ticket="a".repeat(64), token="b".repeat(64), auth="Bearer "+token;
 const env={ VERCEL_ENV:"production", LYVRA_SOROCABA_XLSX_USER:"teste",LYVRA_SOROCABA_XLSX_PASSWORD:"teste-local" };
-function fake({day=spDay(),probe,accept=true}={}) {
+const saltoEnv={...env, LYVRA_SALTO_XLSX_USER:"teste-b",LYVRA_SALTO_XLSX_PASSWORD:"exemplo-b",
+  LYVRA_SALTO_XLSX_TITLE:"CLINICORP - TESTE DE UNIDADE B"};
+function fake({day=spDay(),probe,accept=true,unit="sorocaba"}={}) {
   const events=[];
   const rpc=async (name,args)=>{
     events.push([name,args]);
-    if (name==="claim_sorocaba_xlsx") return {ticket,day,probe};
-    if (name==="finish_sorocaba_xlsx") return accept;
+    if (name===`claim_${unit}_xlsx`) return {ticket,day,probe};
+    if (name===`finish_${unit}_xlsx`) return accept;
     assert.fail("RPC inesperada.");
   };
   return {events,rpc};
 }
 
-test("a identidade é da implantação de produção do LYVRA e só permite duas operações",()=>{
+test("a identidade é da implantação de produção do LYVRA e só permite duas operações por unidade",()=>{
   const claims={owner_id:"team_VmkAxaV7wnh3QQRCAv0lmQ8m",owner:"cczone",project:"lyvra-financeiro",
     environment:"production",project_id:"prj_test"};
   assert.ok(claimsMatch(claims));
   for (const key of Object.keys(claims)) assert.equal(claimsMatch({...claims,[key]:"preview"}),false);
-  const name="claim_sorocaba_xlsx", args={p_token:token};
-  assert.equal(rpcFor({name,args}),name);
-  const finish="finish_sorocaba_xlsx";
-  assert.equal(rpcFor({name:finish,args:{p_ticket:ticket,p_result:{error:"wrong_unit"}}}),finish);
-  for (const body of [null,{}, {name,args:{...args,unit:"salto"}},{name,args:{p_token:"123"}},{name:finish,args},
-    {name:"accounts_payable",args},{name:finish,args:{p_ticket:ticket,p_result:[]}}]) assert.equal(rpcFor(body),null);
+  for (const unit of ["sorocaba","salto"]) {
+    const name=`claim_${unit}_xlsx`, args={p_token:token};
+    assert.equal(rpcFor({name,args}),name);
+    const finish=`finish_${unit}_xlsx`;
+    assert.equal(rpcFor({name:finish,args:{p_ticket:ticket,p_result:{error:"wrong_unit"}}}),finish);
+    for (const body of [null,{}, {name,args:{...args,unit:"salto"}},{name,args:{p_token:"123"}},{name:finish,args},
+      {name:"accounts_payable",args},{name:"claim_outra_xlsx",args},{name:finish,args:{p_ticket:ticket,p_result:[]}}])
+      assert.equal(rpcFor(body),null);
+  }
+});
+
+test("cada rota escolhe exclusivamente sua conta e seu par de operações",async t=>{
+  const sample={items:[{account:"Exemplo"}]};
+  const run=t.mock.fn(async()=>sample);
+  for (const [unit,handler,account] of [
+    ["salto",handleSaltoJob,{user:"teste-b",password:"exemplo-b",title:saltoEnv.LYVRA_SALTO_XLSX_TITLE}],
+    ["sorocaba",handleSorocabaJob,{user:"teste",password:"teste-local"}],
+  ]) {
+    const {events,rpc}=fake({unit});
+    assert.equal(await handler(auth,rpc,saltoEnv,run),204);
+    assert.deepEqual(run.mock.calls.at(-1).arguments,[account,spDay()]);
+    assert.deepEqual(events,[[`claim_${unit}_xlsx`,{p_token:token}],
+      [`finish_${unit}_xlsx`,{p_ticket:ticket,p_result:sample}]]);
+  }
+  assert.equal(run.mock.callCount(),2);
+});
+
+test("Salto não usa o acesso de Sorocaba quando faltam variáveis ou o título está incorreto",async t=>{
+  const run=t.mock.fn();
+  for (const [config,error] of [
+    [env,"credentials_missing"],
+    [{...saltoEnv,LYVRA_SALTO_XLSX_USER:" "},"credentials_missing"],
+    [{...saltoEnv,LYVRA_SALTO_XLSX_PASSWORD:""},"credentials_missing"],
+    [{...saltoEnv,LYVRA_SALTO_XLSX_TITLE:" "},"credentials_missing"],
+    [{...saltoEnv,LYVRA_SALTO_XLSX_TITLE:"CLINICORP"},"wrong_unit"],
+    [{...saltoEnv,LYVRA_SALTO_XLSX_TITLE:"CLINICORP - CASAL ODONTO SO"},"wrong_unit"],
+    [{...saltoEnv,LYVRA_SALTO_XLSX_TITLE:" clinicorp - CASAL  ODONTO SO "},"wrong_unit"],
+  ]) {
+    const {rpc,events}=fake({unit:"salto"});
+    assert.equal(await handleSaltoJob(auth,rpc,config,run),424);
+    assert.deepEqual(events[1],["finish_salto_xlsx",{p_ticket:ticket,p_result:{error}}]);
+    const diag=fake({unit:"salto",probe:true});
+    assert.equal(await handleSaltoJob(auth,diag.rpc,config,run,async()=>true),204);
+    assert.deepEqual(diag.events[1],["finish_salto_xlsx",{p_ticket:ticket,p_result:{probe:"credentials_missing"}}]);
+  }
+  const launch=t.mock.fn();
+  assert.deepEqual(await runSaltoBatch({title:"CLINICORP - CASAL ODONTO SO"},spDay(),launch),{error:"wrong_unit"});
+  assert.equal(launch.mock.callCount(),0);
+  assert.equal(run.mock.callCount(),0);
+});
+
+test("Salto exige produção e autorização própria, e o diagnóstico não abre o Clinicorp",async t=>{
+  const run=t.mock.fn(), {events,rpc}=fake({unit:"salto",probe:true});
+  assert.equal(await handleSaltoJob(null,rpc,saltoEnv,run),401);
+  assert.equal(await handleSaltoJob(auth,rpc,{...saltoEnv,VERCEL_ENV:"preview"},run),404);
+  assert.equal(events.length,0);
+  assert.equal(await handleSaltoJob(auth,async()=>null,saltoEnv,run),403);
+  assert.equal(await handleSaltoJob(auth,rpc,saltoEnv,run,async()=>true),204);
+  assert.deepEqual(events,[["claim_salto_xlsx",{p_token:token}],
+    ["finish_salto_xlsx",{p_ticket:ticket,p_result:{probe:"ready"}}]]);
+  assert.equal(run.mock.callCount(),0);
 });
 
 test("requisições sem autorização, da prévia ou sem reserva não abrem o navegador",async t=>{

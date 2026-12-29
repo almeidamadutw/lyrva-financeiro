@@ -256,3 +256,36 @@ test("a tela de contas recebe o resultado do robô só na sessão beta que o exe
   assert.deepEqual(await list(second),before);
   assert.equal(second.robot.getSnapshot().history.length,0);
 });
+
+test("Salto tem ciclo isolado, bloqueia unidade trocada e não sobrescreve Sorocaba",async()=>{
+  const api = createPayablesBeta(), sal = createPayablesRobotBeta(api,"salto_de_pirapora");
+  const original = await read(api), other = await read(api,salto);
+  await sal.run("unit");
+  assert.match(sal.getSnapshot().history[0].message,/unidade/i);
+  assert.deepEqual(await read(api,salto),other);
+  for (const balance of [200000,150000,0,0]) {
+    await sal.run();
+    const saved = await read(api,salto);
+    assert.equal(saved.position.actor,"Automação · Beta");
+    const target = saved.position.items.filter(i=>i.supplier==="Dental Salto Beta");
+    assert.deepEqual(target.map(i=>i.cents),balance?[balance]:[]);
+    assert.ok(saved.position.items.every(i=>i.id.startsWith("SAL-")));
+    assert.deepEqual(await read(api),original);
+  }
+  assert.equal(sal.getSnapshot().successes,4);
+  assert.equal((await read(api,salto)).position.revision,other.position.revision+3);
+  const change = {action:"position",revision:1,items:other.position.items};
+  assert.equal(api({...scope,p_change:change},today,"salto-robot").status,403);
+  assert.equal(api({...scope,p_unit_code:null,p_change:change},today,"salto-robot").status,403);
+  const {robot,saltoRobot}=createBetaWorkspace();
+  robot.schedule(15);
+  saltoRobot.schedule(1);
+  await saltoRobot.run("expired");
+  assert.equal(saltoRobot.getSnapshot().minutes,0);
+  assert.equal(robot.getSnapshot().minutes,15);
+  assert.equal(robot.getSnapshot().history.length,0);
+  robot.stop();
+  await Promise.all([robot.run(),saltoRobot.run()]);
+  assert.match(robot.getSnapshot().history[0].message,/Dental Piloto Beta/);
+  assert.match(saltoRobot.getSnapshot().history[0].message,/Dental Salto Beta/);
+});

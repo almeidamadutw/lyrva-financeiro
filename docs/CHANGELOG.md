@@ -1,5 +1,11 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-29 — Automação de contas a pagar de Salto no beta
+
+- A [tela do suporte](../components/sorocaba-position.tsx) identifica a unidade e mostra “Em preparação” até a primeira leitura de Salto. A [simulação](../lib/supabase/payables-robot-beta.ts) permite testar inclusão, pagamento parcial, quitação e reprocessamento com dados fictícios separados. A opção Todas continua mostrando apenas a posição de Sorocaba.
+- A [migração](../supabase/migrations/20261229135238_salto_payables_beta.sql) mantém agendamento, histórico de falhas e posição mensal independentes. O [robô](../lib/sorocaba-worker.mjs) exige acesso próprio e confere a unidade durante a exportação. A coleta real de Salto fica desativada até [validar o acesso e os três relatórios](contas-a-pagar.md).
+- Passaram 304 testes Node, TypeScript e as compilações Vinext e Next.js. O ESLint manteve quatro avisos anteriores no painel. Validamos [isolamento e retomada no PostgreSQL](../tests/run-salto-payables-beta.mjs), [coleta simulada das planilhas](../tests/run-clinicorp-payables-browser.mjs) e [telas em três larguras no Chromium](../tests/run-sorocaba-position-browser.mjs). No banco publicado conferimos o agendamento inativo de Salto e o de Sorocaba preservado.
+
 ## 2026-12-29 — Retomada automática da coleta de Sorocaba
 
 - A [migração](../supabase/migrations/20261229132340_sorocaba_xlsx_auto_recovery.sql) mantém um único agendamento, distingue falhas antes da reserva e aumenta o intervalo entre novas tentativas até uma hora. Pausas manuais e bloqueios de acesso permanecem protegidos. Conferimos no banco o código instalado, o horário, as permissões e a preservação da última posição.

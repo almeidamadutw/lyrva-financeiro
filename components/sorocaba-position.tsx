@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import { AlertCircle, CheckCircle2, Clock3, Eye, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Clock3, Eye, Files, KeyRound, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { periodName } from "@/lib/monthly-closing";
-import { atSP, findText, kinds, matchesDate, money, ranges, spDay, total, when, type Range } from "@/lib/payables";
-import { sorocabaPosition, type SorocabaPosition, type SorocabaReport } from "@/lib/sorocaba-position";
+import { atSP, findText, kinds, matchesDate, money, ranges, spDay, total, when, type Code, type Range } from "@/lib/payables";
+import { saltoPosition, sorocabaPosition, type SaltoPosition, type SorocabaPosition, type SorocabaReport } from "@/lib/sorocaba-position";
 
 const card = "surface-card min-w-0 rounded-[20px] p-4 @xl:p-5";
 const row = "flex flex-wrap items-center justify-between gap-3";
@@ -16,7 +16,14 @@ const count = (n: number) => n === 1 ? "1 conta" : n + " contas";
 type Filters = { query: string; vendor: string; range: Range };
 const allItems: Filters = { query: "", vendor: "", range: "all" };
 
-export function SorocabaSource({ children, initialSimulation = false }: { children: ReactNode; initialSimulation?: boolean }) {
+const sources = {
+  sorocaba: { name: "Sorocaba", path: "/api/hub/sorocaba", schema: sorocabaPosition },
+  salto_de_pirapora: { name: "Salto de Pirapora", path: "/api/hub/salto", schema: saltoPosition },
+} as const;
+
+export function PayablesSource({ children, code, allUnits, initialSimulation = false }: {
+  children: ReactNode; code: Code; allUnits: boolean; initialSimulation?: boolean;
+}) {
   const [simulation, simulate] = useState(initialSimulation);
   return <div className="@container grid min-w-0 gap-4 text-[#16392e]">
     <div className={row}>
@@ -25,13 +32,43 @@ export function SorocabaSource({ children, initialSimulation = false }: { childr
         <button type="button" className={mode} aria-pressed={simulation} onClick={() => simulate(true)}>Simulação</button>
       </div>
       {!simulation && <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#176144]">
-        <Eye className="size-4"/>Somente leitura · Apenas Sorocaba</span>}
+        <Eye className="size-4"/>Somente leitura · {sources[code].name}</span>}
     </div>
-    {simulation ? children : <LivePosition/>}
+    {allUnits && <p className={small}>Esta visão mostra apenas Sorocaba. Para consultar Salto de Pirapora, selecione a unidade no topo da tela.</p>}
+    {simulation ? children : <LivePosition key={code} code={code} onSimulate={() => simulate(true)}/>}
   </div>;
 }
 
-type Reading = SorocabaPosition & { readAt: number };
+type Reading = (SorocabaPosition | SaltoPosition) & { readAt: number };
+
+function SaltoSetup({ latest, onSimulate }: { latest: Reading["latest"]; onSimulate: () => void }) {
+  const diagnostic = latest === "credentials_missing" ? "Falta configurar o acesso do robô de Salto." :
+    latest === "ready" ? "O serviço está disponível. Ainda é preciso validar a leitura no Clinicorp." :
+    latest === "unavailable" ? "O diagnóstico do serviço não foi concluído. A leitura do Clinicorp segue desativada." :
+    latest === "probe_queued" || latest === "probe_running" ? "Diagnóstico do serviço em andamento, sem acesso ao Clinicorp." : "";
+  return <div className="grid gap-4 rounded-2xl bg-[#f2f7f4] p-4 @xl:p-5">
+    <div className={row}>
+      <div>
+        <h3 className="flex items-center gap-2 font-semibold text-[#176144]"><Clock3 className="size-4"/>Em preparação</h3>
+        <p className={small + " mt-1"}>A coleta automática de Salto de Pirapora ainda não foi ativada.</p>
+      </div>
+      <Button type="button" className="rounded-xl" onClick={onSimulate}>Testar com dados fictícios<ArrowRight/></Button>
+    </div>
+    <ol className="grid gap-3 @2xl:grid-cols-2">
+      <li className="flex gap-3 rounded-xl border border-[#dfeae2] bg-white p-4">
+        <KeyRound className="mt-0.5 size-5 shrink-0 text-[#176144]"/>
+        <div><h4 className="text-sm font-semibold">1. Confirmar o acesso</h4>
+          <p className={small + " mt-1"}>Verificar a conta do robô de Salto no Clinicorp, com permissão apenas para consultar o relatório de contas a pagar.</p></div>
+      </li>
+      <li className="flex gap-3 rounded-xl border border-[#dfeae2] bg-white p-4">
+        <Files className="mt-0.5 size-5 shrink-0 text-[#176144]"/>
+        <div><h4 className="text-sm font-semibold">2. Validar os três relatórios</h4>
+          <p className={small + " mt-1"}>Conferir se as contas pagas e as abertas correspondem ao relatório completo do mês, conta por conta.</p></div>
+      </li>
+    </ol>
+    {diagnostic && <p role="status" className={small}>{diagnostic}</p>}
+  </div>;
+}
 
 function collectionPause({ enabled, latest }: Reading) {
   if (latest === "wrong_unit") return "Coleta automática pausada. Confira a unidade da conta do robô no Clinicorp.";
@@ -70,7 +107,8 @@ function CollectionStatus({ data }: { data: Reading }) {
   </div>;
 }
 
-function LivePosition() {
+function LivePosition({ code, onSimulate }: { code: Code; onSimulate: () => void }) {
+  const source = sources[code];
   const [{ data, filters }, setPosition] = useState<{ data?: Reading; filters: Filters }>({ filters: allItems });
   const listHeading = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState("");
@@ -84,18 +122,18 @@ function LivePosition() {
       const { signal } = controller;
       setReading(true);
       try {
-        const response = await fetch("/api/hub/sorocaba", {
+        const response = await fetch(source.path, {
           method: "POST", cache: "no-store", redirect: "error", signal,
           headers: { "X-Lyvra-Mode": "beta" },
         });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
           setPosition({ filters: allItems });
-          setError("Acesso indisponível. Reabra o beta pelo Hub com suporte autorizado para Sorocaba.");
+          setError("Acesso indisponível. Reabra o beta pelo Hub com suporte autorizado para " + source.name + ".");
           return;
         }
         if (!response.ok) throw new Error();
-        const next = { ...sorocabaPosition.parse(await response.json()), readAt: Date.now() };
+        const next = { ...source.schema.parse(await response.json()), readAt: Date.now() };
         if (signal.aborted) return;
         setPosition(previous => ({
           data: next,
@@ -121,7 +159,7 @@ function LivePosition() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [attempt]);
+  }, [attempt, source]);
 
   const setFilters = (filters: Filters) => setPosition(previous => ({ ...previous, filters }));
   const onlyMissing = filters.vendor === "missing" && !filters.query && filters.range === "all";
@@ -131,11 +169,13 @@ function LivePosition() {
     listHeading.current?.scrollIntoView({ block: "start" });
   }
 
+  const preparing = data?.unit === "salto_de_pirapora" && !data.enabled && !data.report && !data.lastSuccess &&
+    ["disabled","probe_queued","probe_running","credentials_missing","ready","unavailable"].includes(data.latest);
   return <div aria-busy={reading} className="grid min-w-0 gap-4">
     <section className={card + " grid gap-3"}>
       <div className={row}>
         <div>
-          <p className="eyebrow">CLINICORP · SOROCABA</p>
+          <p className="eyebrow">CLINICORP · {source.name.toUpperCase()}</p>
           <h2 className="font-display mt-1 text-xl font-semibold tracking-tight">Contas a pagar{data && " · " + periodName(data.period)}</h2>
         </div>
         <Button variant="outline" className="rounded-xl" disabled={reading} onClick={() => retry(n => n+1)}>
@@ -143,7 +183,7 @@ function LivePosition() {
         </Button>
       </div>
       {error && <p role="alert" className="rounded-xl bg-[#fff4da] p-3 text-sm text-[#774415]">{error}</p>}
-      {data && <CollectionStatus data={data}/>}
+      {preparing ? <SaltoSetup latest={data.latest} onSimulate={onSimulate}/> : data && <CollectionStatus data={data}/>}
       {data?.report && <Totals report={data.report}/>}
       {data?.report && data.report.missingSuppliers > 0 && <div className={row + " rounded-2xl border border-[#f0deb6] bg-[#fff8e9] p-3 text-[#774415]"}>
         <div role="status" className="flex min-w-0 flex-1 basis-64 gap-2">
@@ -158,9 +198,9 @@ function LivePosition() {
           {onlyMissing ? "Ver todas" : "Ver sem fornecedor"}
         </Button>
       </div>}
-      <p className={small}>{data && !collectionPause(data) && "A coleta é agendada mesmo com o LYVRA fechado. "}<strong>Atualizar leitura</strong> consulta o último relatório salvo.</p>
+      {data && <p className={small}>{!collectionPause(data) && "A coleta é agendada mesmo com o LYVRA fechado. "}<strong>Atualizar leitura</strong> consulta {preparing ? "o estado da configuração no LYVRA." : "o último relatório salvo."}</p>}
     </section>
-    {data?.report && <OpenItems report={data.report} today={data.today} heading={listHeading} filters={filters} setFilters={setFilters}/>}
+    {data?.report && <OpenItems unitName={source.name} report={data.report} today={data.today} heading={listHeading} filters={filters} setFilters={setFilters}/>}
   </div>;
 }
 
@@ -176,8 +216,8 @@ function Totals({ report: r }: { report: SorocabaReport }) {
   </dl>;
 }
 
-function OpenItems({ report, today, heading, filters, setFilters }: {
-  report: SorocabaReport; today: string; heading: Ref<HTMLHeadingElement>; filters: Filters; setFilters: (next: Filters) => void;
+function OpenItems({ unitName, report, today, heading, filters, setFilters }: {
+  unitName: string; report: SorocabaReport; today: string; heading: Ref<HTMLHeadingElement>; filters: Filters; setFilters: (next: Filters) => void;
 }) {
   const { query, vendor, range } = filters;
   const suppliers = new Map<string, number>();
@@ -217,7 +257,7 @@ function OpenItems({ report, today, heading, filters, setFilters }: {
       {(vendor || query || range !== "all") && <button className="text-sm font-medium underline underline-offset-4"
         type="button" onClick={() => setFilters(allItems)}>Limpar filtros</button>}
     </div>
-    {rows.length ? <ul aria-label="Contas em aberto de Sorocaba" className="min-w-0 divide-y divide-[#e1eae4]">
+    {rows.length ? <ul aria-label={"Contas em aberto de " + unitName} className="min-w-0 divide-y divide-[#e1eae4]">
       {rows.map((i, index) => <li key={index} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-sm @2xl:grid-cols-[7rem_1.4fr_1fr_auto]">
         <div><time className="tabular-nums" dateTime={i.due}>{when(i.due)}</time>
           {i.due <= today && <span className="ml-2 text-xs font-medium text-amber-900 @2xl:ml-0 @2xl:block">{i.due < today ? "Vencida" : "Vence hoje"}</span>}

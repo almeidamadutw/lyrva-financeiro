@@ -10,8 +10,8 @@ export function rpcFor(input: {name?:unknown;args?:Record<string,unknown>} | nul
   const args=input?.args;
   if (!args || typeof args!=="object" || Array.isArray(args)) return null;
   const count=Object.keys(args).length;
-  if (input?.name==="claim_sorocaba_xlsx" && count===1 && valid(args.p_token)) return input.name;
-  if (input?.name==="finish_sorocaba_xlsx" && count===2 && valid(args.p_ticket) &&
+  if ((input?.name==="claim_sorocaba_xlsx" || input?.name==="claim_salto_xlsx") && count===1 && valid(args.p_token)) return input.name;
+  if ((input?.name==="finish_sorocaba_xlsx" || input?.name==="finish_salto_xlsx") && count===2 && valid(args.p_ticket) &&
       args.p_result && typeof args.p_result==="object" && !Array.isArray(args.p_result)) return input.name;
   return null;
 }

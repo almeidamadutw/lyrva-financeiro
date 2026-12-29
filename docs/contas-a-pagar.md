@@ -12,15 +12,23 @@ A [aba do LYVRA](../components/accounts-payable.tsx) separa o que está previsto
 
 ## Automação de Sorocaba no beta
 
-Com sessão ativa de suporte global no Hub, abra **Automações** ou **Contas a pagar → Em aberto**. Em **Sorocaba** ou **Todas**, a opção inicial **Clinicorp real** mostra somente Sorocaba. Em Salto, essa consulta fica indisponível.
+Com sessão ativa de suporte global no Hub, abra **Automações** ou **Contas a pagar → Em aberto**. Em **Sorocaba** ou **Todas**, a opção inicial **Clinicorp real** mostra somente Sorocaba. Para testar a outra unidade, selecione [Salto de Pirapora](#automação-de-salto-no-beta) no topo.
 
 [Confira a captura](05-fluxos.md#testar-a-automação-de-sorocaba) do mês vigente em São Paulo. A tela distingue os totais do relatório, das pagas e das abertas. Se a coleta falhar, confira o aviso e a data da última captura válida. **Atualizar leitura** relê o que já está no LYVRA, assim como a atualização a cada cinco minutos e ao voltar à aba.
 
 Se o resumo indicar [cadastro incompleto](#cadastro-incompleto), confira os lançamentos antes de atribuir um fornecedor.
 
-Em **Simulação**, o XLSX fictício fica em memória. A recorrência começa desligada e só funciona com a aba aberta. Uma falha ou a seleção de Salto de Pirapora pausa as leituras. Recarregar a página reinicia a simulação.
+Em **Simulação**, o XLSX fictício fica em memória. A recorrência começa desligada e só funciona com a aba aberta. Uma falha ou troca de unidade pausa as leituras simuladas. Recarregar a página reinicia a simulação.
 
 Na simulação, um título ausente do mês sem confirmação de baixa impede a atualização de toda a lista. As [regras do relatório](03-dados-integracoes.md#relatório-de-sorocaba-no-beta) preservam os demais meses. As leituras de teste não alteram o caixa, a DRE nem os dados reais.
+
+## Automação de Salto no beta
+
+Entre com o suporte pelo Hub, escolha **Salto de Pirapora** e abra **Automações** ou **Contas a pagar → Em aberto**. **Clinicorp real** consulta somente a posição de Salto. **Todas** continua exibindo a posição de Sorocaba com um aviso sobre o escopo.
+
+O estado **Em preparação** indica que ainda falta [validar a conta e os relatórios](07-operacao-testes.md#preparar-a-coleta-de-salto). Sem captura, a tela omite os valores. Clique em **Testar com dados fictícios** para [simular o ciclo](05-fluxos.md#testar-a-automação-de-salto). Os testes e o histórico de Salto ficam separados dos de Sorocaba.
+
+Após a ativação, o resumo real usará a última leitura válida de Salto no mês, com horários, filtros, totais e [aviso de cadastro incompleto](#cadastro-incompleto). Os dados da simulação não entram no relatório, na lista oficial, no caixa ou na DRE.
 
 ### Cadastro incompleto
 
@@ -38,7 +46,7 @@ O XLSX não traz identificador estável por parcela nem saldo residual explícit
 
 ### Retomada automática
 
-Se o serviço de dados ficar indisponível antes da autorização para iniciar, o robô de Sorocaba volta a tentar por conta própria. As tentativas ficam espaçadas em cerca de 10, 20, 40 e depois 60 minutos. Quando consegue a autorização, ele consulta o Clinicorp e confere os três arquivos como de costume. A coleta volta ao ritmo de aproximadamente uma vez por hora. Tudo funciona com o LYVRA fechado.
+Se o serviço de dados ficar indisponível antes da autorização para iniciar, o robô da unidade habilitada volta a tentar por conta própria. As tentativas ficam espaçadas em cerca de 10, 20, 40 e depois 60 minutos. Quando consegue a autorização, ele consulta o Clinicorp e confere os três arquivos como de costume. A coleta volta ao ritmo de aproximadamente uma vez por hora. Tudo funciona com o LYVRA fechado.
 
 Uma falha temporária ao salvar admite um reenvio do mesmo resultado, sem outro login. A posição só muda após uma gravação válida. Em caso de atraso, confira o horário da última leitura antes de usar os totais.
 

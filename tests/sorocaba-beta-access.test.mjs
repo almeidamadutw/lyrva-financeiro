@@ -19,6 +19,7 @@ const position = {
   report: { period, capturedAt, items: [bill], openCents: 500, paidCents: 250,
     totalCents: 750, paidCount: 1, missingSuppliers: 1 },
 };
+const saltoPosition = { ...position, unit:"salto_de_pirapora" };
 
 // Exercise the Deno handler itself in Node. The Hub and RPC transports stay in memory.
 const source = await readFile(new URL("../supabase/functions/lyvra-hub-native/index.ts", import.meta.url), "utf8");
@@ -34,6 +35,7 @@ function bridge({ support = true, native = subject, expired = false, revoked = f
     calls.push([name, args]);
     if (name === "lyvra_hub_read_session") return { data: revoked ? null : protocol.seal(accessToken, secret) };
     if (name === "get_sorocaba_payables_beta") return { data: error ? null : position, error };
+    if (name === "get_salto_payables_beta") return { data: error ? null : saltoPosition, error };
     throw Error("RPC inesperada");
   };
   const hub = async (url, init) => {
@@ -80,6 +82,27 @@ test("o suporte global consulta apenas o piloto pelo beta e mantém as unidades 
   const ordinary = bridge({ support: false, units: ["salto"] });
   assert.equal((await ordinary.send()).status, 403);
   assert.equal(ordinary.calls.length, 0);
+});
+
+test("Salto exige suporte global e sessão nativa atual, sem reutilizar a consulta de Sorocaba", async () => {
+  const { send, calls } = bridge();
+  const res = await send("salto-beta");
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(),{position:saltoPosition});
+  assert.deepEqual(calls.map(([rpc])=>rpc),["lyvra_hub_read_session","get_salto_payables_beta"]);
+  assert.deepEqual(calls[1][1],{p_subject:subject,p_session:session,p_token:digest});
+  assert.equal((await send("salto-beta-extra")).status,400);
+  for (const fixture of [{ support: false }, { support: "true" }, { support: 1 }, { native: randomUUID() },
+    { revoked: true }, { expired: true }]) {
+    const b = bridge(fixture);
+    assert.equal((await b.send("salto-beta")).status,403);
+    assert.ok(!b.calls.some(([name])=>name.startsWith("get_")));
+  }
+  for (const [code,expected] of [["22023",503],["42501",403]]) {
+    const blocked = await bridge({error:{code}}).send("salto-beta");
+    assert.equal(blocked.status,expected);
+    assert.deepEqual(await blocked.json(),{});
+  }
 });
 
 test("papel local de suporte, sessão vencida, revogada ou de outra pessoa não liberam contas", async () => {
@@ -132,6 +155,25 @@ test("a rota exige mesma origem, beta e sessão e só devolve a posição valida
   assert.match(response.headers.get("cache-control"), /no-store/);
   assert.deepEqual(await response.json(), position);
   assert.deepEqual(calls, [["/functions/v1/lyvra-hub-native", { action: "sorocaba-beta", token }]]);
+  const readSalto = headers => worker.fetch(new Request(origin + "/api/hub/salto?unit=sorocaba", {
+    method:"POST", headers:{Origin:origin, Cookie:"__Host-lyvra-hub-embedded-session=" + token,
+      "X-Lyvra-Mode":"beta",...headers},body:JSON.stringify({unit:"sorocaba",action:"introspect"}),
+  }), {}, {});
+  assert.equal((await readSalto({Origin:"https://outra.invalid"})).status,403);
+  assert.equal((await readSalto({"X-Lyvra-Mode":""})).status,403);
+  assert.equal((await readSalto({Cookie:""})).status,401);
+  assert.equal(calls.length,1);
+  assert.equal((await readSalto()).status,503);
+  reply = {position:saltoPosition,accessToken:"privado"};
+  assert.equal((await read()).status,503);
+  const salto = await readSalto();
+  assert.equal(salto.status,200);
+  assert.match(salto.headers.get("cache-control"),/no-store/);
+  assert.deepEqual(await salto.json(),saltoPosition);
+  assert.deepEqual(calls.at(-1),["/functions/v1/lyvra-hub-native",{action:"salto-beta",token}]);
+  reply = {position:{ ...saltoPosition, enabled:false, latest:"disabled", report:null,
+    lastSuccess:null, requestedAt:null, completedAt:null }};
+  assert.deepEqual(await (await readSalto()).json(),reply.position);
   for (const invalid of [
     { unit: "salto" }, { period: "2001-01-01" },
     { report: { ...position.report, items: [{ ...bill, taxId: "privado" }] } },
@@ -144,6 +186,8 @@ test("a rota exige mesma origem, beta e sessão e só devolve a posição valida
     const response = await read();
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), {});
+    reply = {position:{...saltoPosition,...invalid}};
+    assert.equal((await readSalto()).status,503);
   }
   reply = { position };
   for (status of [403, 503]) {

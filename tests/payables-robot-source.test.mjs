@@ -98,3 +98,16 @@ test("exige XLSX simples, sem fórmulas, e oculta erros de leitura externos",asy
   file.arrayBuffer=async()=>{throw new Error("dado-reservado");};
   await reject(file,/Não foi possível ler o XLSX/);
 });
+
+test("o piloto de Salto confere a unidade inclusive nos títulos pagos",async()=>{
+  const branch = "salto_de_pirapora";
+  const row = open.with(0,"Salto de Pirapora");
+  const closed = paid.with(0,"CASAL ODONTO - Salto de Pirapora");
+  const data = await parseRobotBatch(xlsx([header,row,closed]),today,branch);
+  assert.equal(data.items[0].cents,1925);
+  assert.equal(data.closed[0].id,"0009");
+  await reject(xlsx([header,row,closed]),/unidade/i);
+  for (const mixed of [[row,paid],[open,closed],[row.with(0,"Salto?"),closed],[row.with(0,"Salto Grande"),closed]]) {
+    await assert.rejects(parseRobotBatch(xlsx([header,...mixed]),today,branch),/unidade/i);
+  }
+});

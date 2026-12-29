@@ -185,11 +185,17 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 5. **Atualizar leitura** relê a captura salva. A tela faz isso também a cada cinco minutos e ao voltar à aba. A [coleta do servidor](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) segue seu próprio horário.
 6. Após um pagamento, confirme que a leitura é posterior à baixa. Procure o lançamento por descrição, vencimento e valor na lista sem filtros. Confira o pagamento no Clinicorp e a variação das pagas, considerando inclusões e outras mudanças. Se a tela indicar [nova tentativa automática](contas-a-pagar.md#retomada-automática), aguarde uma captura válida. Se indicar pausa, verifique o motivo com o suporte. Não repita o pagamento.
 
+## Testar a automação de Salto
+
+1. Pelo Hub, abra o **LYVRA em modo beta** com suporte global. Selecione **Salto de Pirapora** e entre em **Automações**.
+2. Confira o nome da unidade em **Clinicorp real**. Antes da ativação, **Em preparação** indica o que falta. Um diagnóstico de disponibilidade não confirma leitura de contas.
+3. Selecione **Testar com dados fictícios**. Siga o roteiro abaixo. Ao mudar de unidade, a recorrência simulada da unidade anterior para. Ao retornar, confira se o histórico e os exemplos correspondem à seleção.
+
 ### Testar com dados fictícios
 
 1. Em **Automações**, escolha **Simulação** e mantenha o cenário **Ciclo normal**.
-2. Clique em **Sincronizar agora** e depois em **Ver contas em aberto**. Procure **Dental Piloto Beta** e confira R$ 2.000,00. Volte pelo atalho de **Em aberto** e repita a leitura. O saldo passa para R$ 1.500,00. Na terceira leitura, o título sai da lista após a quitação simulada. A quarta leitura mantém a baixa sem duplicá-la.
-3. Para testar a recorrência, escolha 1, 15 ou 60 minutos e mantenha a aba aberta. O ciclo automático usa o cenário normal. Para simular uma falha, escolha um cenário de erro, como **Título ausente**, e clique em **Simular falha**. Confira a tentativa no histórico e confirme em **Em aberto** que a lista permaneceu igual. A recorrência pausa em caso de falha ou ao selecionar Salto de Pirapora.
+2. Clique em **Sincronizar agora** e depois em **Ver contas em aberto**. Procure **Dental Piloto Beta** em Sorocaba ou **Dental Salto Beta** em Salto e confira R$ 2.000,00. Volte pelo atalho de **Em aberto** e repita a leitura. O saldo passa para R$ 1.500,00. Na terceira leitura, o título sai da lista após a quitação simulada. A quarta leitura mantém a baixa sem duplicá-la.
+3. Para testar a recorrência, escolha 1, 15 ou 60 minutos e mantenha a aba aberta. O ciclo automático usa o cenário normal. Para simular uma falha, escolha um cenário de erro, como **Título ausente**, e clique em **Simular falha**. Confira a tentativa no histórico e confirme em **Em aberto** que a lista permaneceu igual. A recorrência pausa em caso de falha ou ao trocar de unidade.
 4. Recarregue a página para reiniciar o [piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta) com a recorrência desligada.
 
 A simulação não altera a captura real. Fora do beta, a equipe continua usando a [posição importada](#conferir-contas-e-compras) nas duas unidades.

@@ -174,11 +174,15 @@ A [consulta de contas](03-dados-integracoes.md#dados-de-contas-a-pagar) usa `che
 - Para conferir ou reabrir um pedido, a última leitura da unidade deve ter menos de 24 horas, estar sem falha e incluir esse pedido. A conferência exige uma referência. A reabertura preserva a versão anterior e permite uma nova conferência.
 - Nenhuma dessas ações realiza pagamentos ou altera o Clinicorp, o STERYA, as despesas do fechamento ou a DRE. As tabelas de posição, compras, previsões e classificações têm acesso direto revogado para os clientes.
 
-A [consulta real de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) exige modo beta, suporte global confirmado pelo Hub, sessão válida e unidade Sorocaba ativa. A cada leitura, o servidor revalida a identidade, o perfil e as unidades operacionais da sessão. A unidade habitual do perfil pode ser outra. Esse acesso mantém as permissões fora do beta intactas. **Todas** mantém o escopo em Sorocaba. Selecionar Salto não consulta a captura.
+A [consulta real de Sorocaba](05-fluxos.md#testar-a-automação-de-sorocaba) exige modo beta, suporte global confirmado pelo Hub, sessão válida e unidade Sorocaba ativa. A cada leitura, o servidor revalida a identidade, o perfil e as unidades operacionais da sessão. A unidade habitual do perfil pode ser outra. Esse acesso mantém as permissões fora do beta intactas. **Todas** mantém o escopo em Sorocaba. A [consulta de Salto](05-fluxos.md#testar-a-automação-de-salto) exige o mesmo suporte global e a unidade Salto de Pirapora ativa. A resposta de uma unidade não pode preencher a outra.
 
-O acesso é somente de leitura. A função `get_sorocaba_payables_beta` é restrita ao servidor. O navegador não escolhe o mês nem envia comandos ao robô. A consulta não concede acesso à DRE real.
+O acesso é somente de leitura. As funções `get_sorocaba_payables_beta` e `get_salto_payables_beta` são restritas ao servidor. O navegador não escolhe o mês nem envia comandos ao robô. A consulta não concede acesso à DRE real.
 
 A simulação usa dados fictícios, dispensa credenciais do Clinicorp e não grava em produção. Falha de validação ou omissão de um título do mês preserva toda a posição anterior.
+
+### Conta de leitura de Salto
+
+Use uma conta dedicada à consulta de Salto, com as mesmas [permissões mínimas](#conta-de-leitura-de-sorocaba) verificadas para Sorocaba. Confirme o nome exato da unidade no título da página autenticada. A [configuração de Salto](07-operacao-testes.md#preparar-a-coleta-de-salto) é independente. A rota rejeita o título conhecido de Sorocaba e não recorre às credenciais de outra unidade. A simulação dispensa qualquer conta de leitura.
 
 ### Conta de leitura de Sorocaba
 

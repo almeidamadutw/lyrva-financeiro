@@ -113,7 +113,13 @@ O [agendador](../supabase/migrations/20261228125639_payable_schedule.sql) aciona
 
 Os [relatórios em PDF](../lib/finance-report-pdf.ts) e [planilhas Excel](../lib/finance-excel.ts) são preparados no navegador a partir dos dados autorizados. No suporte, as simulações de [inadimplência](../lib/supabase/arrears-beta.ts), [resultado](../lib/supabase/monthly-beta.ts) e [contas](../lib/supabase/payables-beta.ts) usam dados locais.
 
-Na opção **Simulação** do beta, [Automações](../components/payables-automation.tsx) executa a [simulação de Sorocaba](../lib/supabase/payables-robot-beta.ts) na aba aberta. O [processamento](../lib/payables-robot.ts) recebe um XLSX fictício em memória e devolve a posição conciliada.
+Na opção **Simulação** do beta, [Automações](../components/payables-automation.tsx) executa a [simulação por unidade](../lib/supabase/payables-robot-beta.ts) na aba aberta. Cada unidade tem seu próprio histórico, temporizador e posição. O [processamento](../lib/payables-robot.ts) recebe um XLSX fictício em memória e devolve a posição conciliada.
+
+## Coleta de Salto no beta
+
+A [rota de leitura](../app/api/hub/salto/route.ts) fixa a operação `salto-beta` do Hub. A [validação da resposta](../lib/hub-payables.ts) exige o código `salto_de_pirapora`. A [ponte](../supabase/functions/lyvra-hub-native/index.ts) verifica o suporte e a sessão e chama exclusivamente `get_salto_payables_beta`. O seletor **Todas** mantém Sorocaba sem consolidar a unidade em preparação.
+
+A [rota de execução](../app/api/clinicorp/salto/route.ts) e a de Sorocaba reutilizam o [transporte](../lib/clinicorp-payables-route.ts), a [identificação da implantação](../supabase/functions/sorocaba-xlsx-worker/index.ts) e o [coletor](../lib/sorocaba-worker.mjs). Cada rota determina as credenciais e o par de operações de reserva e conclusão. A [migração de Salto](../supabase/migrations/20261229135238_salto_payables_beta.sql) isola tabelas, agendamentos, reservas e tentativas. O único validador SQL de relatório compartilhado é uma função pura, sem consulta a tabelas.
 
 ### Conferência privada de Sorocaba
 
