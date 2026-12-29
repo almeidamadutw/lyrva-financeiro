@@ -43,3 +43,8 @@ next-env.d.ts
 
 /supabase/.temp/
 *.tsbuildinfo
+
+# Fiscal certificates and private keys
+*.pfx
+*.p12
+*.key

@@ -122,7 +122,7 @@ Quando os lançamentos vinculados cobrem o orçamento, ele sai das três listas 
 ## Testar com a conta de suporte
 
 1. Entre pelo Hub e abra o LYVRA. Selecione **Modo beta**. Confira a faixa de teste antes de preencher formulários.
-2. Use apenas exemplos fictícios ao testar alterações. Para consultar contas reais, siga o [roteiro de Sorocaba](#testar-a-automação-de-sorocaba). Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página. Em **Contas a pagar**, simule a conferência de uma compra. Em **Painel anual**, teste os filtros e confira a identificação do beta nos arquivos.
+2. Use apenas exemplos fictícios ao testar alterações. Para consultar contas reais, siga o [roteiro de Sorocaba](#testar-a-automação-de-sorocaba). Para consultar notas emitidas, use o [formulário de conexão do certificado](nfse-sorocaba.md#conectar-pelo-hub) em **Notas fiscais → NFS-e real · Sorocaba**. A conexão e o histórico de notas persistem ao sair do beta. Troque a unidade e experimente as abas. Confira o resultado de uma alteração em Checkouts ou Aprovações sem sair da página. Em **Contas a pagar**, simule a conferência de uma compra. Em **Painel anual**, teste os filtros e confira a identificação do beta nos arquivos.
 3. Selecione **Sair do beta** para voltar ao papel e às unidades do cadastro original. Recarregar a página também apaga os exemplos editados.
 4. Para consultar a atividade da equipe, abra **Métricas** no Hub e filtre por LYVRA. Os testes beta ficam fora dos totais.
 

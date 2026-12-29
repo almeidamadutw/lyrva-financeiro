@@ -1,5 +1,10 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-29 — NFS-e de Sorocaba no beta
+
+- A [tela do suporte](../components/nfse-sorocaba.tsx) separa a consulta de notas emitidas no ADN dos exemplos da simulação. O [processador](../lib/nfse-worker.ts) valida a primeira consulta antes de ativar a leitura agendada. A [migração](../supabase/migrations/20261229131552_nfse_sorocaba_beta.sql) preserva a fila fiscal e sugere vínculos com boletos sem dar baixa. Veja [como conectar e revogar](nfse-sorocaba.md).
+- Passaram 296 testes Node, TypeScript, as compilações Vinext e Next.js, a suíte isolada de PostgreSQL e a conexão mTLS local com certificados descartáveis. O lint manteve quatro avisos anteriores no painel. No Chromium, testamos a interface e a troca de unidade com respostas simuladas, incluindo paginação, acesso revogado e desconexão. Conferimos o emitente pelas chaves históricas e a recusa de acesso sem autenticação na ponte publicada. A [validação com o certificado da clínica](08-pendencias.md#nfs-e-de-sorocaba) continua pendente.
+
 ## 2026-12-29 — Cadastro incompleto no beta de Sorocaba
 
 - O [resumo de contas a pagar](../components/sorocaba-position.tsx) mostra o [alerta de cadastro incompleto](contas-a-pagar.md#cadastro-incompleto) com quantidade, subtotal e atalho para consultar as abertas sem fornecedor. A tela sinaliza pausa, atraso ou tentativa sem confirmação.
