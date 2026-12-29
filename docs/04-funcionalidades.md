@@ -251,7 +251,7 @@ Uma conta pode aparecer no arquivo de títulos e na previsão do Clinicorp. As d
 
 Em **Automações** ou **Contas a pagar → Em aberto**, o suporte autorizado encontra duas opções com **Sorocaba** ou **Todas** selecionada.
 
-- **Clinicorp real** abre por padrão e mostra apenas Sorocaba. Traz a última captura válida do mês, o estado da coleta e as quantidades e valores das contas abertas, pagas e do relatório completo. A lista detalha as abertas por descrição, vencimento, categoria, fornecedor e valor. Use **Ver sem fornecedor** para [conferir os campos vazios](05-fluxos.md#testar-a-automação-de-sorocaba).
+- **Clinicorp real** abre por padrão e mostra apenas Sorocaba. Traz a última captura válida do mês, o estado da coleta e as quantidades e valores das contas abertas, pagas e do relatório completo. A lista detalha as abertas por descrição, vencimento, categoria, fornecedor e valor. Quando há contas abertas sem fornecedor, o alerta [Cadastro incompleto](contas-a-pagar.md#cadastro-incompleto) mostra a quantidade e o subtotal. Use **Ver sem fornecedor** para [conferir os campos vazios](05-fluxos.md#testar-a-automação-de-sorocaba).
 - **Simulação** usa exemplos fictícios. Em **Automações**, teste leituras imediatas ou recorrentes, cenários de erro e as dez últimas tentativas. Em **Em aberto**, teste a importação de uma posição.
 
 A [coleta do servidor](contas-a-pagar.md#conferência-privada-de-sorocaba) continua com o LYVRA fechado. A posição real fica separada da simulação, da importação da equipe e da DRE.

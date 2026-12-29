@@ -248,6 +248,8 @@ O [serviço de contas](../supabase/functions/clinicorp-payables/index.ts) consul
 
 **Clinicorp real** lê o estado da tentativa mais recente e a última [captura válida](#planilhas-de-sorocaba-no-servidor) do mês vigente em São Paulo. Ao virar o mês, a tela aguarda a primeira captura válida do novo período. O [validador](../lib/sorocaba-position.ts) confere unidade, mês, vencimentos, totais e quantidade de abertas sem fornecedor.
 
+O [alerta](contas-a-pagar.md#cadastro-incompleto) soma os centavos das linhas abertas com `supplier` nulo na mesma posição validada, antes de aplicar os filtros. O valor não vira outro lançamento. Cada captura aceita substitui a posição do mês. A lista guarda os detalhes das abertas e os totais das pagas, sem histórico individual de baixas. Uma diferença entre duas contagens de abertas pode incluir lançamentos novos.
+
 Em **Simulação**, o [leitor de dados fictícios](../lib/payables-robot-source.ts) exige unidade Sorocaba, ID do título ou da parcela, fornecedor, vencimento, saldo em aberto e situação. O período cobre todo o mês corrente em São Paulo, pelo vencimento. Cada ID deve ser único. O saldo de uma conta aberta é positivo e a [conciliação](../lib/payables-reconciliation.ts) trabalha em centavos.
 
 Para retirar um título da posição simulada, o relatório precisa indicar pagamento ou cancelamento, com saldo zero, mesmo fornecedor e mesmo vencimento. Situações ambíguas, como “baixado”, “recusado” ou “excluído”, e relatórios sem nenhum título em aberto exigem conferência. Se faltar um título conhecido do mês, o [processamento](../lib/payables-robot.ts) rejeita o lote inteiro. Títulos de outros meses permanecem intactos. Consulte os [limites do piloto](contas-a-pagar.md#automação-de-sorocaba-no-beta).

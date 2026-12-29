@@ -16,11 +16,19 @@ Com sessão ativa de suporte global no Hub, abra **Automações** ou **Contas a 
 
 [Confira a captura](05-fluxos.md#testar-a-automação-de-sorocaba) do mês vigente em São Paulo. A tela distingue os totais do relatório, das pagas e das abertas. Se a coleta falhar, confira o aviso e a data da última captura válida. **Atualizar leitura** relê o que já está no LYVRA, assim como a atualização a cada cinco minutos e ao voltar à aba.
 
-**Ver sem fornecedor** mostra as contas com a coluna Fornecedor vazia no arquivo do Clinicorp. Elas continuam no total. Confira o cadastro na origem antes de atribuir um fornecedor. O LYVRA não deduz o nome pela descrição.
+Se o resumo indicar [cadastro incompleto](#cadastro-incompleto), confira os lançamentos antes de atribuir um fornecedor.
 
 Em **Simulação**, o XLSX fictício fica em memória. A recorrência começa desligada e só funciona com a aba aberta. Uma falha ou a seleção de Salto de Pirapora pausa as leituras. Recarregar a página reinicia a simulação.
 
 Na simulação, um título ausente do mês sem confirmação de baixa impede a atualização de toda a lista. As [regras do relatório](03-dados-integracoes.md#relatório-de-sorocaba-no-beta) preservam os demais meses. As leituras de teste não alteram o caixa, a DRE nem os dados reais.
+
+### Cadastro incompleto
+
+O alerta mostra quantas contas em aberto vieram sem fornecedor e quanto elas somam. Esse valor já faz parte do total em aberto. O cálculo considera o mês inteiro, mesmo com filtros na lista. **Ver sem fornecedor** leva à lista das pendências. **Ver todas** ou **Limpar filtros** restaura a lista completa.
+
+Confira o campo **Fornecedor** no lançamento do Clinicorp. O LYVRA mantém o campo vazio quando a exportação não informa o nome. Verifique se o vínculo se aplica à despesa. O alerta, por si só, não indica erro de pagamento.
+
+Após uma nova coleta válida, saem do alerta as contas que receberam fornecedor ou deixaram de constar em aberto. Quando não há mais contas sem fornecedor, o alerta some e a seleção **Sem fornecedor** é desfeita. Para [conferir uma baixa](05-fluxos.md#testar-a-automação-de-sorocaba), considere também as contas novas do período.
 
 ## Conferência privada de Sorocaba
 

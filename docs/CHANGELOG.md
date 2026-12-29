@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2026-12-29 — Cadastro incompleto no beta de Sorocaba
+
+- O [resumo de contas a pagar](../components/sorocaba-position.tsx) mostra o [alerta de cadastro incompleto](contas-a-pagar.md#cadastro-incompleto) com quantidade, subtotal e atalho para consultar as abertas sem fornecedor. A tela sinaliza pausa, atraso ou tentativa sem confirmação.
+- Após a indisponibilidade do serviço de dados, o diagnóstico e uma nova coleta agendada no servidor passaram. Conferimos a saída de duas contas pagas, o aumento correspondente nas pagas e a entrada de um novo lançamento em aberto. A conferência usou a posição validada no banco e o [contrato da tela](../lib/sorocaba-position.ts) com textos anonimizados. Nenhum lançamento foi editado.
+- Passaram 281 testes automatizados, TypeScript, ESLint nos arquivos alterados, os testes isolados de [coleta](../tests/run-sorocaba-xlsx.mjs) e [acesso](../tests/run-sorocaba-payables-beta.mjs) no banco e as [exportações simuladas](../tests/run-clinicorp-payables-browser.mjs) em Chromium.
+- As compilações Vinext e Next passaram. O [teste da interface](../tests/run-sorocaba-position-browser.mjs) com dados fictícios conferiu o layout em 350, 880 e 1370 px, os filtros, duas baixas sucessivas, os avisos da coleta e a revogação de acesso.
+
 ## 2026-12-28 — Suporte global no piloto de Sorocaba
 
 - A [consulta do beta](../supabase/migrations/20261228180939_sorocaba_beta_hub_support.sql) usa a autorização de suporte confirmada pela ponte do Hub, preservando as unidades operacionais. Apenas o servidor pode consultar a posição. A sessão, as unidades do perfil e a unidade do piloto precisam permanecer válidas.
