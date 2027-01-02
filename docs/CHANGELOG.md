@@ -1,5 +1,12 @@
 # Histórico da documentação | LYVRA
 
+## 2027-01-02 — Recuperação das leituras e aviso de cobrança do WhatsApp
+
+- [Checkouts](07-operacao-testes.md#recuperação-dos-checkouts-e-dos-relatórios) passam a agregar grandes lotes e priorizar os meses recentes, com prazo próprio para a gravação pelo serviço.
+- [Contas a pagar](contas-a-pagar.md#mês-sem-exportação-de-pagamentos) confere o mês sem exportação de Pago por igualdade integral das duas outras planilhas. Repetições de gravação usam o mesmo ticket, sem novo login.
+- [Lembretes](lembretes-vencimento.md#aviso-de-cobrança-da-meta) mostram as falhas 131042 por unidade. A consulta anterior continua disponível. Nenhuma regra de destinatário ou reenvio mudou.
+- Validações locais realizadas com 34 testes do coletor e das planilhas, Chromium offline nas duas unidades e PGlite para checkouts, aviso e rotinas de Sorocaba e Salto. Conferências operacionais permanecem no [acompanhamento](08-pendencias.md).
+
 ## 2026-12-29 — Automação de contas a pagar de Salto no beta
 
 - A [tela do suporte](../components/sorocaba-position.tsx) identifica a unidade e mostra “Em preparação” até a primeira leitura de Salto. A [simulação](../lib/supabase/payables-robot-beta.ts) permite testar inclusão, pagamento parcial, quitação e reprocessamento com dados fictícios separados. A opção Todas continua mostrando apenas a posição de Sorocaba.

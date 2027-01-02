@@ -18,6 +18,7 @@ type ReminderRow = {
   taskId: number;
   taskStatus: string;
   dispatchStatus: string | null;
+  metaBillingIssue: boolean;
   unitCode: string;
   unitName: string;
   patientName: string;
@@ -71,7 +72,18 @@ type ReminderSchedule = {
   ends_at: string;
 };
 
-type DispatchOverview = { task_id: number; status: string };
+type DispatchOverview = { task_id: number; status: string; meta_billing_issue?: boolean };
+
+async function loadDispatchOverview(day: string, unitCode: string | null) {
+  const client = getSupabaseBrowserClient();
+  const args = { p_day: day, p_unit_code: unitCode };
+  const result = await (client as any).rpc("get_payment_reminder_dispatch_overview_v2", args);
+  // Permite atualizar a tela e o banco em momentos diferentes.
+  if (result.error?.code === "PGRST202" || result.error?.code === "42883") {
+    return (client as any).rpc("get_payment_reminder_dispatch_overview", args);
+  }
+  return result;
+}
 
 type PilotReport = {
   day: string;
@@ -224,13 +236,13 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
 
         const [taskResult, overviewResult, scheduleResult, reviewResult] = await Promise.all([
           query,
-          (supabase as any).rpc("get_payment_reminder_dispatch_overview", { p_day: date, p_unit_code: code }),
+          loadDispatchOverview(date, code),
           (supabase as any).rpc("get_payment_reminder_daily_schedule"),
           supabase.rpc("get_payment_reminder_payer_reviews", { p_day: date, p_unit_code: code }),
         ]);
         if (taskResult.error) throw taskResult.error;
         const overview = new Map(((overviewResult.data ?? []) as DispatchOverview[])
-          .map(row => [Number(row.task_id), row.status]));
+          .map(row => [Number(row.task_id), row]));
 
         const reviews = new Map((reviewResult.data ?? []).map(item => [Number(item.task_id), item]));
 
@@ -291,7 +303,8 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
             const patient = patients.get(task.patient_id);
             const installment = installments.get(task.installment_id);
             const taskUnit = units.get(task.unit_id);
-            const status = overview.get(task.id) ?? previousStatuses.get(task.id) ?? null;
+            const dispatch = overview.get(task.id);
+            const status = dispatch?.status ?? previousStatuses.get(task.id) ?? null;
             const review = !overviewResult.error && status === CLINICORP_PAYER_REVIEW ? reviews.get(task.id) ?? null : null;
             const dispatchStatus = review?.approved_at ? REVIEW_APPROVED : status;
             const payer = review ? {
@@ -306,6 +319,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               taskId: task.id,
               taskStatus: task.status,
               dispatchStatus,
+              metaBillingIssue: dispatch?.meta_billing_issue === true && (status === "failed" || status === "rejected"),
               unitCode: taskUnit.code,
               unitName: taskUnit.name,
               patientName: patient.full_name,
@@ -381,6 +395,13 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
     return () => { active = false; };
   }, [unit]);
 
+  const billingIssues = new Map<string, number>();
+  for (const row of rows) {
+    if (row.metaBillingIssue && row.dueDate === date &&
+      (unit === "todas" || row.unitCode === (unit === "salto" ? "salto_de_pirapora" : unit))) {
+      billingIssues.set(row.unitName, (billingIssues.get(row.unitName) ?? 0) + 1);
+    }
+  }
   const payerReview = rows.filter(row => row.dispatchStatus === CLINICORP_PAYER_REVIEW ||
     row.dispatchStatus === "clinicorp_review_expired");
   const visibleRows = onlyPayerReview ? payerReview : rows;
@@ -447,6 +468,20 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
         </div>
       </section>
 
+      {!loading && billingIssues.size > 0 && (
+        <section role="status" className="space-y-2 rounded-2xl border border-[#edcc9b] bg-[#fff6e7] p-5 text-sm leading-6 text-[#734a19]">
+          <h3 className="font-semibold">Falha de pagamento na conta do WhatsApp Business · Meta 131042</h3>
+          <p>Em {dateLabel(date)}, a Meta bloqueou o envio dos seguintes lembretes por um problema na cobrança da conta da clínica.</p>
+          <ul className="list-inside list-disc">
+            {Array.from(billingIssues, ([name, count]) => (
+              <li key={name}>{name} · {count} {count === 1 ? "lembrete" : "lembretes"}</li>
+            ))}
+          </ul>
+          <p>Peça ao responsável pela conta que confira a seção <strong>Cobrança e pagamentos</strong> da Meta.
+            O LYVRA não reenvia esses lembretes automaticamente.</p>
+        </section>
+      )}
+
       <section className="surface-card rounded-[24px] p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -478,7 +513,7 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
           {!readiness.length && !readinessError && <p className="text-sm text-[#718078]">Verificando unidades disponíveis...</p>}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#718078]">
-          O lembrete prioriza o celular da ficha do paciente no Clinicorp. Em caso de falha de entrega, a rotina pode usar outro telefone do mesmo pagador informado no boleto.
+          O lembrete prioriza o celular da ficha do paciente no Clinicorp. Só a falha de entrega 131026 permite uma tentativa no telefone do boleto, após confirmar que o pagador é o próprio paciente.
         </p>
       </section>
 
@@ -579,7 +614,8 @@ export function PaymentReminderReview({ unit }: { unit: string }) {
               {visibleRows.map((row) => {
                 const selectable = canSelectReminder(row);
                 const approved = row.taskStatus === "in_progress";
-                const dispatchLabel = row.dispatchStatus && (DISPATCH_STATUS_LABELS[row.dispatchStatus] ?? "Tentativa registrada");
+                const dispatchLabel = row.metaBillingIssue ? "Falha no pagamento da Meta · 131042"
+                  : row.dispatchStatus && (DISPATCH_STATUS_LABELS[row.dispatchStatus] ?? "Tentativa registrada");
                 const delivered = row.dispatchStatus === "delivered" || row.dispatchStatus === "read";
                 const attention = row.dispatchStatus === CLINICORP_REMINDER_EXCLUSION || row.dispatchStatus === CLINICORP_PAYER_REVIEW ||
                   row.dispatchStatus === "failed" || row.dispatchStatus === "rejected" || row.dispatchStatus === "unconfirmed";

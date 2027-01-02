@@ -2,7 +2,7 @@ import type { WorkSheet } from "xlsx";
 import { z } from "zod";
 import { BillReportError, checkBill, validateArchive } from "./payables-import.ts";
 
-export type ClinicorpReports = { all:Uint8Array; paid:Uint8Array; open:Uint8Array };
+export type ClinicorpReports = { all:Uint8Array; paid:Uint8Array|null; open:Uint8Array };
 export type ClinicorpPosition = {
   items:Array<{ account:string; supplier:string|null; category:string; due:string; cents:number;
     kind:"fixed"|"variable"|"unknown" }>;
@@ -91,7 +91,9 @@ export async function parseClinicorpPosition(reports:ClinicorpReports,today:stri
   // only while validating this batch. Never persist or emit the comparison keys.
   const remaining = new Map<string,number>();
   async function read(view:keyof ClinicorpReports) {
-    const { body,total,categories } = await workbook(reports[view]);
+    const file = reports[view];
+    checkBill(file != null,invalid);
+    const { body,total,categories } = await workbook(file);
     const byCategory = new Map<string,number>();
     let sum = 0;
     for (const row of body) {
@@ -129,7 +131,9 @@ export async function parseClinicorpPosition(reports:ClinicorpReports,today:stri
   }
   try {
     const all = await read("all");
-    const paid = await read("paid");
+    // null is reserved for a paid view without an export. The multiset
+    // below still has to match exactly, including duplicate and zero rows.
+    const paid = reports.paid === null ? {total:0,count:0} : await read("paid");
     const open = await read("open");
     checkBill(items.length,"Nenhuma conta em aberto foi encontrada. A posição atual será mantida.");
     checkBill(!remaining.size && paid.total + open.total === all.total,mismatch);

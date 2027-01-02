@@ -383,3 +383,11 @@ LYVRA_PGLITE_MODULE=../qa/node_modules/@electric-sql/pglite/dist/index.js node t
 ```
 
 Para suspender as novas consultas, use **Desconectar** no beta. Para manutenção, também é possível pausar o trabalho `lyvra_nfse_sorocaba_beta` sem apagar o histórico.
+
+## Recuperação dos checkouts e dos relatórios
+
+Aplique as migrações de 02/01/2027 em ordem. Verifique a [janela de execução](../supabase/migrations/20270102210637_checkout_recovery_window.sql), a [ordem das competências](../supabase/migrations/20270102210739_checkout_recent_first.sql) e os [totais do lote](../supabase/migrations/20270102210952_checkout_bulk_reconciliation.sql). O limite de 50 segundos é local à função pública de aplicação da janela. O relógio do mês corrente continua em 15 minutos, o do mês anterior em três horas e os demais em 24 horas. A fila prioriza o mês anterior quando sua leitura vence. Confira os horários de checkout_sources e checkout_windows por unidade. Só considere o mês atualizado após a transação concluir sem erro.
+
+Para reproduzir sem dados reais, rode node tests/run-checkout-recovery.mjs e node tests/run-reminder-billing-notice.mjs com PGlite. Rode os testes do coletor e do navegador descritos acima. Verifique falha de cobrança e troca de data sem disparar mensagens. A gravação de uma captura admite duas repetições por falha transitória com o mesmo ticket e o tempo restante da rota. Não repita o login.
+
+Para reverter, restaure as definições anteriores das duas funções privadas de checkout e o limite original com ALTER FUNCTION public.apply_checkout_window(uuid,date,jsonb,integer) RESET statement_timeout seguido de NOTIFY pgrst, 'reload schema'. Restaure a versão anterior da interface e do coletor antes de remover as funções v2 pública e privada, nessa ordem. Preserve os comprovantes, históricos e posições salvas.

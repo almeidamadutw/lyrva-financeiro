@@ -148,3 +148,16 @@ test("exige os cabeçalhos exatos, evita conteúdo ativo e recusa arquivos suspe
     await reject({...batch(),all},/2 MB|XLSX/);
   }
 });
+
+test("sem exportação de Pago exige equivalência completa, incluindo multiplicidade e dados de cada linha",async () => {
+  const empty = (o,a) => ({paid:null,open:file(o),all:file(a)});
+  const result = await parse(empty([open,other,open],[open,open,other]));
+  assert.equal(result.paidCount,0);
+  assert.equal(result.items.length,3);
+  assert.equal(result.openCents,result.totalCents);
+  await reject(empty([open],[paid,open]),/não correspondem/);
+  await reject(empty([open],[open.with(7,"Outro fornecedor")]),/não correspondem/);
+  await reject(empty([open],[open,open]),/não correspondem/);
+  await reject(empty([open],[open.with(10,"01/12/2026")]),/não correspondem/);
+  await assert.rejects(parse({...batch([]),paid:undefined}));
+});

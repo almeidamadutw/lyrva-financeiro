@@ -1,5 +1,11 @@
 # Backlog e pendências
 
+## Conferências de janeiro de 2027
+
+- Confirmar a atualização dos dois meses mais recentes de checkouts por unidade e o avanço das leituras históricas.
+- Conferir no beta a primeira captura do mês e verificar no Clinicorp as pendências de fornecedor da competência anterior. Salto exige identificação inequívoca da unidade, configuração da conta restrita e primeira coleta acompanhada antes de ativar a recorrência.
+- Conferir a regularização da cobrança do WhatsApp Business de cada unidade na Meta, o aviso por data e a próxima entrega autorizada. Manter a revisão de pagador e as reservas anteriores.
+
 ## Diárias / Pagamentos de Profissionais
 
 A aba cobre folha mensal por unidade e profissional, assinatura de presença no tablet, regras versionadas, cálculo de entregas e procedimentos por item, conferência financeira, bloqueio de duplicidade, registro do pagamento por dia e histórico.

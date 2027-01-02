@@ -193,3 +193,9 @@ A [conferência privada](02-arquitetura.md#conferência-privada-de-sorocaba) exi
 ## Certificado fiscal do beta
 
 O [piloto de Sorocaba](nfse-sorocaba.md) exige suporte global confirmado pelo Hub e sessão nativa válida. A rota fixa o emissor no servidor. Não aceita um CNPJ, uma unidade ou um cursor enviados pelo navegador. A ativação exige consentimento explícito e primeira consulta válida. A desconexão elimina a credencial do cofre e invalida a reserva em curso. Cada conexão e desconexão registra a conta e o horário. Somente o processador com a autorização de uso único pode recuperar a credencial para consulta agendada. O beta não permite emissão, cancelamento nem baixa financeira.
+
+## Consulta de falhas e recuperação
+
+A consulta de falha de cobrança exige perfil ativo e acesso à unidade dentro da mesma janela da consulta original. A função pública usa os privilégios de quem chama. O cálculo privado restringe os resultados ao mesmo escopo. Nenhum novo acesso a mensagens, payloads ou números de telefone foi concedido.
+
+A atualização de checkouts continua restrita ao serviço. O limite de 50 segundos vale exclusivamente para a chamada de gravação de janela, abaixo dos 60 segundos da requisição. A coleta de contas a pagar mantém as contas separadas, a pausa por falha de autenticação e o bloqueio por unidade divergente.

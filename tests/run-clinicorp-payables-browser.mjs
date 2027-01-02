@@ -220,11 +220,16 @@ try {
   // error or challenge may not be retried with the same credentials.
   const signIn="https://sistema.clinicorp.com/auth/login?from=%2Freports%2Ffinancial%2Faccounts-payable";
   const syntheticSaltoTitle="CLINICORP - TESTE DE UNIDADE B";
-  const checkSession=async ({blocked=false,stale=false,salto=false,switched=""}={})=>{
+  const checkSession=async ({blocked=false,stale=false,salto=false,switched="",noPaid=false}={})=>{
     const visits=[],steps=[];
     // Only the initial visit and the sign-in may load a document. The rest
     // of the session switches views and remounts the form via the app menu.
-    const app=fixture("defaultBatch").replace("</html>",`
+    const template=fixture("defaultBatch");
+    const html=noPaid ? template
+      .replace('selected=box.innerText;', 'selected=box.innerText; if (selected==="Pago") { const refreshed=box.cloneNode(true); refreshed.id="fresh-status"; box.replaceWith(refreshed); return; }')
+      .replace('Todos:"310,11"', 'Todos:"100,11"')
+      .replace(reports.Todos,reports["Contas a Pagar"]) : template;
+    const app=html.replace("</html>",`
       <button id="toggle" aria-label="Menu">Menu</button>
       <button id="reports" hidden>Relatórios</button>
       <section id="catalog" hidden>
@@ -310,6 +315,10 @@ try {
       };
       assert.deepEqual(result,{error:"wrong_unit"});
       assert.deepEqual(steps,traces[switched]);
+    } else if (noPaid) {
+      assert.deepEqual(steps,["Listar","total Contas a Pagar","Exportar para XLSX",...menuSteps,
+        "Contas a Pagar","Pago","Listar",...menuSteps,"Contas a Pagar","Todos","Listar","total Todos","Exportar para XLSX"]);
+      assert.deepEqual(result,{...position,paidCents:0,paidCount:0,totalCents:position.openCents});
     } else if (stale) {
       assert.deepEqual(steps,["Listar","total Contas a Pagar","Exportar para XLSX",...menuSteps]);
       assert.deepEqual(result,{error:"collection_failed"});
@@ -325,6 +334,8 @@ try {
   await checkSession({salto:true,stale:true});
   for (const switched of ["login","menu","download"]) await checkSession({salto:true,switched});
   await checkSession({salto:true});
+  await checkSession({noPaid:true});
+  console.log("Sem XLSX de Pago, duas exportações equivalentes conferidas no Chromium offline.");
   console.log("Duas unidades simuladas · desafio, resultado anterior e troca de unidade no login, menu e download bloqueados.");
   console.log("Chromium offline · três relatórios validados por unidade e duas coletas individuais de Sorocaba.");
 } finally {
