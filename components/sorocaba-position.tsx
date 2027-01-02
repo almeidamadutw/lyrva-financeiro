@@ -162,6 +162,7 @@ function LivePosition({ code, onSimulate }: { code: Code; onSimulate: () => void
   }, [attempt, source]);
 
   const setFilters = (filters: Filters) => setPosition(previous => ({ ...previous, filters }));
+  const zeroCount = data?.report?.items.filter(item => item.cents === 0).length ?? 0;
   const onlyMissing = filters.vendor === "missing" && !filters.query && filters.range === "all";
   function showAccounts() {
     setFilters(onlyMissing ? allItems : { ...allItems, vendor: "missing" });
@@ -185,6 +186,10 @@ function LivePosition({ code, onSimulate }: { code: Code; onSimulate: () => void
       {error && <p role="alert" className="rounded-xl bg-[#fff4da] p-3 text-sm text-[#774415]">{error}</p>}
       {preparing ? <SaltoSetup latest={data.latest} onSimulate={onSimulate}/> : data && <CollectionStatus data={data}/>}
       {data?.report && <Totals report={data.report}/>}
+      {zeroCount > 0 && <div role="status" className="rounded-2xl border border-[#f0deb6] bg-[#fff8e9] p-3 text-sm text-[#774415]">
+        <h3 className="font-semibold">Conferir valores no Clinicorp</h3>
+        <p>{count(zeroCount)} com valor de R$ 0,00. Esses registros continuam em aberto e não aumentam a soma a pagar.</p>
+      </div>}
       {data?.report && data.report.missingSuppliers > 0 && <div className={row + " rounded-2xl border border-[#f0deb6] bg-[#fff8e9] p-3 text-[#774415]"}>
         <div role="status" className="flex min-w-0 flex-1 basis-64 gap-2">
           <AlertCircle className="mt-0.5 size-4 shrink-0"/>
@@ -264,6 +269,7 @@ function OpenItems({ unitName, report, today, heading, filters, setFilters }: {
         </div>
         <div className="col-span-2 min-w-0 [overflow-wrap:anywhere] @2xl:col-span-1">
           <p className="font-semibold">{i.account}</p>
+          {i.cents === 0 && <span className="text-[13px] font-medium text-[#915509]">Valor zerado · conferir no Clinicorp</span>}
           <p className={small}>{i.category} · {kinds[i.kind]}</p>
         </div>
         <div className="col-span-2 [overflow-wrap:anywhere] @2xl:col-span-1">

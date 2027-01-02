@@ -199,3 +199,7 @@ O [piloto de Sorocaba](nfse-sorocaba.md) exige suporte global confirmado pelo Hu
 A consulta de falha de cobrança exige perfil ativo e acesso à unidade dentro da mesma janela da consulta original. A função pública usa os privilégios de quem chama. O cálculo privado restringe os resultados ao mesmo escopo. Nenhum novo acesso a mensagens, payloads ou números de telefone foi concedido.
 
 A atualização de checkouts continua restrita ao serviço. O limite de 50 segundos vale exclusivamente para a chamada de gravação de janela, abaixo dos 60 segundos da requisição. A coleta de contas a pagar mantém as contas separadas, a pausa por falha de autenticação e o bloqueio por unidade divergente.
+
+## Valor zerado na consulta automática
+
+O valor zero em uma linha exige conciliação e saldo total em aberto positivo. O alerta mantém as permissões do beta e não autoriza baixas, alterações de caixa ou edições no Clinicorp.

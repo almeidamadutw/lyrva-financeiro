@@ -2,7 +2,8 @@
 
 ## Conferências de janeiro de 2027
 
-- Confirmar a atualização dos dois meses mais recentes de checkouts por unidade e o avanço das leituras históricas.
+- Acompanhar o avanço das leituras históricas de checkouts após a atualização dos dois meses recentes.
+- Revisar no Clinicorp os [valores zerados](contas-a-pagar.md#contas-em-aberto-com-valor-zerado) sinalizados na primeira posição válida do mês.
 - Conferir no beta a primeira captura do mês e verificar no Clinicorp as pendências de fornecedor da competência anterior. Salto exige identificação inequívoca da unidade, configuração da conta restrita e primeira coleta acompanhada antes de ativar a recorrência.
 - Conferir a regularização da cobrança do WhatsApp Business de cada unidade na Meta, o aviso por data e a próxima entrega autorizada. Manter a revisão de pagador e as reservas anteriores.
 

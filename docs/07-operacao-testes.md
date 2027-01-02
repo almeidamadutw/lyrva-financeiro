@@ -395,3 +395,7 @@ Para reverter, restaure as definições anteriores das duas funções privadas d
 ## Como localizar um XLSX recusado
 
 Em caso de invalid_report após uma consulta autorizada, confira X-Lyvra-Probe na resposta do serviço. O prefixo xlsx seguido de all, open ou paid identifica o relatório. O último trecho indica qual verificação recusou a planilha, como supplier para fornecedor, sum para soma ou occurrence para lançamento sem correspondência. O diagnóstico não traz valores nem conteúdo das células e não dispensa a conferência no Clinicorp. Corrija a origem ou o leitor antes da próxima validação. Para reverter, restaure o leitor e o serviço da versão anterior juntos.
+
+## Conferir valores zerados no beta
+
+Execute `node --test tests/clinicorp-payables-xlsx.test.mjs` e `node tests/run-sorocaba-xlsx.mjs`. Confira a aceitação de um lote misto, inclusive com repetições, e a rejeição de um lote todo zerado. Confirme que a posição anterior permanece em caso de divergência e que o painel destaca as linhas para revisão. Ao reverter, mantenha o leitor de posições compatível com linhas já coletadas.

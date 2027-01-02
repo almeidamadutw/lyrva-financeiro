@@ -268,3 +268,7 @@ A opção **Atualizar** repete a leitura local. Os [arquivos PDF e Excel](#baixa
 ## Alertas operacionais do Financeiro
 
 Em [Lembretes de boleto](lembretes-vencimento.md#aviso-de-cobrança-da-meta), o retorno 131042 destaca as falhas de cobrança da Meta por unidade e por tarefa. Em [Contas a pagar](contas-a-pagar.md#mês-sem-exportação-de-pagamentos), a conferência do mês sem pagamentos exige igualdade entre os relatórios completo e de abertas. A atualização dos checkouts dá prioridade ao mês corrente e, quando vencida a leitura, ao anterior.
+
+## Conferência de contas zeradas
+
+O [painel de contas a pagar](../components/sorocaba-position.tsx) destaca a quantidade com valor zerado e identifica cada registro na lista para conferência na origem.
