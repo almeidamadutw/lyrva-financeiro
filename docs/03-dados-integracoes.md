@@ -294,3 +294,7 @@ A função privada de checkout usa consultas por orçamento quando há menos de 
 A consulta [get_payment_reminder_dispatch_overview_v2](../supabase/migrations/20270102210526_reminder_billing_notice.sql) mantém tarefa e estado da função anterior e acrescenta apenas meta_billing_issue. O cálculo privado considera a tentativa efetiva. Na ausência da nova função a tela consulta a versão anterior.
 
 O [leitor de planilhas](../lib/clinicorp-payables-xlsx.ts) admite a ausência de exportação de Pago somente no [caso conciliado](contas-a-pagar.md#mês-sem-exportação-de-pagamentos). O serviço pode informar a etapa do erro no cabeçalho X-Lyvra-Probe usando uma lista de códigos fixos. Os comprovantes e valores individuais não vão para o cabeçalho.
+
+## Diagnóstico da leitura XLSX
+
+O [leitor](../lib/clinicorp-payables-xlsx.ts) indica a etapa da recusa ao [coletor](../lib/sorocaba-worker.mjs) por um atributo não enumerável. Somente o nome fixo da visão e da verificação compõe o código de diagnóstico da resposta autenticada. O banco continua recebendo invalid_report, sem novos campos na posição ou no histórico.

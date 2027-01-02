@@ -391,3 +391,7 @@ Aplique as migrações de 02/01/2027 em ordem. Verifique a [janela de execução
 Para reproduzir sem dados reais, rode node tests/run-checkout-recovery.mjs e node tests/run-reminder-billing-notice.mjs com PGlite. Rode os testes do coletor e do navegador descritos acima. Verifique falha de cobrança e troca de data sem disparar mensagens. A gravação de uma captura admite duas repetições por falha transitória com o mesmo ticket e o tempo restante da rota. Não repita o login.
 
 Para reverter, restaure as definições anteriores das duas funções privadas de checkout e o limite original com ALTER FUNCTION public.apply_checkout_window(uuid,date,jsonb,integer) RESET statement_timeout seguido de NOTIFY pgrst, 'reload schema'. Restaure a versão anterior da interface e do coletor antes de remover as funções v2 pública e privada, nessa ordem. Preserve os comprovantes, históricos e posições salvas.
+
+## Como localizar um XLSX recusado
+
+Em caso de invalid_report após uma consulta autorizada, confira X-Lyvra-Probe na resposta do serviço. O prefixo xlsx seguido de all, open ou paid identifica o relatório. O último trecho indica qual verificação recusou a planilha, como supplier para fornecedor, sum para soma ou occurrence para lançamento sem correspondência. O diagnóstico não traz valores nem conteúdo das células e não dispensa a conferência no Clinicorp. Corrija a origem ou o leitor antes da próxima validação. Para reverter, restaure o leitor e o serviço da versão anterior juntos.

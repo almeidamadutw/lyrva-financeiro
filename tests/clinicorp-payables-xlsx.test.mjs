@@ -161,3 +161,13 @@ test("sem exportação de Pago exige equivalência completa, incluindo multiplic
   await reject(empty([open],[open.with(10,"01/12/2026")]),/não correspondem/);
   await assert.rejects(parse({...batch([]),paid:undefined}));
 });
+
+test("diagnóstico da validação identifica só a etapa e a visão, sem células ou nomes",async()=>{
+  await assert.rejects(parse(batch([], [open.with(7,"SIGILO\nPRIVADO")])),e=>{
+    assert.equal(e.validationStage,"all_supplier");
+    assert.equal(Object.keys(e).includes("validationStage"),false);
+    assert.doesNotMatch(JSON.stringify(e)+e.message,/SIGILO|PRIVADO/);
+    return true;
+  });
+  await assert.rejects(parse({...batch(),paid:null}),e=>e.validationStage==="open_balance");
+});
