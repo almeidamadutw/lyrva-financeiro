@@ -1,5 +1,9 @@
 # Histórico da documentação | LYVRA
 
+## 2027-01-02 — Diagnóstico de leitura dos relatórios
+
+O [coletor](../lib/sorocaba-worker.mjs) indica a etapa da rejeição sem divulgar células, nomes ou valores. A validação e a última posição válida foram preservadas. Passaram 35 testes de leitura, navegação e execução, incluindo isolamento das informações de diagnóstico.
+
 ## 2027-01-02 — Recuperação das leituras e aviso de cobrança do WhatsApp
 
 - [Checkouts](07-operacao-testes.md#recuperação-dos-checkouts-e-dos-relatórios) passam a agregar grandes lotes e priorizar os meses recentes, com prazo próprio para a gravação pelo serviço.

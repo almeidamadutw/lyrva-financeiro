@@ -98,3 +98,7 @@ Verificar o primeiro ciclo de consulta das 6h ou 18h e, quando houver uma decis�
 ## NFS-e de Sorocaba
 
 A primeira consulta com o certificado da clínica e a execução posterior com a tela fechada dependem da conexão autorizada no beta. [Compare um período conhecido](nfse-sorocaba.md#implantação-e-conferência) com a fonte fiscal, sobretudo substituições, cancelamentos, notas antigas e pagamentos de terceiros. A cobertura do histórico municipal e os vínculos com boletos precisam dessa validação. Salto e a alteração da fila do Financeiro ficam fora do piloto.
+
+## Validação dos relatórios na virada de mês
+
+Conferir no [diagnóstico do coletor](07-operacao-testes.md#como-localizar-um-xlsx-recusado) a etapa de eventuais recusas. Não considerar o último arquivo atualizado até a conciliação de uma nova posição.
