@@ -1,5 +1,9 @@
 # Histórico da documentação | LYVRA
 
+## 2027-01-02 — Conferência de contas com valor zerado no beta
+
+A consulta das duas unidades identifica [contas zeradas](contas-a-pagar.md#contas-em-aberto-com-valor-zerado) em posições conciliadas com saldo positivo. Foram aprovados 36 testes do leitor, navegador e coletor, além das rotinas locais de banco para Sorocaba e Salto. A confirmação da coleta em produção segue no [acompanhamento](08-pendencias.md).
+
 ## 2027-01-02 — Diagnóstico de leitura dos relatórios
 
 O [coletor](../lib/sorocaba-worker.mjs) indica a etapa da rejeição sem divulgar células, nomes ou valores. A validação e a última posição válida foram preservadas. Passaram 35 testes de leitura, navegação e execução, incluindo isolamento das informações de diagnóstico.

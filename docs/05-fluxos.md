@@ -213,3 +213,7 @@ A simulação não altera a captura real. Fora do beta, a equipe continua usando
 1. Em Checkouts, selecione cada unidade e confira o horário da leitura. Confira o mês atual e o anterior antes de revisar períodos antigos.
 2. Em Contas a pagar, separe [mês sem pagamentos](contas-a-pagar.md#mês-sem-exportação-de-pagamentos) de posição desatualizada. Verifique a competência e os totais.
 3. Em Lembretes de boleto, abra o dia e confira o [aviso por unidade](lembretes-vencimento.md#aviso-de-cobrança-da-meta). Uma falha de cobrança da conta empresarial não libera reenvio.
+
+## Revisar contas com valor zerado
+
+Abra as contas a pagar da unidade, procure os itens com aviso de valor zerado e compare o vencimento e a descrição no Clinicorp. Se o valor estiver incorreto, o responsável deve conferir o documento de origem e validar a próxima leitura.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as XLSX from "xlsx";
 import { parseClinicorpPosition } from "../lib/clinicorp-payables-xlsx.ts";
+import { sorocabaPosition, saltoPosition } from "../lib/sorocaba-position.ts";
 import { BillReportError, readOpenBills } from "../lib/payables-import.ts";
 
 const today = "2026-12-28";
@@ -92,7 +93,7 @@ test("recusa campos ausentes, datas inválidas e valores que não representam ce
     await reject(batch([paid],[open.with(1,value)]),/datas/);
   }
   await reject(batch([paid.with(10,"32/12/2026")]),/datas/);
-  for (const value of ["62.16",62.161,-62.16,null,0,1_000_000_000]) {
+  for (const value of ["62.16",62.161,-62.16,null,1_000_000_000]) {
     await reject(batch([paid],[open.with(3,value)]),/centavos/);
   }
   const max = await parse(batch([paid],[open.with(3,999_999_999.99)]));
@@ -170,4 +171,26 @@ test("diagnóstico da validação identifica só a etapa e a visão, sem célula
     return true;
   });
   await assert.rejects(parse({...batch(),paid:null}),e=>e.validationStage==="open_balance");
+});
+
+test("valor zero continua na lista de conferência, com saldo positivo e equivalência integral",async()=>{
+  const zero = open.with(3,0);
+  const parsed = await parse({...batch([],[other,zero,zero]),paid:null});
+  assert.equal(parsed.openCents,6023);
+  assert.equal(parsed.totalCents,6023);
+  assert.equal(parsed.items.length,3);
+  assert.equal(parsed.items.filter(i=>i.cents===0).length,2);
+  assert.equal(parsed.paidCount,0);
+  await assert.rejects(parse(batch([paid],[zero])));
+  await assert.rejects(parse(batch([],[zero,other],[other])));
+  await assert.rejects(parse(batch([],[zero.with(3,"0"),other])));
+  await assert.rejects(parse(batch([],[zero.with(3,-0.00000001),other])));
+  const period="2026-12-01", capturedAt="2026-12-28T14:00:00Z";
+  const report={...parsed,period,capturedAt};
+  for (const [schema,unit] of [[sorocabaPosition,"sorocaba"],[saltoPosition,"salto_de_pirapora"]]) {
+    const position={unit,period,today,enabled:true,latest:"success",requestedAt:null,completedAt:null,lastSuccess:capturedAt,nextTry:null,report};
+    assert.ok(schema.safeParse(position).success);
+    assert.ok(!schema.safeParse({...position,report:{...report,openCents:0,totalCents:0,items:report.items.slice(1),missingSuppliers:0}}).success);
+    assert.ok(!schema.safeParse({...position,report:{...report,openCents:6024,totalCents:6024}}).success);
+  }
 });

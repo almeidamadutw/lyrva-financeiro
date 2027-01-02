@@ -298,3 +298,7 @@ O [leitor de planilhas](../lib/clinicorp-payables-xlsx.ts) admite a ausência de
 ## Diagnóstico da leitura XLSX
 
 O [leitor](../lib/clinicorp-payables-xlsx.ts) indica a etapa da recusa ao [coletor](../lib/sorocaba-worker.mjs) por um atributo não enumerável. Somente o nome fixo da visão e da verificação compõe o código de diagnóstico da resposta autenticada. O banco continua recebendo invalid_report, sem novos campos na posição ou no histórico.
+
+## Linhas zeradas na consulta de contas a pagar
+
+O [leitor de planilhas](../lib/clinicorp-payables-xlsx.ts) distingue zero numérico de valor ausente. O [validador compartilhado](../supabase/migrations/20270102212345_xlsx_zero_review.sql) confere cada linha, o total positivo em aberto e a soma com os pagamentos. A consulta das duas unidades usa a mesma validação no aplicativo.

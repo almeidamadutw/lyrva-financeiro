@@ -179,6 +179,14 @@ try {
   assert.equal(snapshot.missing_suppliers,1);
   assert.equal(snapshot.period.toISOString().slice(0,10),today.slice(0,7)+"-01");
 
+  const review = await readFile(new URL("../supabase/migrations/20270102212345_xlsx_zero_review.sql",import.meta.url),"utf8");
+  await admin(review);
+  await admin(review);
+  const validate = position => scalar("select private.valid_sorocaba_xlsx($1,$2)",[JSON.stringify(position),today.slice(0,7)+"-01"]);
+  const mixed = {...valid,items:[...valid.items,{...row,cents:0}]};
+  assert.equal(await validate(mixed),true);
+  assert.equal(await validate({...mixed,items:[{...row,cents:0}],openCents:0,totalCents:546,missingSuppliers:0}),false);
+  assert.equal(await validate({...mixed,items:[...valid.items,{...row,cents:"0"}]}),false);
   // A valid capability only permits a single attempt, including rejected inputs.
   const badRows = [
     {account:""},{account:"a".repeat(121)},{account:null},{account:"x\nx"},{category:2},{supplier:" "},

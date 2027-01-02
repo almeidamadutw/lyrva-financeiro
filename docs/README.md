@@ -55,3 +55,5 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 Consulte o [aviso de cobrança da Meta](lembretes-vencimento.md#aviso-de-cobrança-da-meta), a [conferência sem pagamentos](contas-a-pagar.md#mês-sem-exportação-de-pagamentos) e o [roteiro de recuperação dos checkouts](07-operacao-testes.md#recuperação-dos-checkouts-e-dos-relatórios).
 
 Veja [como localizar um XLSX recusado](07-operacao-testes.md#como-localizar-um-xlsx-recusado) sem registrar conteúdo financeiro.
+
+Consulte a [conferência de valores zerados](contas-a-pagar.md#contas-em-aberto-com-valor-zerado) na leitura automática das contas a pagar.

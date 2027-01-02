@@ -94,3 +94,7 @@ Veja os [contratos de leitura](03-dados-integracoes.md#dados-de-contas-a-pagar),
 A coleta consulta os três filtros. Se **Pago** não disponibilizar uma exportação após a espera, o serviço verifica de novo a unidade, o período, todos os filtros, a ausência do botão, a disponibilidade de **Listar** e a ausência de um total positivo. Só aceita zero se **Todos** e **Contas a Pagar** tiverem lançamentos idênticos nas 12 colunas, inclusive repetições, com totais e categorias conferidos nas duas abas. Uma posição sem nenhuma conta em aberto continua bloqueada. Um arquivo inválido, um download interrompido ou uma diferença de fornecedor impede a atualização.
 
 A virada do mês não comprova a quitação de contas antigas. Para conferir um fornecedor em branco, consulte o mês original e identifique o lançamento por descrição, valor e vencimento no Clinicorp. Não presuma um fornecedor para impostos.
+
+## Contas em aberto com valor zerado
+
+No beta, a leitura automática mantém a conta com zero numérico quando o lançamento também consta em **Todos**, as categorias fecham e a soma em aberto é positiva. A lista mostra **Valor zerado · conferir no Clinicorp**. A conta entra na quantidade e permanece em aberto até a próxima posição validada. Se o saldo do conjunto inteiro for zero ou faltar um valor, o serviço preserva a última posição válida. A importação manual mantém suas regras.

@@ -7,7 +7,7 @@ const cents = z.number().int().safe().nonnegative();
 const label = z.string().trim().min(1).refine(s => Array.from(s).length <= 120 && !/[\p{Cc}\p{Cf}]/u.test(s));
 const item = z.object({
   account: label, supplier: label.nullable(), category: label, due: date,
-  kind: z.enum(["fixed", "variable", "unknown"]), cents: cents.positive().max(99999999999),
+  kind: z.enum(["fixed", "variable", "unknown"]), cents: cents.max(99999999999),
 }).strict();
 
 const report = z.object({
@@ -27,7 +27,7 @@ function monthlyPosition<U extends "sorocaba" | "salto_de_pirapora">(unit: U) {
   }).strict().refine(({ today, period, report: r }) => {
     const month = today.slice(0, 7);
     if (period !== month + "-01") return false;
-    return !r || (r.period === period && r.items.length + r.paidCount <= 1000 &&
+    return !r || (r.period === period && r.openCents > 0 && r.items.length + r.paidCount <= 1000 &&
       r.items.every(i => i.due.slice(0, 7) === month) &&
       r.items.reduce((sum, i) => sum + i.cents, 0) === r.openCents &&
       r.items.filter(i => i.supplier === null).length === r.missingSuppliers &&

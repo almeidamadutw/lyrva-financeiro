@@ -119,7 +119,7 @@ export async function parseClinicorpPosition(reports:ClinicorpReports,today:stri
       const category = label(row[9]) || "Sem categoria";
       stage("amount");
       const value = cents(row[3]);
-      checkBill(value <= 99999999999 && (view !== "open" || value > 0),"Confira o valor de cada conta em centavos.");
+      checkBill(value <= 99999999999 && (value !== 0 || row[3] === 0),"Confira o valor de cada conta em centavos.");
       sum += value;
       byCategory.set(category,(byCategory.get(category) ?? 0) + value);
       stage("due");
@@ -163,6 +163,7 @@ export async function parseClinicorpPosition(reports:ClinicorpReports,today:stri
     const open = await read("open");
     stage("empty");
     checkBill(items.length,"Nenhuma conta em aberto foi encontrada. A posição atual será mantida.");
+    checkBill(open.total > 0,"Confira o saldo das contas em aberto em centavos.");
     stage("balance");
     checkBill(!remaining.size && paid.total + open.total === all.total,mismatch);
     return {items,openCents:open.total,paidCents:paid.total,totalCents:all.total,
