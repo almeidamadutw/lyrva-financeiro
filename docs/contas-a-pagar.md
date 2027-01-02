@@ -48,7 +48,7 @@ O XLSX não traz identificador estável por parcela nem saldo residual explícit
 
 Se o serviço de dados ficar indisponível antes da autorização para iniciar, o robô da unidade habilitada volta a tentar por conta própria. As tentativas ficam espaçadas em cerca de 10, 20, 40 e depois 60 minutos. Quando consegue a autorização, ele consulta o Clinicorp e confere os três arquivos como de costume. A coleta volta ao ritmo de aproximadamente uma vez por hora. Tudo funciona com o LYVRA fechado.
 
-Uma falha temporária ao salvar admite um reenvio do mesmo resultado, sem outro login. A posição só muda após uma gravação válida. Em caso de atraso, confira o horário da última leitura antes de usar os totais.
+Uma falha temporária ao salvar admite até duas novas tentativas de gravar o mesmo resultado e o mesmo ticket, sem outro login. A posição só muda após uma gravação válida. Em caso de atraso, confira o horário da última leitura antes de usar os totais.
 
 Uma pausa manual, um bloqueio de acesso ou a identificação de unidade incorreta exige revisão. Três falhas de coletas que já receberam autorização também pausam a rotina. O [roteiro de operação](07-operacao-testes.md#operar-a-conferência-privada-de-sorocaba) explica como distinguir os casos.
 
@@ -88,3 +88,9 @@ O [agendamento](../supabase/migrations/20261228125639_payable_schedule.sql) veri
 As credenciais por unidade e a chave de execução permanecem no servidor. O serviço usa as variáveis de credenciais do Clinicorp já existentes. Em `system_secrets`, usa `clinicorp_auto_sync_key`, `sterya_purchase_anon` e `sterya_purchase_token`. No STERYA, autorize somente a empresa vinculada à unidade, com o resumo SHA-256 do segredo na tabela privada de autorizações. Nunca inclua o segredo no cliente, nos relatórios ou nos registros de execução.
 
 Veja os [contratos de leitura](03-dados-integracoes.md#dados-de-contas-a-pagar), os [testes de operação](07-operacao-testes.md#validar-contas-a-pagar) e o [teste PostgreSQL isolado](../tests/run-accounts-payable.mjs).
+
+## Mês sem exportação de pagamentos
+
+A coleta consulta os três filtros. Se **Pago** não disponibilizar uma exportação após a espera, o serviço verifica de novo a unidade, o período, todos os filtros, a ausência do botão, a disponibilidade de **Listar** e a ausência de um total positivo. Só aceita zero se **Todos** e **Contas a Pagar** tiverem lançamentos idênticos nas 12 colunas, inclusive repetições, com totais e categorias conferidos nas duas abas. Uma posição sem nenhuma conta em aberto continua bloqueada. Um arquivo inválido, um download interrompido ou uma diferença de fornecedor impede a atualização.
+
+A virada do mês não comprova a quitação de contas antigas. Para conferir um fornecedor em branco, consulte o mês original e identifique o lançamento por descrição, valor e vencimento no Clinicorp. Não presuma um fornecedor para impostos.

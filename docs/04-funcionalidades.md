@@ -264,3 +264,7 @@ O [Painel anual](painel-anual.md) reúne duas consultas da gestão com comparaç
 - **Inadimplência** mostra a abertura, os novos atrasos, o recebido, as renegociações, os descontos, os cancelamentos, os ajustes e o saldo final. Escolha os meses inicial e final. O histórico de 2027 inclui janeiro a dezembro, com identificação dos meses futuros e dos períodos sem leitura. Confira [quando uma baixa conta como recuperação](inadimplencia-anual.md).
 
 A opção **Atualizar** repete a leitura local. Os [arquivos PDF e Excel](#baixar-relatórios-financeiros) seguem o escopo da sessão. O histórico de versões fechadas continua em **Fechamento mensal**.
+
+## Alertas operacionais do Financeiro
+
+Em [Lembretes de boleto](lembretes-vencimento.md#aviso-de-cobrança-da-meta), o retorno 131042 destaca as falhas de cobrança da Meta por unidade e por tarefa. Em [Contas a pagar](contas-a-pagar.md#mês-sem-exportação-de-pagamentos), a conferência do mês sem pagamentos exige igualdade entre os relatórios completo e de abertas. A atualização dos checkouts dá prioridade ao mês corrente e, quando vencida a leitura, ao anterior.

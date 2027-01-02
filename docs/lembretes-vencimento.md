@@ -97,3 +97,9 @@ O histórico das alterações está em [CHANGELOG.md](CHANGELOG.md); o estado da
 ## Reversão
 
 Para pausar o disparo, desative a unidade ou o cron diário conforme [o procedimento de operação](07-operacao-testes.md#envio-diário-de-lembretes). Uma pausa preserva as confirmações, o histórico e a sincronização financeira. Se for necessário reverter também a data do lembrete, prepare uma migração inversa para as funções `sync_installment_payment_reminder` e `get_boleto_reminder_preflight` e reagende apenas as tarefas ainda pendentes.
+
+## Aviso de cobrança da Meta
+
+Em **Lembretes de boleto**, selecione a data de vencimento e a unidade. Quando a última tentativa válida falhou com o código 131042, a lista e o aviso por unidade identificam a falha na cobrança da conta empresarial de WhatsApp. O aviso registra o retorno daquele envio. Para verificar a situação atual, o responsável pela conta deve consultar **Cobrança e pagamentos** na Meta.
+
+Antes de qualquer novo contato, confira se há pagamento ou cancelamento no Clinicorp e se o prazo do lembrete continua válido. Não troque o número do paciente por causa de uma falha de cobrança da clínica. Casos com outro pagador permanecem na conferência.

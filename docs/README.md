@@ -49,3 +49,7 @@ A documentação acompanha o código e as migrações do repositório `lyrva-fin
 - [Conciliação da Entrada Programada](entrada-de-vendas.md) descreve a consulta de pagamentos para o CRC no AVERA.
 
 - [Pacientes e tarefas do financeiro](04-funcionalidades.md#pacientes-e-tarefas-do-financeiro) inclui a conferência das divergências de NFS-e e a busca por unidade.
+
+## Recuperação das rotinas financeiras
+
+Consulte o [aviso de cobrança da Meta](lembretes-vencimento.md#aviso-de-cobrança-da-meta), a [conferência sem pagamentos](contas-a-pagar.md#mês-sem-exportação-de-pagamentos) e o [roteiro de recuperação dos checkouts](07-operacao-testes.md#recuperação-dos-checkouts-e-dos-relatórios).

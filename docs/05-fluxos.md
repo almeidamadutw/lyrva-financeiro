@@ -207,3 +207,9 @@ A simulação não altera a captura real. Fora do beta, a equipe continua usando
 3. Em **Inadimplência**, selecione o período. No histórico, confira se o saldo final de cada mês passa para a abertura do mês seguinte. Ao conferir janeiro, compare com dezembro do ano anterior. Se faltar uma leitura, consulte as [regras de cobertura](inadimplencia-anual.md#cobertura-e-limites).
 4. Compare **Novos atrasos** e **Recebido**. Examine renegociações, descontos, cancelamentos e ajustes separadamente para explicar a variação da carteira.
 5. Para enviar à conferência interna, confira o filtro superior e escolha **Baixar PDF** ou **Baixar Excel**. O [guia do painel](painel-anual.md) detalha o alcance dos arquivos.
+
+## Conferência após uma interrupção
+
+1. Em Checkouts, selecione cada unidade e confira o horário da leitura. Confira o mês atual e o anterior antes de revisar períodos antigos.
+2. Em Contas a pagar, separe [mês sem pagamentos](contas-a-pagar.md#mês-sem-exportação-de-pagamentos) de posição desatualizada. Verifique a competência e os totais.
+3. Em Lembretes de boleto, abra o dia e confira o [aviso por unidade](lembretes-vencimento.md#aviso-de-cobrança-da-meta). Uma falha de cobrança da conta empresarial não libera reenvio.

@@ -286,3 +286,11 @@ A referência informada pelo Financeiro fica no LYVRA. Conferir um pedido não c
 ## Consulta das NFS-e emitidas em Sorocaba
 
 A [migração do piloto](../supabase/migrations/20261229131552_nfse_sorocaba_beta.sql) identifica o emitente pelas chaves de acesso já autorizadas e mantém um cursor por sequência de distribuição. O Clinicorp fornece a referência inicial da unidade e os boletos pagos para comparação. O Ambiente de Dados Nacional fornece as notas e os eventos. O relatório considera a emissão no mês e calcula [possíveis vínculos](nfse-sorocaba.md#conferir-o-mês) em ambas as direções, incluindo conflitos com outras competências. As tabelas privadas armazenam somente campos necessários à operação. A fila fiscal, o histórico de envios e os fechamentos permanecem inalterados.
+
+## Recuperação das leituras
+
+A função privada de checkout usa consultas por orçamento quando há menos de 5.000 movimentos no intervalo desde a última atualização, com dois minutos de sobreposição. Em lotes maiores, agrupa os lançamentos da unidade por paciente e tratamento, mantendo a busca por cabeçalho avulso, o arredondamento por lançamento e os critérios de cancelamento. Alterações em lançamentos excluídos também provocam revisão. A [migração do lote](../supabase/migrations/20270102210952_checkout_bulk_reconciliation.sql) mantém a mesma transação e as decisões manuais.
+
+A consulta [get_payment_reminder_dispatch_overview_v2](../supabase/migrations/20270102210526_reminder_billing_notice.sql) mantém tarefa e estado da função anterior e acrescenta apenas meta_billing_issue. O cálculo privado considera a tentativa efetiva. Na ausência da nova função a tela consulta a versão anterior.
+
+O [leitor de planilhas](../lib/clinicorp-payables-xlsx.ts) admite a ausência de exportação de Pago somente no [caso conciliado](contas-a-pagar.md#mês-sem-exportação-de-pagamentos). O serviço pode informar a etapa do erro no cabeçalho X-Lyvra-Probe usando uma lista de códigos fixos. Os comprovantes e valores individuais não vão para o cabeçalho.

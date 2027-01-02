@@ -123,7 +123,7 @@ test("uma queda ao salvar repete apenas a conclusão com o mesmo ticket",async t
 });
 
 test("erro persistente ao salvar tem limite e uma recusa de acesso não é repetida",async t=>{
-  for (const [status,count] of [[503,2],[403,1],[401,1]]) {
+  for (const [status,count] of [[503,3],[403,1],[401,1]]) {
     const run=t.mock.fn(async()=>({error:"challenge"}));
     const finish=t.mock.fn(async()=>{throw Object.assign(new Error("unavailable"),{status});});
     const rpc=(name,args)=>name==="claim_sorocaba_xlsx" ? {ticket,day:spDay()} : finish(args);
@@ -187,4 +187,20 @@ test("diagnóstico devolve somente um código de falha ao agendador autenticado"
   assert.deepEqual(messages,["files"]);
   await handleSorocabaJob(null,fake({probe:true}).rpc,env,undefined,broken,v=>messages.push(v));
   assert.deepEqual(messages,["files"]);
+});
+
+test("retomada da gravação reutiliza o mesmo ticket sem repetir o acesso ao Clinicorp",async t=>{
+  const run=t.mock.fn(async()=>({items:[{account:"Sintética"}]}));
+  const attempts=[];
+  const rpc=async(name,args)=>{
+    if(name==="claim_sorocaba_xlsx") return {ticket,day:spDay()};
+    attempts.push(args);
+    if(attempts.length===1) throw Object.assign(new TypeError(),{cause:{code:"ECONNRESET"}});
+    if(attempts.length===2) throw Object.assign(new Error(),{status:504});
+    return true;
+  };
+  assert.equal(await handleSorocabaJob(auth,rpc,env,run),204);
+  assert.equal(run.mock.callCount(),1);
+  assert.equal(attempts.length,3);
+  assert.ok(attempts.every(request=>request===attempts[0] && request.p_ticket===ticket));
 });
